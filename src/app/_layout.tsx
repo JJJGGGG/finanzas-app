@@ -1,18 +1,35 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { db } from '@/db/client';
+import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
+import { SplashScreen, Stack } from 'expo-router';
+import { useEffect } from 'react';
+import migrations from '../../drizzle/migrations';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
-SplashScreen.preventAutoHideAsync();
+export default function RootLayout() {
+  const { success, error } = useMigrations(db, migrations as any);
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  useEffect(() => {
+    if (success) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [success]);
+  if(!success) {
+    return null;
+  }
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <Stack>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      
+      <Stack.Screen
+        name="agent-chat-modal"
+        options={{
+          presentation: 'modal',
+          animation: 'slide_from_bottom',
+          headerShown: true,
+          title: 'Agent Conversation',
+        }}
+      />
+    </Stack>
   );
 }

@@ -1,0 +1,44 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "id": "67bd8e6c-d397-47e2-b286-44cfc72f6492",
+  "prevIds": [
+    "c670d909-d503-4182-9396-c8afa445ac9c"
+  ],
+  "ddl": [
+    {
+      "name": "deletemes",
+      "entityType": "tables"
+    },
+    {
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": true,
+      "default": null,
+      "generated": null,
+      "name": "id",
+      "entityType": "columns",
+      "table": "deletemes"
+    },
+    {
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "name": "title",
+      "entityType": "columns",
+      "table": "deletemes"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "deletemes_pk",
+      "table": "deletemes",
+      "entityType": "pks"
+    }
+  ],
+  "renames": []
+}
