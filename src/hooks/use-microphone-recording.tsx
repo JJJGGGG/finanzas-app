@@ -1,4 +1,4 @@
-import { RecordingConfig, useAudioRecorder } from "@siteed/audio-studio";
+import { extractAudioData, RecordingConfig, useAudioRecorder } from "@siteed/audio-studio";
 import { requestRecordingPermissionsAsync } from 'expo-audio';
 import { useEffect } from "react";
 
@@ -8,7 +8,7 @@ const AUDIO_STUDIO_SETTINGS: RecordingConfig = {
   encoding: 'pcm_16bit', 
 };
 
-export function useMicrophoneRecording(callback?: (uri: string) => void): [() => Promise<void>, () => Promise<void>, boolean] {
+export function useMicrophoneRecording(callback?: (uri: string|undefined) => void): [() => Promise<void>, () => Promise<void>, boolean] {
   const { startRecording: startAudioRecorder, stopRecording: stopAudioRecorder, isRecording } = useAudioRecorder();
 
   async function requestPermission() {
@@ -41,7 +41,13 @@ export function useMicrophoneRecording(callback?: (uri: string) => void): [() =>
     const result = await stopAudioRecorder();
 
     if (result.fileUri) {
-      callback && callback(result.fileUri)
+      const extraction = await extractAudioData({
+        fileUri: result.fileUri,
+        startTimeMs: 0,
+        endTimeMs: result.durationMs,
+        includeBase64Data: true
+      });  
+      callback && callback(extraction.base64Data)
     }
   }
 

@@ -1,8 +1,8 @@
-import { useMicrophoneRecording } from "@/hooks/useMicrophoneRecording";
+import { useMicrophoneRecording } from "@/hooks/use-microphone-recording";
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 
 type RecordAudioButtonProps = {
-  callback: (uri: string) => void
+  callback: (uri: string | undefined) => void
 }
 
 export default function RecordAudioButton({callback}: RecordAudioButtonProps) {
