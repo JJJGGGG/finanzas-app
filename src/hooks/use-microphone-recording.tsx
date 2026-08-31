@@ -47,7 +47,7 @@ export function useMicrophoneRecording(callback?: (uri: string|undefined) => voi
         endTimeMs: result.durationMs,
         includeBase64Data: true
       });  
-      callback && callback(extraction.base64Data)
+      callback?.(extraction.base64Data)
     }
   }
 

@@ -4,6 +4,7 @@ declare global {
   namespace NodeJS {
     interface ProcessEnv {
       EXPO_PUBLIC_DB_NAME: string;
+      EXPO_PUBLIC_WHISPER_MODEL_NAME: string;
     }
   }
 }

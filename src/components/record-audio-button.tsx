@@ -8,22 +8,27 @@ type RecordAudioButtonProps = {
 export default function RecordAudioButton({callback}: RecordAudioButtonProps) {
   const [startRecording, stopRecording, isRecording] = useMicrophoneRecording(callback)
 
-  const handleRecordToggle = async () => {
+  async function handleRecordStart() {
     try {
-      if (isRecording) {
-        console.log("Finishing...")
-        stopRecording()
-      } else {
-        startRecording()
-      }
+      await startRecording()
     } catch (err) {
-      console.error(err);
+      console.error(err)
     }
-  };
+  }
+  
+  async function handleRecordStop() {
+    try {
+      await stopRecording()
+    } catch (err) {
+      console.error(err)
+    }
+  }
+
   return (
     <TouchableOpacity
       style={[styles.recordActionBtn, isRecording ? styles.recording : styles.idle]}
-      onPress={handleRecordToggle}
+      onPressIn={handleRecordStart}
+      onPressOut={handleRecordStop}
     >
       <Text style={styles.actionText}>
         {isRecording ? '🛑 Stop & Send' : '🎙️ Hold to Speak'}

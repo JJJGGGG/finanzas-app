@@ -1,5 +1,5 @@
 import RecordAudioButton from '@/components/record-audio-button';
-import { useWhisper } from '@/hooks/whispercontext';
+import { useWhisper } from '@/hooks/use-whisper';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

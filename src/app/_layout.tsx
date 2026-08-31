@@ -1,9 +1,9 @@
+import InitialLoadingBar from '@/components/initial-loading-bar';
 import { db } from '@/db/client';
-import { useWhisper, WhisperProvider } from '@/hooks/whispercontext';
+import { useWhisper, WhisperProvider } from '@/hooks/use-whisper';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { SplashScreen, Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { Text } from 'react-native';
 import migrations from '../../drizzle/migrations';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -18,21 +18,21 @@ export default function RootLayout() {
 
 
 function InnerLayout() {
-  const { success, error } = useMigrations(db, migrations as any);
-  const { isReady, error: whisperError } = useWhisper()
+  const { success, error: migrationsError } = useMigrations(db, migrations as any);
+  const { isReady, error: whisperError, downloadProgress } = useWhisper()
 
   useEffect(() => {
     if (success && isReady) {
       SplashScreen.hideAsync().catch(() => {});
     }
   }, [success]);
-  if(!success && !isReady) {
-    return null;
+  
+  if(!success) {
+    return <InitialLoadingBar state="Updating database..." percentage={50} />
   }
 
-  if(whisperError)
-  {
-    return <Text>{whisperError}</Text>
+  if(!isReady) {
+    return <InitialLoadingBar state="Downloading Speech to Text model..." percentage={downloadProgress} />
   }
 
   return (

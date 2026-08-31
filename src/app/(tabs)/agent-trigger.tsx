@@ -1,5 +1,7 @@
 import { View } from "react-native";
 
 export default function AgentTrigger() {
-  return <View />
+  return <View>
+    
+  </View>
 }
