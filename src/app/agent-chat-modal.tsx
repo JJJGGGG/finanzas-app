@@ -1,4 +1,5 @@
 import RecordAudioButton from '@/components/record-audio-button';
+import { useAgent } from '@/hooks/use-agent';
 import { useWhisper } from '@/hooks/use-whisper';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,11 +8,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export default function VoiceAgentApp() {
   const insets = useSafeAreaInsets();
   const {transcribe} = useWhisper();
+  const {runAgentLoop} = useAgent()
 
   async function stopRecordingCallback(data: string | undefined) {
     const text = await transcribe(data);
     console.log(text)
     Alert.alert(text);
+
+    const response = await runAgentLoop(text, [], async () => "");
+
+    console.log(response);
+    Alert.alert(response);
   }
   return (
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>

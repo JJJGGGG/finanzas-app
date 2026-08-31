@@ -11,7 +11,10 @@ export function stripFilePrefix(fileName: string) {
 export async function downloadFileIfNotExists(fileName: string, fileUrl: string, setDownloadProgress?: (percent: number) => void) {
   const modelFile = new File(Paths.document, fileName);
 
-  modelFile.delete()
+  console.log(fileUrl)
+
+  if(modelFile.exists)
+    modelFile.delete()
 
   if (!modelFile.exists) {
     console.log('Downloading Whisper Multilingual model via modern Class API...');
