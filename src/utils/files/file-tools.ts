@@ -8,12 +8,12 @@ export function stripFilePrefix(fileName: string) {
   return nativeFilePath
 }
 
-export async function downloadFileIfNotExists(fileName: string, fileUrl: string, setDownloadProgress?: (percent: number) => void) {
+export async function downloadFileIfNotExists(fileName: string, fileUrl: string, setDownloadProgress?: (percent: number) => void, alwaysDelete?: boolean) {
   const modelFile = new File(Paths.document, fileName);
 
   console.log(fileUrl)
 
-  if(modelFile.exists)
+  if(modelFile.exists && alwaysDelete)
     modelFile.delete()
 
   if (!modelFile.exists) {

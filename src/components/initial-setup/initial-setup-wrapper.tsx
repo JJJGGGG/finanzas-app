@@ -1,5 +1,6 @@
 import { SplashScreen } from 'expo-router';
 import { ReactNode, useEffect } from "react";
+import InitialSetupAgentModelWrapper from './initial-setup-agent-model-wrapper';
 import InitialSetupMigrationsWrapper from './initial-setup-migrations-wrapper';
 import InitialSetupWhisperModelWrapper from './initial-setup-whisper-model-wrapper';
 
@@ -14,7 +15,9 @@ export default function InitialSetupWrapper({children}: InitialSetupWrapperProps
   return (
     <InitialSetupMigrationsWrapper>
       <InitialSetupWhisperModelWrapper>
-        {children}
+        <InitialSetupAgentModelWrapper>
+          {children}
+        </InitialSetupAgentModelWrapper>
       </InitialSetupWhisperModelWrapper>
     </InitialSetupMigrationsWrapper>
   );

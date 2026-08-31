@@ -1,5 +1,5 @@
 import InitialSetupWrapper from '@/components/initial-setup/initial-setup-wrapper';
-import { AgentProvider } from '@/hooks/use-agent';
+import { AgentProvider } from '@/hooks/agent/agent-context';
 import { WhisperProvider } from '@/hooks/use-whisper';
 import { SplashScreen, Stack } from 'expo-router';
 

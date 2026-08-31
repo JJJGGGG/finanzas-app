@@ -25,7 +25,7 @@ export function WhisperProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     async function initializeEngine() {
       try {
-        const modelFile = await downloadFileIfNotExists(MODEL_FILE_NAME, MODEL_URL, setDownloadProgress)
+        const modelFile = await downloadFileIfNotExists(MODEL_FILE_NAME, MODEL_URL, setDownloadProgress, true)
 
         const nativeFilePath = stripFilePrefix(modelFile.uri);
         

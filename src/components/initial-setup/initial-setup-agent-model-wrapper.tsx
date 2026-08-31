@@ -1,13 +1,13 @@
 import InitialLoadingBar from '@/components/initial-setup/initial-loading-bar';
-import { useAgent } from '@/hooks/use-agent';
+import { useAgentContext } from '@/hooks/agent/agent-context';
 import { ReactNode } from 'react';
 
-type InitialSetupWhisperModelWrapperProps = {
+type InitialSetupAgentModelWrapperProps = {
   children: ReactNode
 }
 
-export default function InitialSetupWhisperModelWrapper({children}: InitialSetupWhisperModelWrapperProps) {
-  const { isReady, error: agentError, downloadProgress } = useAgent()
+export default function InitialSetupAgentModelWrapper({children}: InitialSetupAgentModelWrapperProps) {
+  const { isReady, error: agentError, downloadProgress } = useAgentContext()
 
   if(!isReady) {
     return <InitialLoadingBar state="Downloading Agent model..." percentage={downloadProgress} />
