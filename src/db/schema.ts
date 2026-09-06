@@ -23,7 +23,6 @@ export const MovementInsertSchema = createInsertSchema(movements, {
   category: z.enum(ALLOWED_CATEGORIES),
   amount: z.preprocess((val) => {
     if (typeof val === 'string') {
-      // Elimina todos los puntos "." que se usen como separadores de miles
       return val.replace(/\./g, ''); 
     }
     return val;

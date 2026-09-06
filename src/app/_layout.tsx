@@ -12,7 +12,6 @@ export default function RootLayout() {
   return (
     <PaperProvider
       settings={{
-        // Mapea de forma segura los iconos internos que pide React Native Paper
         icon: (props) => <MaterialCommunityIcons {...props} />,
       }}
       theme={MD2LightTheme}>

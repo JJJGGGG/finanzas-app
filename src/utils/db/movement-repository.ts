@@ -1,6 +1,7 @@
 import { db } from "@/db/client";
 import { MovementInsertSchema, movements } from "@/db/schema";
 import { useQuery } from '@tanstack/react-query';
+import { asc, desc } from "drizzle-orm";
 
 export async function getLastMovement() {
   const lastMovement = (await db.select().from(movements)).findLast((x) => x.id)
@@ -31,13 +32,13 @@ const fetchGastos = async () => {
   return await db
     .select()
     .from(movements)
-    // .orderBy(desc(movements.date), asc(movements.id));
+    .orderBy(desc(movements.date), asc(movements.id));
 };
 
 export function useGastos() {
   
   const { data: gastos = [], isLoading, error } = useQuery({
-    queryKey: ['gastos'], // Llave de caché para identificar este recurso
+    queryKey: ['gastos'],
     queryFn: fetchGastos,
   });
 

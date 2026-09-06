@@ -47,40 +47,32 @@ export interface ToolDefinition {
   };
 }
 
-// 1. Resolve a single JSONSchemaProperty down to a TS type
 type ResolvePropType<P extends JSONSchemaProperty> = 
-  // If an enum is provided, use the literal string values union
   P['enum'] extends readonly string[] ? P['enum'][number] :
   P['type'] extends 'string' ? string :
   P['type'] extends 'number' | 'integer' ? number :
   P['type'] extends 'boolean' ? boolean :
   P['type'] extends 'array' ? any[] :
   P['type'] extends 'object' ? (
-    // Handle nested schemas recursively if properties exist
     P['properties'] extends Record<string, JSONSchemaProperty> 
       ? Simplify<{ [K in keyof P['properties']]: ResolvePropType<P['properties'][K]> }>
       : Record<string, any>
   ) : any;
 
-// Helper utility to make complex inferred types readable on hover
 type Simplify<T> = { [Key in keyof T]: T[Key] } & {};
 
-// 2. Map properties into required vs optional shapes based on the 'required' array
 type InferParams<
   Props extends Record<string, JSONSchemaProperty>, 
   RequiredList extends readonly string[] | undefined
 > = Simplify<
-  // Required keys
   {
     [K in keyof Props as K extends (RequiredList extends readonly string[] ? RequiredList[number] : never) ? K : never]: ResolvePropType<Props[K]>;
   } & 
-  // Optional keys
   {
     [K in keyof Props as K extends (RequiredList extends readonly string[] ? RequiredList[number] : never) ? never : K]?: ResolvePropType<Props[K]>;
   }
 >;
 
-// 3. Final transformation map processing your 'readonly' agent definitions tuple
 export type ToolFunctions<T extends readonly ToolDefinition[]> = {
   [Tool in T[number] as Tool['function']['name']]: (
     params: InferParams<

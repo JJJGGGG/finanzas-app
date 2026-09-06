@@ -69,7 +69,6 @@ export function useMovementsAgent() {
       return JSON.stringify(movement);
     },
     "addNewExpense": async (params: any) => {
-      // TODO: revisar esquema con zod
       try {
         const movement = await registerMovement({amount: -params.amount, ...params});
 

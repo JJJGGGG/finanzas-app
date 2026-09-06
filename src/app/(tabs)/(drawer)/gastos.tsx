@@ -5,14 +5,13 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 export default function Index() {
-  const gastos = useGastos(); // Recuerda desestructurar si usas TanStack Query
+  const gastos = useGastos();
 
   useEffect(() => {
     console.log("Gastos cargados:", gastos);
   }, [gastos]);
 
   return (
-    // ✅ SOLUCIÓN: Agregamos flex: 1 para darle un tamaño real al contenedor padre
     <View style={styles.container}>
       <GastosTable gastos={gastos} />
     </View>
@@ -21,7 +20,7 @@ export default function Index() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1, // ⚡ Esto obliga a la View a ocupar el 100% de la pantalla
+    flex: 1,
     backgroundColor: '#fff',
   },
 });

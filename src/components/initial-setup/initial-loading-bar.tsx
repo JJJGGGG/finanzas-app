@@ -7,21 +7,18 @@ type InitialLoadingBarProps = {
 };
 
 export default function InitialLoadingBar({ state, percentage }: InitialLoadingBarProps) {
-  // Aseguramos que el porcentaje esté entre 0 y 100
   const validPercentage = Math.min(Math.max(percentage, 0), 100);
   
-  // Animación suave para que la barra no dé saltos bruscos
   const animatedWidth = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.timing(animatedWidth, {
       toValue: validPercentage,
-      duration: 300, // Duración de la transición en milisegundos
-      useNativeDriver: false, // Requerido para animar propiedades de diseño como el ancho
+      duration: 300,
+      useNativeDriver: false,
     }).start();
   }, [validPercentage]);
 
-  // Convertimos el valor numérico en un porcentaje de ancho para los estilos
   const widthInterpolate = animatedWidth.interpolate({
     inputRange: [0, 100],
     outputRange: ["0%", "100%"],
@@ -29,13 +26,10 @@ export default function InitialLoadingBar({ state, percentage }: InitialLoadingB
 
   return (
     <View style={styles.container}>
-      {/* Contenedor gris de la barra (Fondo) */}
       <View style={styles.progressBarBackground}>
-        {/* Barra de progreso activa (Animada) */}
         <Animated.View style={[styles.progressBarActive, { width: widthInterpolate }]} />
       </View>
 
-      {/* Texto del estado debajo de la barra */}
       <Text style={styles.stateText}>
         {state} ({validPercentage}%)
       </Text>
@@ -49,19 +43,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
-    backgroundColor: "#ffffff", // Puedes cambiarlo según el tema de tu app
+    backgroundColor: "#ffffff",
   },
   progressBarBackground: {
     width: "80%",
     height: 12,
     backgroundColor: "#e0e0e0",
     borderRadius: 6,
-    overflow: "hidden", // Mantiene los bordes redondeados de la barra interna
-    marginBottom: 12,   // Espacio entre la barra y el texto inferior
+    overflow: "hidden",
+    marginBottom: 12,
   },
   progressBarActive: {
     height: "100%",
-    backgroundColor: "#007AFF", // Color azul estándar de iOS/Android
+    backgroundColor: "#007AFF",
     borderRadius: 6,
   },
   stateText: {
