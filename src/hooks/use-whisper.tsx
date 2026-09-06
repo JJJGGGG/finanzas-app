@@ -7,6 +7,8 @@ const MODEL_FILE_NAME = process.env.EXPO_PUBLIC_WHISPER_MODEL_NAME;
 
 const MODEL_URL = `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${MODEL_FILE_NAME}?download=true`;
 
+const LANGUAGE = "es"
+
 interface WhisperContextProps {
   isReady: boolean;
   error: string | null;
@@ -25,7 +27,7 @@ export function WhisperProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     async function initializeEngine() {
       try {
-        const modelFile = await downloadFileIfNotExists(MODEL_FILE_NAME, MODEL_URL, setDownloadProgress, true)
+        const modelFile = await downloadFileIfNotExists(MODEL_FILE_NAME, MODEL_URL, setDownloadProgress, false)
 
         const nativeFilePath = stripFilePrefix(modelFile.uri);
         
@@ -55,9 +57,10 @@ export function WhisperProvider({ children }: { children: ReactNode }) {
     }
     try {
       const { promise } = nativeContextRef.current.transcribeData(audioData, {
-        language: 'es',
+        language: LANGUAGE,
       });
       const result = await promise;
+
       
       return result.result;
     } catch (err) {

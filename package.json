@@ -4,11 +4,14 @@
   "version": "1.0.0",
   "dependencies": {
     "@expo/ui": "~57.0.14",
+    "@expo/vector-icons": "^15.0.2",
     "@libsql/client": "^0.17.4",
     "@siteed/audio-studio": "^3.2.1",
+    "@tanstack/react-query": "^5.102.8",
     "buffer": "^6.0.3",
     "dotenv": "^17.4.2",
-    "drizzle-orm": "^1.0.0-rc.4",
+    "drizzle-orm": "^0.45.2",
+    "drizzle-zod": "^0.8.3",
     "expo": "~57.0.18",
     "expo-audio": "~57.0.4",
     "expo-constants": "~57.0.16",
@@ -32,17 +35,19 @@
     "react-native": "0.86.3",
     "react-native-gesture-handler": "~2.32.0",
     "react-native-get-random-values": "^2.0.0",
+    "react-native-paper": "^5.15.3",
     "react-native-reanimated": "4.5.1",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
     "react-native-web": "~0.21.0",
     "react-native-worklets": "0.10.1",
-    "whisper.rn": "^0.7.4"
+    "whisper.rn": "^0.7.4",
+    "zod": "^4.5.4"
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
     "babel-plugin-inline-import": "^3.0.0",
-    "drizzle-kit": "^1.0.0-rc.4",
+    "drizzle-kit": "^0.31.10",
     "tsx": "^4.23.13",
     "typescript": "~6.0.3"
   },

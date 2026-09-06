@@ -3,13 +3,13 @@ import { initLlama, NativeCompletionResult, LlamaContext as RNLlamaContextType, 
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 
 const MODEL_FILE_NAME = process.env.EXPO_PUBLIC_QWEN_MODEL_NAME; 
-const MODEL_URL = `https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/${MODEL_FILE_NAME}?download=true`;
+const MODEL_URL = process.env.EXPO_PUBLIC_QWEN_MODEL_URL;
 
 interface AgentContextProps {
   isReady: boolean;
   error: string | null;
   downloadProgress: number;
-  askLLM: (messages: Message[], tools: ToolDefinition[], callback?: (data: TokenData) => void) => Promise<NativeCompletionResult>
+  askLLM: (messages: Message[], tools: readonly ToolDefinition[], callback?: (data: TokenData) => void) => Promise<NativeCompletionResult>
 }
 
 export interface Message {
@@ -46,6 +46,49 @@ export interface ToolDefinition {
     };
   };
 }
+
+// 1. Resolve a single JSONSchemaProperty down to a TS type
+type ResolvePropType<P extends JSONSchemaProperty> = 
+  // If an enum is provided, use the literal string values union
+  P['enum'] extends readonly string[] ? P['enum'][number] :
+  P['type'] extends 'string' ? string :
+  P['type'] extends 'number' | 'integer' ? number :
+  P['type'] extends 'boolean' ? boolean :
+  P['type'] extends 'array' ? any[] :
+  P['type'] extends 'object' ? (
+    // Handle nested schemas recursively if properties exist
+    P['properties'] extends Record<string, JSONSchemaProperty> 
+      ? Simplify<{ [K in keyof P['properties']]: ResolvePropType<P['properties'][K]> }>
+      : Record<string, any>
+  ) : any;
+
+// Helper utility to make complex inferred types readable on hover
+type Simplify<T> = { [Key in keyof T]: T[Key] } & {};
+
+// 2. Map properties into required vs optional shapes based on the 'required' array
+type InferParams<
+  Props extends Record<string, JSONSchemaProperty>, 
+  RequiredList extends readonly string[] | undefined
+> = Simplify<
+  // Required keys
+  {
+    [K in keyof Props as K extends (RequiredList extends readonly string[] ? RequiredList[number] : never) ? K : never]: ResolvePropType<Props[K]>;
+  } & 
+  // Optional keys
+  {
+    [K in keyof Props as K extends (RequiredList extends readonly string[] ? RequiredList[number] : never) ? never : K]?: ResolvePropType<Props[K]>;
+  }
+>;
+
+// 3. Final transformation map processing your 'readonly' agent definitions tuple
+export type ToolFunctions<T extends readonly ToolDefinition[]> = {
+  [Tool in T[number] as Tool['function']['name']]: (
+    params: InferParams<
+      Tool['function']['parameters']['properties'], 
+      Tool['function']['parameters']['required']
+    >
+  ) => Promise<string>;
+};
 
 let isBeingUsed = false;
 
@@ -88,7 +131,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  async function askLLM(messages: Message[], tools: ToolDefinition[], callback?: (data: TokenData) => void) {
+  async function askLLM(messages: Message[], tools: readonly ToolDefinition[], callback?: (data: TokenData) => void) {
     if (!nativeContextRef.current || !isReady) {
       throw new Error('Agent engine is not ready.');
     }
@@ -98,14 +141,30 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     try {
       isBeingUsed = true;
 
+      console.log("HERRAMIENTAS EN ASKLLM")
+      console.log(tools)
+
+      const rawPrompt = await nativeContextRef.current.getFormattedChat(messages as any, null, {
+        tools: tools,
+        tool_choice: 'auto',
+      })
+      console.log("RAW PROMPT")
+
+      console.log(rawPrompt)
+
       const response = await nativeContextRef.current.completion({
         messages: messages as any, 
         tools: tools,
         tool_choice: 'auto',  
-        temperature: 0.2,  
+        enable_thinking: true,
+        reasoning_format: 'auto',
+        thinking_forced_open: true,
+        thinking_budget_tokens: 2048,
+        thinking_budget_message: "thinking budget exceeded, let's answer now.",
+        temperature: 0.2,
         penalty_repeat: 1.1,
         penalty_freq: 0.5,
-        penalty_present: 0.4,
+        penalty_present: 0.4
       }, (data) => {
         callback?.(data)
       });

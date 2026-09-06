@@ -1,7 +1,4 @@
-import { db } from '@/db/client';
-import { deletemes } from '@/db/schema';
 import { Tabs, useRouter } from 'expo-router';
-import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,18 +6,10 @@ export default function TabLayout() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  useEffect(() => {
-    (async () => {
-      await db.insert(deletemes).values({title: '1'})
-      const data = await db.select().from(deletemes);
-      console.log(data)
-
-    })()
-  }, [])
-
   return (
     <Tabs
       screenOptions={{
+        headerShown: false,
         tabBarActiveTintColor: '#007AFF',
         tabBarStyle: [
           styles.tabBar,
@@ -33,9 +22,10 @@ export default function TabLayout() {
     >
       {/* Left Tab Screen */}
       <Tabs.Screen
-        name="index"
+        name="(drawer)"
         options={{
           title: 'Home',
+          href: null
         }}
       />
 
@@ -59,13 +49,6 @@ export default function TabLayout() {
               </View>
             </Pressable>
           ),
-        }}
-      />
-
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: 'Settings',
         }}
       />
     </Tabs>

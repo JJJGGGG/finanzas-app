@@ -1,5 +1,5 @@
 import InitialLoadingBar from '@/components/initial-setup/initial-loading-bar';
-import { useAgentContext } from '@/hooks/agent/agent-context';
+import { useAgentContext } from '@/hooks/agent/common/agent-context';
 import { ReactNode } from 'react';
 
 type InitialSetupAgentModelWrapperProps = {

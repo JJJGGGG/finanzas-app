@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 
-export default function AgentTrigger() {
+export default function Index() {
   return <View>
-    <Text>Index</Text>
+    <Text>En construcción</Text>
   </View>
 }

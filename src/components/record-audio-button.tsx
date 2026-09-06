@@ -1,11 +1,12 @@
 import { useMicrophoneRecording } from "@/hooks/use-microphone-recording";
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 type RecordAudioButtonProps = {
-  callback: (uri: string | undefined) => void
+  callback: (uri: string | undefined) => void;
+  loading?: boolean;
 }
 
-export default function RecordAudioButton({callback}: RecordAudioButtonProps) {
+export default function RecordAudioButton({callback, loading}: RecordAudioButtonProps) {
   const [startRecording, stopRecording, isRecording] = useMicrophoneRecording(callback)
 
   async function handleRecordStart() {
@@ -25,15 +26,21 @@ export default function RecordAudioButton({callback}: RecordAudioButtonProps) {
   }
 
   return (
-    <TouchableOpacity
+    <Pressable
       style={[styles.recordActionBtn, isRecording ? styles.recording : styles.idle]}
       onPressIn={handleRecordStart}
       onPressOut={handleRecordStop}
+      disabled={loading}
     >
-      <Text style={styles.actionText}>
-        {isRecording ? '🛑 Stop & Send' : '🎙️ Hold to Speak'}
-      </Text>
-    </TouchableOpacity>
+      {loading && (
+        <Text>Cargando...</Text>
+      )}
+      {!loading && (
+        <Text style={styles.actionText}>
+          {isRecording ? '🛑 Stop & Send' : '🎙️ Hold to Speak'}
+        </Text>
+      )}
+    </Pressable>
   ) 
 }
 

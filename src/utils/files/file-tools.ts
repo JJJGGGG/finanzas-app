@@ -17,7 +17,7 @@ export async function downloadFileIfNotExists(fileName: string, fileUrl: string,
     modelFile.delete()
 
   if (!modelFile.exists) {
-    console.log('Downloading Whisper Multilingual model via modern Class API...');
+    console.log(`Downloading ${fileName} via modern Class API...`);
 
     await File.downloadFileAsync(fileUrl, modelFile, {
       onProgress: (progressEvent) => {

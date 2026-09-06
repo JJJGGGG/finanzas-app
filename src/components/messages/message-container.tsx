@@ -1,4 +1,4 @@
-import { Message } from "@/hooks/agent/agent-context"
+import { Message } from "@/hooks/agent/common/agent-context"
 import { Text, View } from "react-native"
 
 type MessageContainerProps = {

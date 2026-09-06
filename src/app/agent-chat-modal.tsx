@@ -1,22 +1,28 @@
 import { MessageContainer } from '@/components/messages/message-container';
 import RecordAudioButton from '@/components/record-audio-button';
-import { useAgent } from '@/hooks/agent/use-agent';
+import { useMovementsAgent } from '@/hooks/agent/useMovementsAgent';
 import { useWhisper } from '@/hooks/use-whisper';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 
 export default function VoiceAgentApp() {
   const insets = useSafeAreaInsets();
   const {transcribe} = useWhisper();
-  const {askAgent, messages, partialAnswer} = useAgent([], async () => "")
+  const [isBusy, setIsBusy] = useState(false);
+  const {askAgent, messages, partialAnswer} = useMovementsAgent()
 
   async function stopRecordingCallback(data: string | undefined) {
-    const text = await transcribe(data);
+    setIsBusy(true)
+    try {
+      const text = await transcribe(data);
 
-    const response = await askAgent(text);
+      const response = await askAgent(text);
 
-    console.log(response)
+      console.log(response)
+    } finally {
+      setIsBusy(false);
+    }
   }
   return (
     <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
@@ -31,6 +37,7 @@ export default function VoiceAgentApp() {
 
       <View style={styles.controlBar}>
         <RecordAudioButton
+          loading={isBusy}
           callback={stopRecordingCallback}
           />
       </View>

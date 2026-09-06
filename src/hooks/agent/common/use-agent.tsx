@@ -1,19 +1,17 @@
 import { TokenData } from 'llama.rn';
 import { useContext, useState } from 'react';
-import { AgentContext, Message, ToolDefinition } from './agent-context';
+import { AgentContext, Message, ToolDefinition, ToolFunctions } from './agent-context';
 
-export type ExecuteToolCallback = (name: string, args: Record<string, any>) => Promise<string>;
-
-const INITIAL_PROMPT = 'Eres un agente asistente útil con acceso a herramientas locales. Responde siempre en español de forma concisa.';
-export function useAgent(
-    tools: ToolDefinition[], 
-    executeTool: ExecuteToolCallback,
+export function useAgent<T extends readonly ToolDefinition[]>(
+    initial_prompt: string,
+    tools: T, 
+    toolFunctions: ToolFunctions<T>,
   ) {
   const context = useContext(AgentContext);
   
   if (!context) throw new Error('useAgent debe ser ejecutado dentro de un AgentProvider.');
 
-  const initialMessage: Message = {role: 'system', content: INITIAL_PROMPT};
+  const initialMessage: Message = {role: 'system', content: initial_prompt};
 
   const [messages, setMessages] = useState<Message[]>([
     initialMessage
@@ -26,7 +24,7 @@ export function useAgent(
 
   function resetMessages() {
     setMessages([
-      {role: 'system', content: INITIAL_PROMPT}
+      {role: 'system', content: initial_prompt}
     ])
   }
 
@@ -34,6 +32,18 @@ export function useAgent(
 
   function completionCallback(data: TokenData) {
     setPartialAnswer(data.content || '');
+  }
+
+  async function executeTool(toolName: string, toolArgs: any) {
+     if (toolName in toolFunctions) {
+    
+      const safeKey = toolName as keyof ToolFunctions<T>;
+      const fn = toolFunctions[safeKey] as (...args: any[]) => Promise<string>;;
+
+      return await fn(toolArgs);
+    } else {
+      throw new Error(`Tool "${toolName}" is not registered in this agent context.`);
+    }
   }
 
   const askAgent = async (
@@ -52,6 +62,12 @@ export function useAgent(
     while (turns < MAX_TURNS) {
       try {
         const response = await context.askLLM(localMessages, tools, completionCallback)
+        if (response.tool_calls && response.tool_calls.length > 0) {
+          const firstCall = response.tool_calls[0];
+          if (!firstCall.id) {
+            firstCall.id = `call_${firstCall.function.name}_${Date.now()}`;
+          }
+        }
 
         const text = response.text;
         const tool_calls = response.tool_calls;
