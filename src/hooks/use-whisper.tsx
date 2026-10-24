@@ -1,4 +1,6 @@
+import { useLanguageSetting } from '@/hooks/use-language-setting';
 import { downloadFileIfNotExists, stripFilePrefix } from '@/utils/files/file-tools';
+import { buildWhisperPrompt } from '@/utils/whisper/whisper-prompt';
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 // @ts-ignore - Module does not export public static typescript headers
 import { initWhisper, WhisperContext as RNWhisperContextType } from 'whisper.rn';
@@ -6,8 +8,6 @@ import { initWhisper, WhisperContext as RNWhisperContextType } from 'whisper.rn'
 const MODEL_FILE_NAME = process.env.EXPO_PUBLIC_WHISPER_MODEL_NAME;
 
 const MODEL_URL = `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${MODEL_FILE_NAME}?download=true`;
-
-const LANGUAGE = "es"
 
 interface WhisperContextProps {
   isReady: boolean;
@@ -23,6 +23,7 @@ export function WhisperProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState<number>(0);
   const nativeContextRef = useRef<RNWhisperContextType | null>(null);
+  const { language } = useLanguageSetting();
 
   useEffect(() => {
     async function initializeEngine() {
@@ -56,8 +57,10 @@ export function WhisperProvider({ children }: { children: ReactNode }) {
       throw new Error('Whisper engine is not ready yet.');
     }
     try {
+      // Language and prompt come from the same value so they always match.
       const { promise } = nativeContextRef.current.transcribeData(audioData, {
-        language: LANGUAGE,
+        language,
+        prompt: buildWhisperPrompt(language),
       });
       const result = await promise;
 
