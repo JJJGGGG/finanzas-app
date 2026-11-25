@@ -19,14 +19,30 @@ export async function downloadFileIfNotExists(fileName: string, fileUrl: string,
   if (!modelFile.exists) {
     console.log(`Downloading ${fileName} via modern Class API...`);
 
-    await File.downloadFileAsync(fileUrl, modelFile, {
-      onProgress: (progressEvent) => {
-        if (progressEvent.totalBytes > 0) {
-          const progress = (progressEvent.bytesWritten / progressEvent.totalBytes) * 100;
-          setDownloadProgress?.(Math.round(progress));
+    // On Android, downloadFileAsync streams straight into the destination and
+    // leaves a partial file behind if interrupted. Download to a temp name in
+    // the same directory and only move it into place once it has completed, so
+    // `modelFile.exists` always means "fully downloaded".
+    const tempFile = new File(Paths.document, `${fileName}.download`);
+    if (tempFile.exists)
+      tempFile.delete()
+
+    try {
+      await File.downloadFileAsync(fileUrl, tempFile, {
+        idempotent: true,
+        onProgress: (progressEvent) => {
+          if (progressEvent.totalBytes > 0) {
+            const progress = (progressEvent.bytesWritten / progressEvent.totalBytes) * 100;
+            setDownloadProgress?.(Math.round(progress));
+          }
         }
-      }
-    });
+      });
+      await tempFile.move(modelFile);
+    } catch (error) {
+      if (tempFile.exists)
+        tempFile.delete()
+      throw error;
+    }
     console.log('Model download completed.');
   } else {
     setDownloadProgress?.(100);

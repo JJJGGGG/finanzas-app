@@ -1,5 +1,6 @@
 import { ALLOWED_CATEGORIES, MovementInsertSchema } from "@/db/schema";
 import { getTodayDate } from "@/utils/dates/date-tools";
+import { parseAmount } from "@/utils/money/format-money";
 import { getLastMovement, registerMovement } from "@/utils/db/movement-repository";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -87,7 +88,12 @@ export function useMovementsAgent() {
     },
     // Stages a draft for the user to review; nothing is written until confirmDraft().
     "addNewExpense": async (params: any) => {
-      const { data, success, error } = MovementInsertSchema.safeParse({amount: -params.amount, ...params});
+      // Expenses are stored as negative amounts. Set the amount after the spread so the
+      // model's positive value can't overwrite the sign.
+      const { data, success, error } = MovementInsertSchema.safeParse({
+        ...params,
+        amount: -Math.abs(parseAmount(params?.amount)),
+      });
 
       if (!success) {
         return JSON.stringify(error);

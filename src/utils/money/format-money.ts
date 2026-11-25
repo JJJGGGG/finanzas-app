@@ -30,3 +30,14 @@ export function formatDate(isoDate: string, language: Language, options?: Intl.D
     new Date(y, m - 1, d),
   );
 }
+
+/**
+ * Parses an amount typed or spoken as text ("4.500", "$ 4.500", 4500) into a number.
+ * Dots are thousands separators (CLP has no decimals). Returns NaN when it isn't a number.
+ */
+export function parseAmount(value: unknown): number {
+  if (typeof value === 'number') return value;
+  if (typeof value !== 'string') return NaN;
+  const normalized = value.replace(/[\s$.]/g, '');
+  return normalized === '' ? NaN : Number(normalized);
+}
