@@ -1,23 +1,13 @@
 import { visibleContent } from '@/components/messages/message-bubble';
-import { TokenData } from 'llama.rn';
+import type { TokenData } from 'llama.rn';
 import { useContext, useState } from 'react';
 import { AgentContext, Message, ToolDefinition } from './agent-context';
+import { describeExchange, Exchange, joinContextBlocks } from './carry-over';
 import { AgentDefinition, runAgent } from './run-agent';
-
-type Exchange = { user: string; assistant: string };
 
 interface UseAgentOptions {
   // Domain state (e.g. the current draft) sent to the model on every call.
   buildContext?: () => string | null;
-}
-
-const MAX_CARRIED_ANSWER_CHARS = 300;
-
-function describeExchange({ user, assistant }: Exchange): string {
-  const answer = assistant.length > MAX_CARRIED_ANSWER_CHARS
-    ? `${assistant.slice(0, MAX_CARRIED_ANSWER_CHARS)}…`
-    : assistant;
-  return `Último intercambio:\nUsuario: ${user}\nAsistente: ${answer}`;
 }
 
 /**
@@ -42,17 +32,17 @@ export function useAgent<T extends readonly ToolDefinition[]>(
   }
 
   async function askAgent(userPrompt: string): Promise<string> {
-    const contextBlocks = [
+    const context = joinContextBlocks([
       lastExchange && describeExchange(lastExchange),
       buildContext?.(),
-    ].filter(Boolean);
+    ]);
 
     setMessages((prev) => [...prev, { role: 'user', content: userPrompt }]);
 
     try {
       const { text } = await runAgent(def, userPrompt, {
         askLLM,
-        context: contextBlocks.length > 0 ? contextBlocks.join('\n\n') : null,
+        context,
         onToken,
       });
 

@@ -1,5 +1,5 @@
-import { TokenData } from 'llama.rn';
-import { AgentContextProps, Message, ToolDefinition, ToolFunctions } from './agent-context';
+import type { TokenData } from 'llama.rn';
+import type { AgentContextProps, Message, ToolDefinition, ToolFunctions } from './agent-context';
 
 export interface AgentDefinition<T extends readonly ToolDefinition[]> {
   systemPrompt: string;
