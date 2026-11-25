@@ -1,114 +1,84 @@
+import { visibleContent } from '@/components/messages/message-bubble';
 import { TokenData } from 'llama.rn';
 import { useContext, useState } from 'react';
-import { AgentContext, Message, ToolDefinition, ToolFunctions } from './agent-context';
+import { AgentContext, Message, ToolDefinition } from './agent-context';
+import { AgentDefinition, runAgent } from './run-agent';
 
+type Exchange = { user: string; assistant: string };
+
+interface UseAgentOptions {
+  // Domain state (e.g. the current draft) sent to the model on every call.
+  buildContext?: () => string | null;
+}
+
+const MAX_CARRIED_ANSWER_CHARS = 300;
+
+function describeExchange({ user, assistant }: Exchange): string {
+  const answer = assistant.length > MAX_CARRIED_ANSWER_CHARS
+    ? `${assistant.slice(0, MAX_CARRIED_ANSWER_CHARS)}…`
+    : assistant;
+  return `Último intercambio:\nUsuario: ${user}\nAsistente: ${answer}`;
+}
+
+/**
+ * Stateless agent for the UI: each askAgent call is a fresh model run that only
+ * carries the last exchange plus the domain context, never the whole transcript.
+ * `messages` is a display-only transcript.
+ */
 export function useAgent<T extends readonly ToolDefinition[]>(
-    initial_prompt: string,
-    tools: T, 
-    toolFunctions: ToolFunctions<T>,
-  ) {
+  def: AgentDefinition<T>,
+  { buildContext }: UseAgentOptions = {},
+) {
   const context = useContext(AgentContext);
-  
   if (!context) throw new Error('useAgent debe ser ejecutado dentro de un AgentProvider.');
+  const { askLLM } = context;
 
-  const initialMessage: Message = {role: 'system', content: initial_prompt};
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [partialAnswer, setPartialAnswer] = useState('');
+  const [lastExchange, setLastExchange] = useState<Exchange | null>(null);
 
-  const [messages, setMessages] = useState<Message[]>([
-    initialMessage
-  ])
-
-  function addMessage(message: Message, localMessages: Message[]) {
-    setMessages((messages => [...messages, message]))
-    localMessages.push(message);
-  }
-
-  function resetMessages() {
-    setMessages([
-      {role: 'system', content: initial_prompt}
-    ])
-  }
-
-  const [partialAnswer, setPartialAnswer] = useState("");
-
-  function completionCallback(data: TokenData) {
+  function onToken(data: TokenData) {
     setPartialAnswer(data.content || '');
   }
 
-  async function executeTool(toolName: string, toolArgs: any) {
-     if (toolName in toolFunctions) {
-    
-      const safeKey = toolName as keyof ToolFunctions<T>;
-      const fn = toolFunctions[safeKey] as (...args: any[]) => Promise<string>;;
+  async function askAgent(userPrompt: string): Promise<string> {
+    const contextBlocks = [
+      lastExchange && describeExchange(lastExchange),
+      buildContext?.(),
+    ].filter(Boolean);
 
-      return await fn(toolArgs);
-    } else {
-      throw new Error(`Tool "${toolName}" is not registered in this agent context.`);
+    setMessages((prev) => [...prev, { role: 'user', content: userPrompt }]);
+
+    try {
+      const { text } = await runAgent(def, userPrompt, {
+        askLLM,
+        context: contextBlocks.length > 0 ? contextBlocks.join('\n\n') : null,
+        onToken,
+      });
+
+      setMessages((prev) => [...prev, { role: 'assistant', content: text }]);
+      setLastExchange({ user: userPrompt, assistant: visibleContent(text) });
+      return text;
+    } finally {
+      setPartialAnswer('');
     }
   }
 
-  const askAgent = async (
-    userPrompt: string,
-  ): Promise<string> => {
+  // Forget the carried exchange so the next request starts clean; keeps the transcript.
+  function clearCarryOver() {
+    setLastExchange(null);
+  }
 
-    let turns = 0;
-    const MAX_TURNS = 5; 
-    const localMessages = [...messages]
+  function reset() {
+    setMessages([]);
+    setLastExchange(null);
+  }
 
-    addMessage({
-      role: 'user',
-      content: userPrompt
-    }, localMessages)
-
-    while (turns < MAX_TURNS) {
-      try {
-        const response = await context.askLLM(localMessages, tools, completionCallback)
-        if (response.tool_calls && response.tool_calls.length > 0) {
-          const firstCall = response.tool_calls[0];
-          if (!firstCall.id) {
-            firstCall.id = `call_${firstCall.function.name}_${Date.now()}`;
-          }
-        }
-
-        const text = response.text;
-        const tool_calls = response.tool_calls;
-
-        addMessage({
-          content: text || '', 
-          role: 'assistant',
-          tool_calls
-        }, localMessages)
-
-        if (tool_calls && tool_calls.length > 0) {
-          const toolCall = tool_calls[0]; 
-          const toolName = toolCall.function.name;
-          
-          const toolArgs = JSON.parse(toolCall.function.arguments);
-          
-          const toolResult = await executeTool(toolName, toolArgs);
-          
-          addMessage({
-            role: 'tool',
-            tool_call_id: toolCall.id,
-            content: toolResult,
-          }, localMessages)
-
-          turns++;
-        } else {
-          setPartialAnswer('')
-          return text || '';
-        }
-      } catch (err) {
-        console.error('Error durante el ciclo del agente:', err);
-        throw err;
-      }
-    }
-
-    throw new Error('Se alcanzó el límite de pasos del agente sin obtener una respuesta final.');
-  };
   return {
     askAgent,
-    resetMessages,
+    clearCarryOver,
+    reset,
     partialAnswer,
-    messages
+    messages,
   };
 }

@@ -5,7 +5,13 @@ import { createContext, ReactNode, useContext, useEffect, useRef, useState } fro
 const MODEL_FILE_NAME = process.env.EXPO_PUBLIC_QWEN_MODEL_NAME; 
 const MODEL_URL = process.env.EXPO_PUBLIC_QWEN_MODEL_URL;
 
-interface AgentContextProps {
+// Coupled limits: prompt (~600-900 tokens) + THINKING_BUDGET + answer must fit in N_CTX.
+// The KV cache is allocated up front, so RAM grows linearly with N_CTX (and depends on
+// the model's KV heads). Revisit both when the model file changes.
+const N_CTX = 4096;
+const THINKING_BUDGET = 1024;
+
+export interface AgentContextProps {
   isReady: boolean;
   error: string | null;
   downloadProgress: number;
@@ -100,7 +106,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         
         const context = await initLlama({ 
           model: nativeFilePath,
-          n_ctx: 2048,          
+          n_ctx: N_CTX,          
           n_gpu_layers: 0,      
           n_threads: 4,    
         });
@@ -151,7 +157,7 @@ export function AgentProvider({ children }: { children: ReactNode }) {
         enable_thinking: true,
         reasoning_format: 'auto',
         thinking_forced_open: true,
-        thinking_budget_tokens: 2048,
+        thinking_budget_tokens: THINKING_BUDGET,
         thinking_budget_message: "thinking budget exceeded, let's answer now.",
         temperature: 0.2,
         penalty_repeat: 1.1,

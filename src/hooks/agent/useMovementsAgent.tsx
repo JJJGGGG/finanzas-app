@@ -24,7 +24,7 @@ export function useMovementsAgent() {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Draft | null>(null);
 
-  const INITIAL_PROMPT = `You are an assistant that manages records of bank movements. You must be as precise as possible, so no errors are made. Today's date is ${getTodayDate()} Answer always in spanish. Nevertheless, you can think. To do so, you must use <think> tags. Take your time and break down the problem step by step before answering. You must use <tool_call> tags when calling tools. If a tool call fails, you can always call it again right away.`
+  const INITIAL_PROMPT = `You are an assistant that manages records of bank movements. You must be as precise as possible, so no errors are made. Today's date is ${getTodayDate()} Answer always in spanish. Nevertheless, you can think. To do so, you must use <think> tags. Take your time and break down the problem step by step before answering. You must use <tool_call> tags when calling tools. If a tool call fails, you can always call it again right away. If a current draft is shown below, the user's message may correct or complete it: call addNewExpense again with the full updated values. If the last exchange is shown below, use it to resolve what the user is answering.`
 
   const agentTools = [
     {
@@ -113,13 +113,23 @@ export function useMovementsAgent() {
     }
   }
 
-  const agent = useAgent(INITIAL_PROMPT, agentTools, toolFunctions);
+  const agent = useAgent(
+    { systemPrompt: INITIAL_PROMPT, tools: agentTools, toolFunctions },
+    {
+      // Only an unsaved draft is carried; saved or discarded ones must not leak into the next expense.
+      buildContext: () =>
+        draft?.status === 'review'
+          ? `Borrador actual (sin guardar): ${JSON.stringify(draft.values)}`
+          : null,
+    },
+  );
 
   async function confirmDraft(values: object): Promise<DraftResult> {
     setDraft((d) => d && { ...d, status: 'saving' });
     try {
       const [movement] = await registerMovement(values);
       setDraft({ status: 'saved', values: movement });
+      agent.clearCarryOver();
       await queryClient.invalidateQueries({ queryKey: ['gastos'] });
       return { ok: true };
     } catch (err) {
@@ -138,6 +148,7 @@ export function useMovementsAgent() {
 
   function discardDraft() {
     setDraft((d) => d && { ...d, status: 'discarded' });
+    agent.clearCarryOver();
   }
 
   return { ...agent, draft, confirmDraft, discardDraft };
