@@ -1,10 +1,27 @@
-import { ALLOWED_CATEGORIES } from "@/db/schema";
+import { ALLOWED_CATEGORIES, MovementInsertSchema } from "@/db/schema";
 import { getTodayDate } from "@/utils/dates/date-tools";
 import { getLastMovement, registerMovement } from "@/utils/db/movement-repository";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { z } from "zod";
 import { useAgent } from "./common/use-agent";
 
+export type DraftField = 'name' | 'amount' | 'category' | 'date';
+
+export type DraftValues = { name: string; amount: number; category: string; date: string };
+
+export type Draft = {
+  status: 'review' | 'saving' | 'saved' | 'discarded';
+  values: DraftValues;
+};
+
+export type DraftResult =
+  | { ok: true }
+  | { ok: false; fieldErrors?: Partial<Record<DraftField, string>>; message?: string };
 
 export function useMovementsAgent() {
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState<Draft | null>(null);
 
   const INITIAL_PROMPT = `You are an assistant that manages records of bank movements. You must be as precise as possible, so no errors are made. Today's date is ${getTodayDate()} Answer always in spanish. Nevertheless, you can think. To do so, you must use <think> tags. Take your time and break down the problem step by step before answering. You must use <tool_call> tags when calling tools. If a tool call fails, you can always call it again right away.`
 
@@ -68,14 +85,20 @@ export function useMovementsAgent() {
       
       return JSON.stringify(movement);
     },
+    // Stages a draft for the user to review; nothing is written until confirmDraft().
     "addNewExpense": async (params: any) => {
-      try {
-        const movement = await registerMovement({amount: -params.amount, ...params});
+      const { data, success, error } = MovementInsertSchema.safeParse({amount: -params.amount, ...params});
 
-        return JSON.stringify(movement);
-      } catch(err) {
-        return JSON.stringify(err)
+      if (!success) {
+        return JSON.stringify(error);
       }
+
+      setDraft({ status: 'review', values: data });
+      return JSON.stringify({
+        status: 'pending_user_confirmation',
+        message: 'El gasto se mostró al usuario para revisión. Aún no está guardado; el usuario lo confirmará o corregirá.',
+        draft: data,
+      });
     },
     "getCurrentDate": async () => {
       const localDate = getTodayDate();
@@ -86,5 +109,30 @@ export function useMovementsAgent() {
 
   const agent = useAgent(INITIAL_PROMPT, agentTools, toolFunctions);
 
-  return agent;
+  async function confirmDraft(values: object): Promise<DraftResult> {
+    setDraft((d) => d && { ...d, status: 'saving' });
+    try {
+      const [movement] = await registerMovement(values);
+      setDraft({ status: 'saved', values: movement });
+      await queryClient.invalidateQueries({ queryKey: ['gastos'] });
+      return { ok: true };
+    } catch (err) {
+      setDraft((d) => d && { ...d, status: 'review' });
+      if (err instanceof z.ZodError) {
+        const fieldErrors: Partial<Record<DraftField, string>> = {};
+        for (const issue of err.issues) {
+          const field = issue.path[0] as DraftField;
+          fieldErrors[field] ??= issue.message;
+        }
+        return { ok: false, fieldErrors };
+      }
+      return { ok: false, message: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
+  function discardDraft() {
+    setDraft((d) => d && { ...d, status: 'discarded' });
+  }
+
+  return { ...agent, draft, confirmDraft, discardDraft };
 }

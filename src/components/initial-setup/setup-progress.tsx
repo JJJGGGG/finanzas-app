@@ -1,0 +1,114 @@
+import { AppText } from '@/components/ui/app-text';
+import { Card } from '@/components/ui/card';
+import { color, radius, space } from '@/theme';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useEffect, useState } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+export type SetupStepStatus = 'pending' | 'active' | 'done' | 'error';
+
+export type SetupStep = {
+  label: string;
+  status: SetupStepStatus;
+  /** 0–100, only for steps with measurable progress. */
+  progress?: number;
+  error?: string | null;
+};
+
+function ProgressBar({ value }: { value: number }) {
+  const clamped = Math.min(Math.max(value, 0), 100);
+  const [width] = useState(() => new Animated.Value(clamped));
+
+  useEffect(() => {
+    Animated.timing(width, { toValue: clamped, duration: 300, useNativeDriver: false }).start();
+  }, [clamped, width]);
+
+  return (
+    <View
+      style={styles.track}
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped) }}>
+      <Animated.View
+        style={[styles.fill, { width: width.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }) }]}
+      />
+    </View>
+  );
+}
+
+const STATUS_ICON = {
+  pending: { name: 'circle-outline', color: color.text.tertiary },
+  active: { name: 'progress-download', color: color.text.primary },
+  done: { name: 'check-circle', color: color.status.success.text },
+  error: { name: 'alert-circle', color: color.status.danger.text },
+} as const;
+
+const STATUS_TEXT: Record<SetupStepStatus, string> = {
+  pending: 'En espera',
+  active: 'En curso',
+  done: 'Listo',
+  error: 'Error',
+};
+
+export default function SetupProgress({ steps }: { steps: SetupStep[] }) {
+  const insets = useSafeAreaInsets();
+
+  return (
+    <View style={[styles.root, { paddingTop: insets.top + space[8], paddingBottom: insets.bottom + space[4] }]}>
+      <View style={styles.header}>
+        <MaterialCommunityIcons name="shield-lock-outline" size={32} color={color.text.accent} />
+        <AppText variant="title" accessibilityRole="header">
+          Preparando tu app
+        </AppText>
+        <AppText tone="secondary">
+          Los modelos se descargan una sola vez. Después, tu voz y tus datos se procesan solo en este teléfono.
+        </AppText>
+      </View>
+
+      <Card>
+        {steps.map((step, i) => {
+          const icon = STATUS_ICON[step.status];
+          return (
+            <View
+              key={step.label}
+              style={[styles.step, i > 0 && styles.stepDivider]}
+              accessible
+              accessibilityLabel={`${step.label}: ${STATUS_TEXT[step.status]}${
+                step.progress !== undefined && step.status === 'active' ? `, ${Math.round(step.progress)}%` : ''
+              }`}>
+              <View style={styles.stepRow}>
+                <MaterialCommunityIcons name={icon.name} size={20} color={icon.color} />
+                <AppText variant="bodyStrong" style={styles.flex}>
+                  {step.label}
+                </AppText>
+                <AppText variant="caption" tone={step.status === 'error' ? 'danger' : 'tertiary'}>
+                  {step.status === 'active' && step.progress !== undefined
+                    ? `${Math.round(step.progress)}%`
+                    : STATUS_TEXT[step.status]}
+                </AppText>
+              </View>
+              {step.status === 'active' && step.progress !== undefined && <ProgressBar value={step.progress} />}
+              {step.status === 'error' && step.error && (
+                <AppText variant="caption" tone="danger" accessibilityRole="alert">
+                  {step.error}
+                </AppText>
+              )}
+            </View>
+          );
+        })}
+      </Card>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: color.background.canvas, paddingHorizontal: space[4], gap: space[6] },
+  header: { gap: space[2] },
+  step: { gap: space[2], paddingVertical: space[3] },
+  stepDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border.subtle },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  flex: { flex: 1 },
+  // Green fill on an ink-tinted track so the bar reads against white.
+  track: { height: 8, borderRadius: radius.full, backgroundColor: 'rgba(17, 24, 39, 0.15)', overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: radius.full, backgroundColor: color.action.primary },
+});

@@ -1,10 +1,9 @@
-
-import GastosTable from '@/components/gastos-table';
+import MovementList from '@/components/movements/movement-list';
+import { Screen } from '@/components/ui/screen';
 import { useGastos } from '@/utils/db/movement-repository';
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
 
-export default function Index() {
+export default function Gastos() {
   const gastos = useGastos();
 
   useEffect(() => {
@@ -12,15 +11,8 @@ export default function Index() {
   }, [gastos]);
 
   return (
-    <View style={styles.container}>
-      <GastosTable gastos={gastos} />
-    </View>
+    <Screen padded={false} withTabBar={false}>
+      <MovementList movements={gastos} />
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-});

@@ -1,7 +1,10 @@
-import { Text, View } from "react-native";
+import { EmptyState } from '@/components/ui/empty-state';
+import { Screen } from '@/components/ui/screen';
 
 export default function Index() {
-  return <View>
-    <Text>En construcción</Text>
-  </View>
+  return (
+    <Screen>
+      <EmptyState icon="piggy-bank-outline" title="Ahorros" description="Esta sección está en construcción." />
+    </Screen>
+  );
 }
