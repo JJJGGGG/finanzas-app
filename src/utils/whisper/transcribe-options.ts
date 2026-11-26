@@ -10,8 +10,11 @@ export function buildTranscribeOptions(language: Language) {
     language,
     prompt: buildWhisperPrompt(language),
     translate: false,
-    // Beam search with deterministic decoding: slower than greedy but more accurate.
+    // Beam search with deterministic decoding: slower than greedy but more accurate. Beam 1 was
+    // measured on 2026-11-26: within noise on accuracy, only 2–8% faster (docs/whisper-benchmark.md).
     beamSize: 5,
     temperature: 0,
+    // No maxThreads: whisper.rn's default (4 on 8-core phones). 2 threads timed the same on the
+    // phone on 2026-11-26 (ggml-small, ~14 s either way).
   };
 }

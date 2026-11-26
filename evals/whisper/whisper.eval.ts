@@ -4,7 +4,11 @@
  * options, and scores the transcripts with WER. See docs/whisper-benchmark.md.
  *
  *   npm run eval:whisper -- [--models a.bin,b.bin] [--only es-001,en-002] [--language es]
- *                           [--beam 5] [--no-prompt] [--bin /path/to/whisper-cli]
+ *                           [--mode end|chunked] [--chunk-ms 3000] [--beam 5] [--threads 4]
+ *                           [--no-prompt] [--bin /path/to/whisper-cli]
+ *
+ * Without flags a run measures what ships: the app's options (`buildTranscribeOptions`, beam 5,
+ * default threads). `--beam` and `--threads` override them (benchmark only). `--mode chunked` replays chunked transcription, which the app doesn't have (see ./chunks.ts).
  */
 import { whisperModelUrl } from '@/config/app-config';
 import { padPcm16 } from '@/utils/audio/pad-pcm';
@@ -16,7 +20,8 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { parseArgs, promisify } from 'node:util';
-import { buildWhisperCliArgs, parseCliOutput } from './cli-args';
+import { joinChunkTexts, splitPcm } from './chunks';
+import { buildWhisperCliArgs, parseCliOutput, TranscribeOptions } from './cli-args';
 import { Clip, CLIPS_DIR, loadClips } from './clips';
 import { pcmToWav, SAMPLE_RATE, wavToPcm } from './wav';
 import { normalizeWords, wordErrorRate } from './wer';
@@ -33,7 +38,10 @@ const { values: args } = parseArgs({
     models: { type: 'string' },
     only: { type: 'string' },
     language: { type: 'string' },
+    mode: { type: 'string' },
+    'chunk-ms': { type: 'string' },
     beam: { type: 'string' },
+    threads: { type: 'string' },
     'no-prompt': { type: 'boolean', default: false },
     bin: { type: 'string', default: process.env.WHISPER_CLI ?? 'whisper-cli' },
   },
@@ -41,8 +49,19 @@ const { values: args } = parseArgs({
 
 const models = args.models?.split(',') ?? DEFAULT_MODELS;
 const only = args.only?.split(',');
-/** Parity with the phone only holds when the app's options are used unchanged. */
-const appSettings = !args.beam && !args['no-prompt'];
+/** `end`: one pass on the whole clip, like the app. `chunked`: benchmark-only (./chunks.ts). */
+type Mode = 'end' | 'chunked';
+const MODES: Mode[] = ['end', 'chunked'];
+if (args.mode && !MODES.includes(args.mode as Mode)) {
+  console.error(`--mode must be one of: ${MODES.join(', ')}.`);
+  process.exit(1);
+}
+const mode: Mode = (args.mode as Mode | undefined) ?? 'end';
+const chunkMs = args['chunk-ms'] ? Number(args['chunk-ms']) : 3000;
+/** Benchmark-only thread count; the app uses whisper.rn's default. Parity is skipped when it's set. */
+const threads = args.threads ? Number(args.threads) : undefined;
+/** Benchmark-only override of the app's fixed beam size; parity is skipped when it's set. */
+const beamSize = args.beam ? Number(args.beam) : undefined;
 
 type Row = { clip: Clip; transcript: string; wer: number; ms: number; matchesPhone: boolean | null };
 
@@ -60,22 +79,35 @@ async function ensureModel(name: string): Promise<string> {
 }
 
 function optionsFor(clip: Clip) {
-  const options = buildTranscribeOptions(clip.language);
-  if (args.beam) options.beamSize = Number(args.beam);
+  const options: TranscribeOptions = buildTranscribeOptions(clip.language);
+  if (threads !== undefined) options.maxThreads = threads;
+  if (beamSize !== undefined) options.beamSize = beamSize;
   if (args['no-prompt']) options.prompt = '';
   return options;
 }
 
-async function transcribe(modelPath: string, clip: Clip, workDir: string): Promise<{ text: string; ms: number }> {
-  // Same audio the app hands to Whisper: the recorded clip plus the app's padding.
-  const pcm = wavToPcm(readFileSync(join(CLIPS_DIR, clip.file)));
-  const padded = new Uint8Array(padPcm16(pcm, SAMPLE_RATE));
-  const wavFile = join(workDir, `${clip.id}.wav`);
-  writeFileSync(wavFile, pcmToWav(padded));
-
-  const startedAt = Date.now();
+/** One whisper-cli pass, on the audio exactly as the app hands it to Whisper (with its padding). */
+async function runWhisper(modelPath: string, clip: Clip, pcm: Uint8Array, wavFile: string): Promise<string> {
+  writeFileSync(wavFile, pcmToWav(new Uint8Array(padPcm16(pcm, SAMPLE_RATE))));
   const { stdout } = await run(args.bin!, buildWhisperCliArgs(optionsFor(clip), modelPath, wavFile), { maxBuffer: 1 << 20 });
-  return { text: parseCliOutput(stdout), ms: Date.now() - startedAt };
+  return parseCliOutput(stdout);
+}
+
+async function transcribe(modelPath: string, clip: Clip, workDir: string): Promise<{ text: string; ms: number }> {
+  const pcm = wavToPcm(readFileSync(join(CLIPS_DIR, clip.file)));
+  const startedAt = Date.now();
+  if (mode === 'end') {
+    const text = await runWhisper(modelPath, clip, pcm, join(workDir, `${clip.id}.wav`));
+    return { text, ms: Date.now() - startedAt };
+  }
+
+  // Chunked: each chunk padded and transcribed alone, then the texts joined.
+  const chunks = splitPcm(pcm, chunkMs, SAMPLE_RATE);
+  const texts: string[] = [];
+  for (const [i, chunk] of chunks.entries()) {
+    texts.push(await runWhisper(modelPath, clip, chunk, join(workDir, `${clip.id}-${i}.wav`)));
+  }
+  return { text: joinChunkTexts(texts), ms: Date.now() - startedAt };
 }
 
 const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : NaN);
@@ -97,6 +129,9 @@ async function main() {
     process.exit(1);
   }
 
+  const modeLabel = mode === 'chunked' ? `chunked ${chunkMs} ms` : 'end';
+  const beamLabel = beamSize !== undefined ? `beam ${beamSize}` : 'beam 5 (app)';
+  console.log(`Threads: ${threads ?? 'default'}, ${beamLabel}, mode ${modeLabel}${args['no-prompt'] ? ', no prompt' : ''}`);
   const clips = loadClips().filter((c) => (!only || only.includes(c.id)) && (!args.language || c.language === args.language));
   if (clips.length === 0) {
     console.error('No clips to run. Record some first (docs/whisper-benchmark.md).');
@@ -113,7 +148,14 @@ async function main() {
       for (const clip of clips) {
         const { text, ms } = await transcribe(modelPath, clip, workDir);
         const wer = wordErrorRate(clip.reference, text);
-        const matchesPhone = appSettings && clip.phone.model === model ? sameWords(text, clip.phone.transcript) : null;
+        const comparable =
+          !args['no-prompt'] &&
+          beamSize === undefined &&
+          mode === 'end' &&
+          clip.phone.model === model &&
+          clip.phone.language === clip.language &&
+          threads === undefined;
+        const matchesPhone = comparable ? sameWords(text, clip.phone.transcript) : null;
         rows.push({ clip, transcript: text, wer, ms, matchesPhone });
         const parity = matchesPhone === false ? '  ≠phone' : '';
         console.log(`  ${wer.toFixed(2)}  ${clip.id}  ${clip.reference}  →  ${text}${parity}`);
@@ -144,7 +186,7 @@ async function main() {
 
   mkdirSync(RESULTS_DIR, { recursive: true });
   const file = join(RESULTS_DIR, `whisper-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
-  writeFileSync(file, JSON.stringify({ args, models: report }, null, 2));
+  writeFileSync(file, JSON.stringify({ args, threads, mode, chunkMs: mode === 'chunked' ? chunkMs : undefined, models: report }, null, 2));
   console.log(`\nReport: ${file}`);
 }
 

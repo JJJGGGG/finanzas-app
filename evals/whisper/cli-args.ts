@@ -1,6 +1,7 @@
 import type { buildTranscribeOptions } from '@/utils/whisper/transcribe-options';
 
-export type TranscribeOptions = ReturnType<typeof buildTranscribeOptions>;
+/** The app's options, plus the benchmark-only `--threads` (the app uses whisper.rn's default). */
+export type TranscribeOptions = ReturnType<typeof buildTranscribeOptions> & { maxThreads?: number };
 
 /**
  * whisper.rn's settings that the app doesn't pass, so they come from whisper.cpp's
@@ -31,18 +32,21 @@ export function buildWhisperCliArgs(options: TranscribeOptions, model: string, w
     '-lpt', String(WHISPER_RN_DEFAULTS.logprobThold),
     // whisper.rn's initWhisper defaults to useFlashAttn = false; whisper-cli v1.9.3 turns it on.
     '-nfa',
-    '-nt', // plain text, no timestamps
+    // No `-nt`: it sets no_timestamps, which changes decoding (no timestamp tokens). whisper.rn keeps
+    // whisper.cpp's default (timestamps on), so the timestamps are stripped from the output instead.
     '-np', // print only the result
   ];
+  // Without maxThreads both sides use 4 threads (whisper.rn on 8-core phones, whisper-cli's default).
+  if (options.maxThreads) args.push('-t', String(options.maxThreads));
   if (options.prompt) args.push('--prompt', options.prompt);
   return args;
 }
 
-/** Joins whisper-cli's stdout lines into one transcript, like whisper.rn's `result`. */
+/** Joins whisper-cli's stdout segments into one transcript, like whisper.rn's `result`. */
 export function parseCliOutput(stdout: string): string {
   return stdout
     .split('\n')
-    .map((line) => line.trim())
+    .map((line) => line.replace(/^\s*\[[\d:.]+ --> [\d:.]+\]/, '').trim())
     .filter(Boolean)
     .join(' ');
 }

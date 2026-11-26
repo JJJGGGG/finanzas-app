@@ -105,7 +105,12 @@ async function main() {
           language: meta.language,
           reference,
           durationMs: durationMs(pcm),
-          phone: { model: meta.model, transcript: meta.transcript, transcribeMs: meta.transcribeMs },
+          phone: {
+            model: meta.model,
+            language: meta.language,
+            transcript: meta.transcript,
+            transcribeMs: meta.transcribeMs,
+          },
           recordedAt: new Date(meta.createdAt).toISOString(),
         };
         clips.push(clip);

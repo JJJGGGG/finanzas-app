@@ -1,3 +1,480 @@
 {
-  "clips": []
+  "clips": [
+    {
+      "id": "es-001",
+      "file": "es-001.wav",
+      "language": "es",
+      "reference": "Registra un gasto por cuatro mil quinientos pesos en comida.",
+      "durationMs": 4280,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Registra un gasto por cuatro mil quinientos pesos en comida.",
+        "transcribeMs": 13707
+      },
+      "recordedAt": "2026-11-26T16:43:38.661Z"
+    },
+    {
+      "id": "es-002",
+      "file": "es-002.wav",
+      "language": "es",
+      "reference": "Hoy gasté doce mil pesos en Uber Eats.",
+      "durationMs": 3840,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Hoy gasté 12 mil pesos en UberEats.",
+        "transcribeMs": 13381
+      },
+      "recordedAt": "2026-11-26T16:44:08.823Z"
+    },
+    {
+      "id": "es-003",
+      "file": "es-003.wav",
+      "language": "es",
+      "reference": "Pedí una pizza en Papa Johns por diecinueve mil novecientos noventa pesos",
+      "durationMs": 5620,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Le dio una pizza en Papa Johns por 19 mil 990 pesos.",
+        "transcribeMs": 13613
+      },
+      "recordedAt": "2026-11-26T16:44:35.730Z"
+    },
+    {
+      "id": "es-004",
+      "file": "es-004.wav",
+      "language": "es",
+      "reference": "Mañana me cobran Netflix, siete mil cuatrocientos pesos.",
+      "durationMs": 4780,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Mañana me cobran Netflix, siete mil cuatrocientos pesos.",
+        "transcribeMs": 13683
+      },
+      "recordedAt": "2026-11-26T16:45:01.475Z"
+    },
+    {
+      "id": "es-005",
+      "file": "es-005.wav",
+      "language": "es",
+      "reference": "Ayer gasté tres mil doscientos pesos en un completo.",
+      "durationMs": 3780,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Ayer gaste tres mil doscientos pesos en un completo.",
+        "transcribeMs": 13528
+      },
+      "recordedAt": "2026-11-26T16:45:26.554Z"
+    },
+    {
+      "id": "es-006",
+      "file": "es-006.wav",
+      "language": "es",
+      "reference": "Anota un gasto de ochenta y cinco mil pesos en el Jumbo.",
+      "durationMs": 4240,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Anota un gasto de 85 mil pesos en el jumbo.",
+        "transcribeMs": 13964
+      },
+      "recordedAt": "2026-11-26T16:46:25.033Z"
+    },
+    {
+      "id": "es-007",
+      "file": "es-007.wav",
+      "language": "es",
+      "reference": "Anteayer pagué quince mil pesos en remedios en la farmacia",
+      "durationMs": 4520,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Ante ayer paye 15 mil pesos en remedio en la farmacia.",
+        "transcribeMs": 14040
+      },
+      "recordedAt": "2026-11-26T16:46:46.083Z"
+    },
+    {
+      "id": "es-008",
+      "file": "es-008.wav",
+      "language": "es",
+      "reference": "El miércoles pasado gasté ocho mil pesos en una entrada al teatro, categoría entretención.",
+      "durationMs": 6520,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " El miércoles pasado gasté ocho mil pesos en un entrar al teatro, categoría entretencial.",
+        "transcribeMs": 14572
+      },
+      "recordedAt": "2026-11-26T16:47:08.960Z"
+    },
+    {
+      "id": "es-009",
+      "file": "es-009.wav",
+      "language": "es",
+      "reference": "El viernes pagué cuarenta y dos mil pesos en bencina en la Copec.",
+      "durationMs": 4660,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " El viernes pagué 42 mil pesos en vencina en la Copac.",
+        "transcribeMs": 14097
+      },
+      "recordedAt": "2026-11-26T16:47:32.061Z"
+    },
+    {
+      "id": "es-010",
+      "file": "es-010.wav",
+      "language": "es",
+      "reference": "El tres de noviembre compré Paracetamol por dos mil quinientos pesos.",
+      "durationMs": 4920,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " El 3 de noviembre compré Paracetamol por dos mil quinientos pesos.",
+        "transcribeMs": 14362
+      },
+      "recordedAt": "2026-11-26T16:48:00.883Z"
+    },
+    {
+      "id": "es-011",
+      "file": "es-011.wav",
+      "language": "es",
+      "reference": "Registra un gasto de un millón doscientos mil pesos en otros.",
+      "durationMs": 4300,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Registra un gasto de un millón, doscientas mil pesos en otros.",
+        "transcribeMs": 14113
+      },
+      "recordedAt": "2026-11-26T16:48:41.706Z"
+    },
+    {
+      "id": "es-012",
+      "file": "es-012.wav",
+      "language": "es",
+      "reference": "Gasté novecientos pesos en un pan.",
+      "durationMs": 3860,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Gastar 900 pesos en un pan.",
+        "transcribeMs": 13179
+      },
+      "recordedAt": "2026-11-26T16:49:01.216Z"
+    },
+    {
+      "id": "es-013",
+      "file": "es-013.wav",
+      "language": "es",
+      "reference": "El lunes pasado pagué la consulta del doctor, treinta y cinco mil pesos.",
+      "durationMs": 4700,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " El lunes pasado pagué la consulta al doctor, 35 mil pesos.",
+        "transcribeMs": 13940
+      },
+      "recordedAt": "2026-11-26T16:49:23.667Z"
+    },
+    {
+      "id": "es-014",
+      "file": "es-014.wav",
+      "language": "es",
+      "reference": "No, eran cinco mil.",
+      "durationMs": 4160,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " No, eran cinco mil.",
+        "transcribeMs": 13189
+      },
+      "recordedAt": "2026-11-26T16:49:42.947Z"
+    },
+    {
+      "id": "es-015",
+      "file": "es-015.wav",
+      "language": "es",
+      "reference": "No, fue el Martes.",
+      "durationMs": 2380,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " No, fue en Martes.",
+        "transcribeMs": 13243
+      },
+      "recordedAt": "2026-11-26T16:50:01.067Z"
+    },
+    {
+      "id": "es-016",
+      "file": "es-016.wav",
+      "language": "es",
+      "reference": "Cuál fue mi último gasto?",
+      "durationMs": 3340,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " ¿Cuál fue el último gasto?",
+        "transcribeMs": 13306
+      },
+      "recordedAt": "2026-11-26T16:50:21.000Z"
+    },
+    {
+      "id": "es-017",
+      "file": "es-017.wav",
+      "language": "es",
+      "reference": "Oye, hoy en la mañana gasté seis mil setecientos cincuenta en un café en Starbucks",
+      "durationMs": 4120,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Hoy, hoy en la mañana gasté seis mil seiscientos cincuenta en un café en Starbucks.",
+        "transcribeMs": 14580
+      },
+      "recordedAt": "2026-11-26T16:51:09.299Z"
+    },
+    {
+      "id": "en-001",
+      "file": "en-001.wav",
+      "language": "en",
+      "reference": "Register an expense of four thousand five hundred pesos for food",
+      "durationMs": 4560,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Registra un gasto de 4500 pesos en comida.",
+        "transcribeMs": 13813
+      },
+      "recordedAt": "2026-11-26T16:52:13.171Z"
+    },
+    {
+      "id": "en-002",
+      "file": "en-002.wav",
+      "language": "en",
+      "reference": "Today I spent twelve thousand pesos on Uber Eats",
+      "durationMs": 4220,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Hoy he spentado 12.000 pesos en UberEats.",
+        "transcribeMs": 13601
+      },
+      "recordedAt": "2026-11-26T16:52:33.490Z"
+    },
+    {
+      "id": "en-003",
+      "file": "en-003.wav",
+      "language": "en",
+      "reference": "I ordered a pizza from Papa Johns for nineteen thousand nine hundred ninety pesos",
+      "durationMs": 4720,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Otra la pizza de Papa Johns por 19,990 pesos.",
+        "transcribeMs": 15032
+      },
+      "recordedAt": "2026-11-26T16:52:57.181Z"
+    },
+    {
+      "id": "en-004",
+      "file": "en-004.wav",
+      "language": "en",
+      "reference": "Netflix charges me seven thousand four hundred pesos tomorrow",
+      "durationMs": 4580,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Netflix carges mi 7400 pesos tomorrao.",
+        "transcribeMs": 13578
+      },
+      "recordedAt": "2026-11-26T16:54:38.285Z"
+    },
+    {
+      "id": "en-005",
+      "file": "en-005.wav",
+      "language": "en",
+      "reference": "Add an expense of eighty-five thousand pesos at Jumbo",
+      "durationMs": 4380,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " I then expense of 85,000 pesos at Jumbo.",
+        "transcribeMs": 13764
+      },
+      "recordedAt": "2026-11-26T16:55:19.678Z"
+    },
+    {
+      "id": "en-006",
+      "file": "en-006.wav",
+      "language": "en",
+      "reference": "Yesterday I spent three thousand two hundred pesos on a completo",
+      "durationMs": 4980,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " El día de hoy ha sido 3.200 pesos en un completo.",
+        "transcribeMs": 13872
+      },
+      "recordedAt": "2026-11-26T16:56:03.953Z"
+    },
+    {
+      "id": "en-007",
+      "file": "en-007.wav",
+      "language": "en",
+      "reference": "The day before yesterday I paid fifteen thousand pesos for medicine at the pharmacy",
+      "durationMs": 5300,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " El día antes de ayer pido 15 mil pesos para la medicina y la farmacia.",
+        "transcribeMs": 14212
+      },
+      "recordedAt": "2026-11-26T16:56:28.503Z"
+    },
+    {
+      "id": "en-008",
+      "file": "en-008.wav",
+      "language": "en",
+      "reference": "Last Wednesday I spent eight thousand pesos on a theater ticket, category entertainment",
+      "durationMs": 5920,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Last Wednesday I spent $8,000 pesos on a theater ticket, category entertainment.",
+        "transcribeMs": 14011
+      },
+      "recordedAt": "2026-11-26T16:56:55.303Z"
+    },
+    {
+      "id": "en-009",
+      "file": "en-009.wav",
+      "language": "en",
+      "reference": "On Friday I paid forty-two thousand pesos for gas at Copec",
+      "durationMs": 4080,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " En friday, pido 42.000 pesos para el copec de gas.",
+        "transcribeMs": 14202
+      },
+      "recordedAt": "2026-11-26T16:57:18.307Z"
+    },
+    {
+      "id": "en-010",
+      "file": "en-010.wav",
+      "language": "en",
+      "reference": "On November third I bought paracetamol for two thousand five hundred pesos",
+      "durationMs": 5460,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " En el tercer mes de diciembre, puse el paracetamol para 2.500 pesos.",
+        "transcribeMs": 14565
+      },
+      "recordedAt": "2026-11-26T16:57:45.456Z"
+    },
+    {
+      "id": "en-011",
+      "file": "en-011.wav",
+      "language": "en",
+      "reference": "Register an expense of one million two hundred thousand pesos in other",
+      "durationMs": 5500,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Registra un precio de 1.200.000 pesos en otro.",
+        "transcribeMs": 14108
+      },
+      "recordedAt": "2026-11-26T16:58:08.197Z"
+    },
+    {
+      "id": "en-012",
+      "file": "en-012.wav",
+      "language": "en",
+      "reference": "I spent nine hundred pesos on bread",
+      "durationMs": 3560,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " He spent 900 pesos en bret.",
+        "transcribeMs": 14584
+      },
+      "recordedAt": "2026-11-26T16:58:32.277Z"
+    },
+    {
+      "id": "en-013",
+      "file": "en-013.wav",
+      "language": "en",
+      "reference": "Last Monday I paid for the doctor's appointment, thirty-five thousand pesos",
+      "durationMs": 6020,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " El fin de semana, me pedí al doctor su apointimiento de 35 mil pesos.",
+        "transcribeMs": 14260
+      },
+      "recordedAt": "2026-11-26T16:58:57.268Z"
+    },
+    {
+      "id": "en-014",
+      "file": "en-014.wav",
+      "language": "en",
+      "reference": "No, it was five thousand",
+      "durationMs": 2740,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " No, es que fue cinco mil.",
+        "transcribeMs": 14518
+      },
+      "recordedAt": "2026-11-26T16:59:17.061Z"
+    },
+    {
+      "id": "en-015",
+      "file": "en-015.wav",
+      "language": "en",
+      "reference": "No, it was on Tuesday",
+      "durationMs": 2540,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " No, it was on Tuesday.",
+        "transcribeMs": 13255
+      },
+      "recordedAt": "2026-11-26T16:59:35.644Z"
+    },
+    {
+      "id": "en-016",
+      "file": "en-016.wav",
+      "language": "en",
+      "reference": "What was my last expense?",
+      "durationMs": 3620,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " What was my last expense?",
+        "transcribeMs": 13395
+      },
+      "recordedAt": "2026-11-26T16:59:55.323Z"
+    },
+    {
+      "id": "en-017",
+      "file": "en-017.wav",
+      "language": "en",
+      "reference": "Hey, this morning I spent six thousand seven hundred fifty on a coffee at Starbucks",
+      "durationMs": 6020,
+      "phone": {
+        "model": "ggml-small.bin",
+        "language": "es",
+        "transcript": " Hey, this morning I spent $6,750 on a Kothiat's Starbucks.",
+        "transcribeMs": 14343
+      },
+      "recordedAt": "2026-11-26T17:00:18.843Z"
+    }
+  ]
 }

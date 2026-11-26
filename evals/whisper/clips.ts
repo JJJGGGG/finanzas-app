@@ -10,8 +10,12 @@ export type Clip = {
   /** Exactly what was said: accents, numbers in words. */
   reference: string;
   durationMs: number;
-  /** What the app produced on the phone when the clip was recorded. */
-  phone: { model: string; transcript: string; transcribeMs: number };
+  /**
+   * What the app produced on the phone when the clip was recorded. `language` is the one the phone
+   * decoded with; it can differ from the clip's if the app was set to the wrong language, and then
+   * the clip is left out of the parity check. The phone used whisper.rn's default threads.
+   */
+  phone: { model: string; language: Language; transcript: string; transcribeMs: number };
   recordedAt: string;
 };
 
