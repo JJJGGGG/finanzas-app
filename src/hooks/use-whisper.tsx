@@ -1,19 +1,17 @@
+import { WHISPER_MODEL_NAME as MODEL_FILE_NAME, WHISPER_MODEL_URL as MODEL_URL } from '@/config/app-config';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
 import { downloadFileIfNotExists, stripFilePrefix } from '@/utils/files/file-tools';
-import { buildWhisperPrompt } from '@/utils/whisper/whisper-prompt';
+import { buildTranscribeOptions } from '@/utils/whisper/transcribe-options';
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 // @ts-ignore - Module does not export public static typescript headers
 import { initWhisper, WhisperContext as RNWhisperContextType } from 'whisper.rn';
-
-const MODEL_FILE_NAME = process.env.EXPO_PUBLIC_WHISPER_MODEL_NAME;
-
-const MODEL_URL = `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${MODEL_FILE_NAME}?download=true`;
 
 interface WhisperContextProps {
   isReady: boolean;
   error: string | null;
   downloadProgress: number;
-  transcribe: (data: string | undefined) => Promise<string>;
+  /** Accepts 16 kHz mono 16-bit PCM, as an ArrayBuffer or base64 string. */
+  transcribe: (audio: ArrayBuffer | string | undefined) => Promise<string>;
 }
 
 const WhisperContext = createContext<WhisperContextProps | undefined>(undefined);
@@ -52,19 +50,22 @@ export function WhisperProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const transcribe = async (audioData: string | undefined): Promise<string> => {
+  const transcribe = async (audioData: ArrayBuffer | string | undefined): Promise<string> => {
     if (!nativeContextRef.current || !isReady) {
       throw new Error('Whisper engine is not ready yet.');
     }
+    if (!audioData) {
+      throw new Error('No audio was recorded.');
+    }
     try {
-      // Language and prompt come from the same value so they always match.
-      const { promise } = nativeContextRef.current.transcribeData(audioData, {
-        language,
-        prompt: buildWhisperPrompt(language),
-      });
+      const startedAt = Date.now();
+      const { promise } = nativeContextRef.current.transcribeData(audioData, buildTranscribeOptions(language));
       const result = await promise;
 
-      
+      if (__DEV__) {
+        console.log(`[whisper] ${MODEL_FILE_NAME} ${language} ${Date.now() - startedAt} ms: ${result.result}`);
+      }
+
       return result.result;
     } catch (err) {
       console.error('Inference execution error:', err);

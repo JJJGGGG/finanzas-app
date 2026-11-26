@@ -1,0 +1,18 @@
+---
+name: project-decisions
+description: Decisions that apply to the whole app (on-device processing, React Compiler, agent confirmation).
+---
+
+# Project decisions
+
+- **Decision:** Speech recognition, the agent and data storage all run on the device, and the only network use is the one-time model download.
+  - **Why:** The user's voice and financial data never leave the phone.
+  - **Implications:**
+    - No backend or network calls are added.
+    - UI privacy copy states this truthfully (see `ui/privacy-ui.md`).
+- **Decision:** The project uses React Compiler (`app.json` → `experiments.reactCompiler: true`) and its lint rules.
+  - **Why:** It memoizes components automatically, so there's no manual `useMemo`/`useCallback` to maintain.
+  - **Implications:** Code follows the compiler's patterns (see `react-compiler.md`).
+- **Decision:** The agent never saves data; it stages a draft, and only the user's confirmation in `ConfirmationCard` saves it.
+  - **Why:** Voice transcription and parsing can be wrong, so the user reviews every entry before it is saved.
+  - **Implications:** Agent tools never call database writes directly.

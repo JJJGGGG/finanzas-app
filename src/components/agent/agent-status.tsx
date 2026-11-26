@@ -1,15 +1,25 @@
 import { AppText } from '@/components/ui/app-text';
+import { Messages, useT } from '@/i18n';
 import { color, space } from '@/theme';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { AgentPhase } from './voice-button';
 
-const LABELS: Partial<Record<AgentPhase, { icon: 'microphone' | 'text-recognition' | 'brain'; text: string }>> = {
-  listening: { icon: 'microphone', text: 'Escuchando… suelta para enviar' },
-  transcribing: { icon: 'text-recognition', text: 'Transcribiendo en el dispositivo' },
-  processing: { icon: 'brain', text: 'Interpretando…' },
-};
+type Label = { icon: 'microphone' | 'text-recognition' | 'brain'; text: string };
+
+function labelFor(phase: AgentPhase, t: Messages): Label | undefined {
+  switch (phase) {
+    case 'listening':
+      return { icon: 'microphone', text: t.agent.statusListening };
+    case 'transcribing':
+      return { icon: 'text-recognition', text: t.agent.statusTranscribing };
+    case 'processing':
+      return { icon: 'brain', text: t.agent.statusProcessing };
+    default:
+      return undefined;
+  }
+}
 
 /** Mounted only while listening, so it always starts from zero. */
 function ListeningTimer() {
@@ -26,11 +36,13 @@ function ListeningTimer() {
 }
 
 export function AgentStatus({ phase }: { phase: AgentPhase }) {
-  const label = LABELS[phase];
+  const t = useT();
+  const label = labelFor(phase, t);
+  const announcement = label?.text;
 
   useEffect(() => {
-    if (label) AccessibilityInfo.announceForAccessibility(label.text);
-  }, [label]);
+    if (announcement) AccessibilityInfo.announceForAccessibility(announcement);
+  }, [announcement]);
 
   if (!label) return null;
 

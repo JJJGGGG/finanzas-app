@@ -1,9 +1,7 @@
+import { QWEN_MODEL_NAME as MODEL_FILE_NAME, QWEN_MODEL_URL as MODEL_URL } from '@/config/app-config';
 import { downloadFileIfNotExists, stripFilePrefix } from '@/utils/files/file-tools';
 import { initLlama, NativeCompletionResult, LlamaContext as RNLlamaContextType, TokenData } from 'llama.rn';
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
-
-const MODEL_FILE_NAME = process.env.EXPO_PUBLIC_QWEN_MODEL_NAME; 
-const MODEL_URL = process.env.EXPO_PUBLIC_QWEN_MODEL_URL;
 
 // Coupled limits: prompt (~600-900 tokens) + THINKING_BUDGET + answer must fit in N_CTX.
 // The KV cache is allocated up front, so RAM grows linearly with N_CTX (and depends on

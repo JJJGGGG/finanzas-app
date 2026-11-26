@@ -1,13 +1,16 @@
 import { ALLOWED_CATEGORIES, MovementInsertSchema } from "@/db/schema";
 import { parseAmount } from "@/utils/money/format-money";
+import type { Language } from "@/utils/settings/language-setting";
 
 // Pure definition of the movements agent (prompt, tool schemas, tool functions).
 // No React, DB or native imports, so it can run in Jest and in the desktop evals.
 
 export type DraftValues = { name: string; amount: number; category: string; date: string };
 
-export function buildMovementsSystemPrompt(today: string): string {
-  return `You are an assistant that manages records of bank movements. You must be as precise as possible, so no errors are made. Today's date is ${today} Answer always in spanish. Nevertheless, you can think. To do so, you must use <think> tags. Take your time and break down the problem step by step before answering. You must use <tool_call> tags when calling tools. If a tool call fails, you can always call it again right away. If a current draft is shown below, the user's message may correct or complete it: call addNewExpense again with the full updated values. If the last exchange is shown below, use it to resolve what the user is answering.`;
+const REPLY_LANGUAGE: Record<Language, string> = { es: 'Spanish', en: 'English' };
+
+export function buildMovementsSystemPrompt(today: string, language: Language): string {
+  return `You are an assistant that manages records of bank movements. You must be as precise as possible, so no errors are made. Today's date is ${today} Answer always in ${REPLY_LANGUAGE[language]}. Nevertheless, you can think. To do so, you must use <think> tags. Take your time and break down the problem step by step before answering. You must use <tool_call> tags when calling tools. If a tool call fails, you can always call it again right away. If a current draft is shown below, the user's message may correct or complete it: call addNewExpense again with the full updated values. If the last exchange is shown below, use it to resolve what the user is answering.`;
 }
 
 export const MOVEMENTS_AGENT_TOOLS = [

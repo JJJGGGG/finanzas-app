@@ -1,5 +1,6 @@
 import { AgentLauncher } from '@/components/agent/agent-launcher';
 import { TAB_BAR_HEIGHT } from '@/components/ui/screen';
+import { useT } from '@/i18n';
 import { color } from '@/theme';
 import { Tabs, useRouter } from 'expo-router';
 import { StyleSheet } from 'react-native';
@@ -8,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export default function TabLayout() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const t = useT();
 
   return (
     <Tabs
@@ -19,7 +21,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="(drawer)"
         options={{
-          title: 'Inicio',
+          title: t.screens.home,
           href: null
         }}
       />

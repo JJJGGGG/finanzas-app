@@ -1,5 +1,6 @@
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
+import { useT } from '@/i18n';
 import { color, radius, space } from '@/theme';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useState } from 'react';
@@ -43,25 +44,20 @@ const STATUS_ICON = {
   error: { name: 'alert-circle', color: color.status.danger.text },
 } as const;
 
-const STATUS_TEXT: Record<SetupStepStatus, string> = {
-  pending: 'En espera',
-  active: 'En curso',
-  done: 'Listo',
-  error: 'Error',
-};
-
 export default function SetupProgress({ steps }: { steps: SetupStep[] }) {
   const insets = useSafeAreaInsets();
+  const t = useT();
+  const STATUS_TEXT: Record<SetupStepStatus, string> = t.setup.status;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top + space[8], paddingBottom: insets.bottom + space[4] }]}>
       <View style={styles.header}>
         <MaterialCommunityIcons name="shield-lock-outline" size={32} color={color.text.accent} />
         <AppText variant="title" accessibilityRole="header">
-          Preparando tu app
+          {t.setup.title}
         </AppText>
         <AppText tone="secondary">
-          Los modelos se descargan una sola vez. Después, tu voz y tus datos se procesan solo en este teléfono.
+          {t.setup.body}
         </AppText>
       </View>
 

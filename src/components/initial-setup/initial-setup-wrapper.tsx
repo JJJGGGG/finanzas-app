@@ -1,6 +1,7 @@
 import { db } from '@/db/client';
 import { useAgentContext } from '@/hooks/agent/common/agent-context';
 import { useWhisper } from '@/hooks/use-whisper';
+import { useT } from '@/i18n';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { SplashScreen } from 'expo-router';
 import { ReactNode, useEffect } from "react";
@@ -30,21 +31,22 @@ export default function InitialSetupWrapper({children}: InitialSetupWrapperProps
   const migrationsState = useMigrations(db, migrations as any);
   const whisper = useWhisper();
   const agent = useAgentContext();
+  const t = useT();
 
   const steps: SetupStep[] = [
     {
-      label: 'Base de datos',
+      label: t.setup.database,
       status: statusOf(migrationsState.success, migrationsState.error),
       error: errorMessage(migrationsState.error),
     },
     {
-      label: 'Modelo de voz',
+      label: t.setup.voiceModel,
       status: statusOf(whisper.isReady, whisper.error),
       progress: whisper.downloadProgress,
       error: whisper.error,
     },
     {
-      label: 'Modelo del asistente',
+      label: t.setup.agentModel,
       status: statusOf(agent.isReady, agent.error),
       progress: agent.downloadProgress,
       error: agent.error,

@@ -9,7 +9,7 @@ The app records spendings through an on-device voice agent (Whisper for speech-t
 - **Spacing:** 4pt base grid.
 - **Radius:** Soft (8/12/16).
 
-Before writing any code, read the Expo v57 docs (AGENTS.md).
+When an Expo API fails, read the Expo v57 docs (see `.claude/rules/expo.md`).
 
 ---
 
@@ -216,6 +216,7 @@ Each state change is announced to screen readers (live region or announce).
 | EmptyState | — | — | type.heading/body, text.secondary | no |
 | PrivacyBadge | header, inline | — | text.accent, surface.muted, type.caption, radius.full | no |
 | MaskToggle | — | on, off | IconButton | no |
+| LanguageToggle (drawer footer) | — | es, en | Paper SegmentedButtons, status.success.surface (selected, with check), border.strong, min 44/48 | yes |
 
 The progress bar fill is green on an ink-tinted track (`surface.inverse` at 15%) so the bar still reads against white.
 
@@ -278,7 +279,7 @@ The progress bar fill is green on an ink-tinted track (`surface.inverse` at 15%)
 | R11 | `src/app/(tabs)/(drawer)/_layout.tsx`, new `src/utils/settings/mask-setting.ts` + hook | Add `PrivacyBadge` and `MaskToggle` to `headerRight`. Add a persisted mask setting. | New UI setting only. Movement storage untouched |
 | R12 | New `src/utils/money/format-money.ts` | Add a shared amount formatter. | None |
 
-The remaining English copy in touched components moves to Spanish. A full i18n system is out of scope.
+The remaining English copy in touched components moves to Spanish. (Superseded: UI copy is now translated through `src/i18n`, see `docs/i18n.md`.)
 
 ---
 

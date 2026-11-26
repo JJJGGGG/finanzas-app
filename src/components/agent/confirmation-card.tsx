@@ -6,8 +6,9 @@ import { InlineBanner } from '@/components/ui/inline-banner';
 import { ALLOWED_CATEGORIES } from '@/db/schema';
 import { Draft, DraftField, DraftResult } from '@/hooks/agent/useMovementsAgent';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
+import { categoryLabel, useT } from '@/i18n';
 import { color, compactMaxFontScale, minTouchTarget, radius, space, type } from '@/theme';
-import { formatDate } from '@/utils/money/format-money';
+import { formatDate, formatNumber } from '@/utils/money/format-money';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -20,8 +21,6 @@ type ConfirmationCardProps = {
 };
 
 type FormValues = { name: string; amount: string; category: string; date: string };
-
-const LABELS: Record<DraftField, string> = { name: 'Nombre', amount: 'Monto', category: 'Categoría', date: 'Fecha' };
 
 function toForm(values: Draft['values']): FormValues {
   return { name: values.name, amount: String(values.amount), category: values.category, date: values.date };
@@ -45,11 +44,12 @@ function CategoryChip({ label, selected, onPress }: { label: string; selected: b
 }
 
 function ReviewRow({ label, value, onEdit }: { label: string; value: string; onEdit: () => void }) {
+  const t = useT();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${value}`}
-      accessibilityHint="Toca para editar"
+      accessibilityHint={t.confirmation.editHint}
       onPress={onEdit}
       style={({ pressed }) => [styles.reviewRow, pressed && { backgroundColor: color.surface.muted }]}>
       <AppText variant="caption" tone="tertiary" style={styles.reviewLabel}>
@@ -65,6 +65,8 @@ function ReviewRow({ label, value, onEdit }: { label: string; value: string; onE
 
 export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCardProps) {
   const { language } = useLanguageSetting();
+  const t = useT();
+  const LABELS: Record<DraftField, string> = t.confirmation.fields;
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<FormValues>(() => toForm(draft.values));
   const [errors, setErrors] = useState<Partial<Record<DraftField, string>>>({});
@@ -82,7 +84,7 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
           color={saved ? color.status.success.text : color.text.secondary}
         />
         <AppText variant="bodyStrong" style={{ color: saved ? color.status.success.text : color.text.secondary }}>
-          {saved ? `Guardado: ${draft.values.name}` : 'Descartado'}
+          {saved ? t.confirmation.saved(draft.values.name) : t.confirmation.discarded}
         </AppText>
       </View>
     );
@@ -98,7 +100,7 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
     const result = await onConfirm(editing ? form : draft.values);
     if (!result.ok) {
       setErrors(result.fieldErrors ?? {});
-      setMessage(result.message ?? 'Revisa los campos marcados.');
+      setMessage(result.message ?? t.confirmation.checkFields);
       setEditing(true);
     }
   }
@@ -110,10 +112,10 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
     <Card variant="raised" radiusSize="lg" style={styles.card}>
       <View style={styles.header}>
         <AppText variant="heading" accessibilityRole="header">
-          Revisa antes de guardar
+          {t.confirmation.title}
         </AppText>
         <AppText variant="caption" tone="tertiary">
-          Aún no se ha guardado nada.
+          {t.confirmation.notSavedYet}
         </AppText>
       </View>
 
@@ -121,14 +123,14 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
         <>
           <Pressable
             accessibilityRole="button"
-            accessibilityHint="Toca para editar el monto"
+            accessibilityHint={t.confirmation.editAmountHint}
             onPress={() => setEditing(true)}
             style={styles.amount}>
             <MoneyText amount={draft.values.amount} size="display" forceVisible />
           </Pressable>
           <View>
             <ReviewRow label={LABELS.name} value={draft.values.name} onEdit={() => setEditing(true)} />
-            <ReviewRow label={LABELS.category} value={draft.values.category} onEdit={() => setEditing(true)} />
+            <ReviewRow label={LABELS.category} value={categoryLabel(t, draft.values.category)} onEdit={() => setEditing(true)} />
             <ReviewRow
               label={LABELS.date}
               value={formatDate(draft.values.date, language)}
@@ -150,7 +152,7 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
               error={!!errors.amount}
               right={
                 Number.isFinite(amountPreview) && form.amount ? (
-                  <TextInput.Affix text={new Intl.NumberFormat('es-CL').format(amountPreview)} />
+                  <TextInput.Affix text={formatNumber(amountPreview, language)} />
                 ) : undefined
               }
             />
@@ -170,7 +172,7 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
             </AppText>
             <View style={styles.chips} accessibilityRole="radiogroup">
               {ALLOWED_CATEGORIES.map((c) => (
-                <CategoryChip key={c} label={c} selected={form.category === c} onPress={() => set('category')(c)} />
+                <CategoryChip key={c} label={categoryLabel(t, c)} selected={form.category === c} onPress={() => set('category')(c)} />
               ))}
             </View>
             <HelperText type="error" visible={!!errors.category}>
@@ -180,7 +182,7 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
           <View>
             <TextInput
               mode="outlined"
-              label={`${LABELS.date} (AAAA-MM-DD)`}
+              label={`${LABELS.date} (${t.confirmation.datePattern})`}
               value={form.date}
               onChangeText={set('date')}
               keyboardType="numbers-and-punctuation"
@@ -196,8 +198,8 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
       {message && <InlineBanner tone="danger" message={message} />}
 
       <View style={styles.actions}>
-        <Button variant="tertiary" label="Descartar" onPress={onDiscard} disabled={saving} />
-        <Button variant="primary" icon="check" label="Guardar" onPress={save} loading={saving} />
+        <Button variant="tertiary" label={t.confirmation.discard} onPress={onDiscard} disabled={saving} />
+        <Button variant="primary" icon="check" label={t.confirmation.save} onPress={save} loading={saving} />
       </View>
     </Card>
   );

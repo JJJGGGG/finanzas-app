@@ -18,14 +18,18 @@ function makeDeps() {
 }
 
 describe('system prompt', () => {
-  const prompt = buildMovementsSystemPrompt(TODAY);
+  const prompt = buildMovementsSystemPrompt(TODAY, 'es');
 
   it('includes the injected date', () => {
     expect(prompt).toContain(`Today's date is ${TODAY}`);
   });
 
-  it('asks for Spanish answers', () => {
-    expect(prompt).toMatch(/Answer always in spanish/i);
+  it('asks for Spanish answers when the setting is es', () => {
+    expect(prompt).toContain('Answer always in Spanish.');
+  });
+
+  it('asks for English answers when the setting is en', () => {
+    expect(buildMovementsSystemPrompt(TODAY, 'en')).toContain('Answer always in English.');
   });
 
   it('tells the model to use <tool_call> tags and retry failed calls', () => {
@@ -142,7 +146,7 @@ describe('agent writes need confirmation', () => {
     ]);
 
     await runAgent(
-      { systemPrompt: buildMovementsSystemPrompt(TODAY), tools: MOVEMENTS_AGENT_TOOLS, toolFunctions: createMovementsToolFunctions(deps) },
+      { systemPrompt: buildMovementsSystemPrompt(TODAY, 'es'), tools: MOVEMENTS_AGENT_TOOLS, toolFunctions: createMovementsToolFunctions(deps) },
       'gasté 4500 en almuerzo',
       { askLLM },
     );

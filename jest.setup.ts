@@ -1,7 +1,5 @@
 // Global mocks for native modules that have no JS implementation under Jest.
 
-process.env.EXPO_PUBLIC_DB_NAME = 'test.db';
-
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
   return {

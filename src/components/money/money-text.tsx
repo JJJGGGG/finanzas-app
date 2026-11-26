@@ -1,5 +1,6 @@
 import { useLanguageSetting } from '@/hooks/use-language-setting';
 import { useMaskSetting } from '@/hooks/use-mask-setting';
+import { useT } from '@/i18n';
 import { color, space, type } from '@/theme';
 import { formatMoney, moneyDirection } from '@/utils/money/format-money';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -14,11 +15,12 @@ type MoneyTextProps = {
 
 const SIGN = { income: '+', expense: '−', neutral: '' } as const;
 const ICON = { income: 'arrow-up-left', expense: 'arrow-down-right' } as const;
-const SPOKEN = { income: 'Ingreso de', expense: 'Gasto de', neutral: '' } as const;
 
 export function MoneyText({ amount, size = 'amount', forceVisible }: MoneyTextProps) {
   const { language } = useLanguageSetting();
   const { masked } = useMaskSetting();
+  const t = useT();
+  const SPOKEN = { income: t.money.income, expense: t.money.expense, neutral: '' };
   const hidden = masked && !forceVisible;
   const direction = moneyDirection(amount);
   const formatted = formatMoney(amount, language);
@@ -26,7 +28,7 @@ export function MoneyText({ amount, size = 'amount', forceVisible }: MoneyTextPr
 
   if (hidden) {
     return (
-      <Text accessibilityLabel="Monto oculto" style={[textStyle, { color: color.money.neutral }]}>
+      <Text accessibilityLabel={t.money.hidden} style={[textStyle, { color: color.money.neutral }]}>
         ••••
       </Text>
     );

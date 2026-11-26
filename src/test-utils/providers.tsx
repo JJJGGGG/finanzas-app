@@ -9,7 +9,9 @@ export function agentWrapper(askLLM: AgentContextProps['askLLM'], queryClient = 
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={queryClient}>
-        <AgentContext.Provider value={value}>{children}</AgentContext.Provider>
+        <LanguageSettingProvider>
+          <AgentContext.Provider value={value}>{children}</AgentContext.Provider>
+        </LanguageSettingProvider>
       </QueryClientProvider>
     );
   };

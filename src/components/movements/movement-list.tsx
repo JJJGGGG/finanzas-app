@@ -5,6 +5,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { TAB_BAR_HEIGHT } from '@/components/ui/screen';
 import { MovementSelectSchema } from '@/db/schema';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
+import { categoryLabel, useT } from '@/i18n';
 import { color, space } from '@/theme';
 import { formatDate } from '@/utils/money/format-money';
 import { useMemo, useState } from 'react';
@@ -24,6 +25,7 @@ const STACK_FONT_SCALE = 1.5;
 
 function MovementRow({ item, stacked }: { item: Movement; stacked: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const t = useT();
 
   return (
     <View style={styles.row}>
@@ -31,7 +33,7 @@ function MovementRow({ item, stacked }: { item: Movement; stacked: boolean }) {
         <View style={styles.rowText}>
           <AppText variant="bodyStrong">{item.name}</AppText>
           <AppText variant="caption" tone="tertiary">
-            {item.category}
+            {categoryLabel(t, item.category)}
           </AppText>
         </View>
         <MoneyText amount={item.amount} />
@@ -41,10 +43,10 @@ function MovementRow({ item, stacked }: { item: Movement; stacked: boolean }) {
         visible={menuOpen}
         onDismiss={() => setMenuOpen(false)}
         anchor={
-          <IconButton icon="dots-vertical" accessibilityLabel={`Opciones de ${item.name}`} onPress={() => setMenuOpen(true)} />
+          <IconButton icon="dots-vertical" accessibilityLabel={t.movements.options(item.name)} onPress={() => setMenuOpen(true)} />
         }>
-        <Menu.Item leadingIcon="pencil-outline" title="Editar" />
-        <Menu.Item leadingIcon="delete-outline" title="Eliminar" />
+        <Menu.Item leadingIcon="pencil-outline" title={t.movements.edit} />
+        <Menu.Item leadingIcon="delete-outline" title={t.movements.delete} />
       </Menu>
     </View>
   );
@@ -52,6 +54,7 @@ function MovementRow({ item, stacked }: { item: Movement; stacked: boolean }) {
 
 export default function MovementList({ movements }: MovementListProps) {
   const { language } = useLanguageSetting();
+  const t = useT();
   const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const stacked = fontScale >= STACK_FONT_SCALE;
@@ -71,8 +74,8 @@ export default function MovementList({ movements }: MovementListProps) {
     return (
       <EmptyState
         icon="receipt-text-outline"
-        title="Aún no hay gastos"
-        description="Toca el micrófono y dicta tu primer gasto."
+        title={t.movements.emptyTitle}
+        description={t.movements.emptyBody}
       />
     );
   }

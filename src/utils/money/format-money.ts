@@ -22,6 +22,11 @@ export function formatMoney(amount: number, language: Language): string {
   }).format(Math.abs(amount));
 }
 
+/** Plain grouped number with no currency symbol (e.g. form previews): 4500 → "4.500" (es) / "4,500" (en). */
+export function formatNumber(value: number, language: Language): string {
+  return new Intl.NumberFormat(LOCALES[language], { maximumFractionDigits: 0 }).format(value);
+}
+
 /** Formats an ISO date (YYYY-MM-DD) for display without timezone shifts. */
 export function formatDate(isoDate: string, language: Language, options?: Intl.DateTimeFormatOptions): string {
   const [y, m, d] = isoDate.split('-').map(Number);

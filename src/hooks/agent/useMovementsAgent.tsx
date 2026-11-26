@@ -1,3 +1,4 @@
+import { useLanguageSetting } from "@/hooks/use-language-setting";
 import { getTodayDate } from "@/utils/dates/date-tools";
 import { getLastMovement, registerMovement } from "@/utils/db/movement-repository";
 import { useQueryClient } from "@tanstack/react-query";
@@ -27,6 +28,7 @@ export type DraftResult =
 
 export function useMovementsAgent() {
   const queryClient = useQueryClient();
+  const { language } = useLanguageSetting();
   const [draft, setDraft] = useState<Draft | null>(null);
 
   const toolFunctions = createMovementsToolFunctions({
@@ -36,7 +38,7 @@ export function useMovementsAgent() {
   });
 
   const agent = useAgent(
-    { systemPrompt: buildMovementsSystemPrompt(getTodayDate()), tools: MOVEMENTS_AGENT_TOOLS, toolFunctions },
+    { systemPrompt: buildMovementsSystemPrompt(getTodayDate(), language), tools: MOVEMENTS_AGENT_TOOLS, toolFunctions },
     {
       buildContext: () => describeDraft(draft?.status === 'review' ? draft.values : null),
     },

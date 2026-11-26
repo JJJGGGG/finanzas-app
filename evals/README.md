@@ -9,7 +9,7 @@ llama.rn (the phone) wraps llama.cpp's chat-template and tool-call parsing. `lla
 ## Setup (once)
 
 1. Install llama.cpp, using a release binary from https://github.com/ggml-org/llama.cpp/releases or `brew install llama.cpp`.
-2. Download the same GGUF the app uses (`EXPO_PUBLIC_QWEN_MODEL_NAME` / `EXPO_PUBLIC_QWEN_MODEL_URL` in `.env`):
+2. Download the same GGUF the app uses (`QWEN_MODEL_NAME` / `QWEN_MODEL_URL` in `src/config/app-config.ts`):
    `qwen2.5-1.5b-instruct-q4_k_m.gguf`.
 
 ## Run

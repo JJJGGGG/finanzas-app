@@ -61,7 +61,7 @@ async function runCase(c: Case, seed: number) {
   let error: string | undefined;
   try {
     const result = await runAgent(
-      { systemPrompt: buildMovementsSystemPrompt(suite.today), tools: MOVEMENTS_AGENT_TOOLS, toolFunctions },
+      { systemPrompt: buildMovementsSystemPrompt(suite.today, 'es'), tools: MOVEMENTS_AGENT_TOOLS, toolFunctions },
       c.input,
       {
         askLLM: llamaServerAskLLM(args.url!, seed),

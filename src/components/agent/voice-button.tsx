@@ -1,4 +1,5 @@
 import { AppText } from '@/components/ui/app-text';
+import { useT } from '@/i18n';
 import { color, elevation, radius, space } from '@/theme';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useState } from 'react';
@@ -28,6 +29,7 @@ export function VoiceButton({ phase, onPressIn, onPressOut }: VoiceButtonProps) 
   const listening = phase === 'listening';
   const busy = phase === 'transcribing' || phase === 'processing';
   const reduceMotion = useReduceMotion();
+  const t = useT();
   const [pulse] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function VoiceButton({ phase, onPressIn, onPressOut }: VoiceButtonProps) 
     return () => loop.stop();
   }, [listening, reduceMotion, pulse]);
 
-  const caption = listening ? 'Suelta para enviar' : busy ? 'Procesando…' : 'Mantén para hablar';
+  const caption = listening ? t.agent.captionListening : busy ? t.agent.captionBusy : t.agent.captionIdle;
 
   return (
     <View style={styles.root}>
@@ -62,7 +64,7 @@ export function VoiceButton({ phase, onPressIn, onPressOut }: VoiceButtonProps) 
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={listening ? 'Grabando. Suelta para enviar' : 'Mantén presionado para dictar un gasto'}
+          accessibilityLabel={listening ? t.agent.buttonListening : t.agent.buttonIdle}
           accessibilityState={{ disabled: busy, busy }}
           disabled={busy}
           onPressIn={onPressIn}

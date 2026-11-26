@@ -1,5 +1,6 @@
 import { AppText } from '@/components/ui/app-text';
 import { Message } from '@/hooks/agent/common/agent-context';
+import { useT } from '@/i18n';
 import { color, radius, space } from '@/theme';
 import { StyleSheet, View } from 'react-native';
 
@@ -22,6 +23,7 @@ type MessageBubbleProps = {
 };
 
 export function MessageBubble({ message, streaming }: MessageBubbleProps) {
+  const t = useT();
   const isUser = message.role === 'user';
   const text = visibleContent(message.content);
   if (!text) return null;
@@ -29,7 +31,7 @@ export function MessageBubble({ message, streaming }: MessageBubbleProps) {
   return (
     <View
       accessible
-      accessibilityLabel={`${isUser ? 'Tú' : 'Asistente'}: ${text}`}
+      accessibilityLabel={`${isUser ? t.agent.you : t.agent.assistant}: ${text}`}
       style={[styles.bubble, isUser ? styles.user : styles.assistant, streaming && styles.streaming]}>
       <AppText variant="body">{text}</AppText>
     </View>

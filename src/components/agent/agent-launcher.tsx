@@ -1,3 +1,4 @@
+import { useT } from '@/i18n';
 import { color, elevation, radius, space } from '@/theme';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -5,12 +6,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 const SIZE = 60;
 
 export function AgentLauncher({ onPress }: { onPress: () => void }) {
+  const t = useT();
   return (
     <View style={styles.slot}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Registrar un gasto por voz"
-        accessibilityHint="Abre el asistente de voz"
+        accessibilityLabel={t.agent.launcherLabel}
+        accessibilityHint={t.agent.launcherHint}
         onPress={onPress}
         style={({ pressed }) => [
           styles.button,

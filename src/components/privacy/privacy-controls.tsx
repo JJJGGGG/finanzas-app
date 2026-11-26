@@ -1,6 +1,7 @@
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { useMaskSetting } from '@/hooks/use-mask-setting';
+import { useT } from '@/i18n';
 import { color, minTouchTarget, radius, space } from '@/theme';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
@@ -9,35 +10,35 @@ import { Button as PaperButton, Dialog, Portal, Text } from 'react-native-paper'
 
 export function PrivacyBadge() {
   const [open, setOpen] = useState(false);
+  const t = useT();
 
   return (
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Tus datos se quedan en tu dispositivo"
-        accessibilityHint="Muestra cómo se protegen tus datos"
+        accessibilityLabel={t.privacy.badgeLabel}
+        accessibilityHint={t.privacy.badgeHint}
         onPress={() => setOpen(true)}
         hitSlop={8}
         style={styles.touch}>
         <View style={styles.badge}>
           <MaterialCommunityIcons name="shield-lock-outline" size={14} color={color.text.accent} />
           <AppText variant="caption" tone="accent" compact>
-            En tu dispositivo
+            {t.privacy.badge}
           </AppText>
         </View>
       </Pressable>
       <Portal>
         <Dialog visible={open} onDismiss={() => setOpen(false)}>
           <Dialog.Icon icon="shield-lock-outline" />
-          <Dialog.Title style={styles.center}>Privado por diseño</Dialog.Title>
+          <Dialog.Title style={styles.center}>{t.privacy.dialogTitle}</Dialog.Title>
           <Dialog.Content>
             <Text variant="bodyMedium">
-              Tu voz y tus datos se procesan en este teléfono. Sin cuenta, sin nube. Solo se usa internet para descargar
-              los modelos una vez.
+              {t.privacy.dialogBody}
             </Text>
           </Dialog.Content>
           <Dialog.Actions>
-            <PaperButton onPress={() => setOpen(false)}>Entendido</PaperButton>
+            <PaperButton onPress={() => setOpen(false)}>{t.privacy.dialogOk}</PaperButton>
           </Dialog.Actions>
         </Dialog>
       </Portal>
@@ -47,10 +48,11 @@ export function PrivacyBadge() {
 
 export function MaskToggle() {
   const { masked, setMasked } = useMaskSetting();
+  const t = useT();
   return (
     <IconButton
       icon={masked ? 'eye-off-outline' : 'eye-outline'}
-      accessibilityLabel={masked ? 'Mostrar montos' : 'Ocultar montos'}
+      accessibilityLabel={masked ? t.money.show : t.money.hide}
       selected={masked}
       onPress={() => setMasked(!masked)}
     />

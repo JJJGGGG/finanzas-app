@@ -7,6 +7,7 @@ import { InlineBanner } from '@/components/ui/inline-banner';
 import { useMovementsAgent } from '@/hooks/agent/useMovementsAgent';
 import { useMicrophoneRecording } from '@/hooks/use-microphone-recording';
 import { useWhisper } from '@/hooks/use-whisper';
+import { Messages, useT } from '@/i18n';
 import { color, space } from '@/theme';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -14,25 +15,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type BusyPhase = Exclude<AgentPhase, 'listening'>;
 
-function describeError(err: unknown): string {
+function describeError(err: unknown, t: Messages): string {
   if (err instanceof Error && /permission/i.test(err.message)) {
-    return 'No hay permiso para usar el micrófono. Actívalo en los ajustes del sistema.';
+    return t.agent.errorPermission;
   }
-  return 'No se pudo procesar lo que dijiste. Inténtalo de nuevo.';
+  return t.agent.errorGeneric;
 }
 
 export default function VoiceAgentApp() {
   const insets = useSafeAreaInsets();
+  const t = useT();
   const { transcribe } = useWhisper();
   const { askAgent, messages, partialAnswer, draft, confirmDraft, discardDraft } = useMovementsAgent();
   const [busyPhase, setBusyPhase] = useState<BusyPhase>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const scrollRef = useRef<ScrollView>(null);
 
-  async function stopRecordingCallback(data: string | undefined) {
+  async function stopRecordingCallback(audio: ArrayBuffer | undefined) {
     try {
       setBusyPhase('transcribing');
-      const text = await transcribe(data);
+      const text = await transcribe(audio);
 
       setBusyPhase('processing');
       const response = await askAgent(text);
@@ -41,7 +43,7 @@ export default function VoiceAgentApp() {
       setBusyPhase('idle');
     } catch (err) {
       console.error(err);
-      setErrorMessage(describeError(err));
+      setErrorMessage(describeError(err, t));
       setBusyPhase('error');
     }
   }
@@ -50,7 +52,7 @@ export default function VoiceAgentApp() {
 
   function fail(err: unknown) {
     console.error(err);
-    setErrorMessage(describeError(err));
+    setErrorMessage(describeError(err, t));
     setBusyPhase('error');
   }
 
@@ -66,10 +68,10 @@ export default function VoiceAgentApp() {
         {visibleMessages.length === 0 && !draft && (
           <View style={styles.intro}>
             <AppText variant="title" style={styles.center}>
-              ¿Qué gasto quieres registrar?
+              {t.agent.introTitle}
             </AppText>
             <AppText tone="secondary" style={styles.center}>
-              Mantén presionado el micrófono y di, por ejemplo: «Almuerzo, doce mil pesos, hoy».
+              {t.agent.introBody}
             </AppText>
           </View>
         )}
@@ -86,7 +88,7 @@ export default function VoiceAgentApp() {
           <InlineBanner
             tone="danger"
             message={errorMessage}
-            actionLabel="Reintentar"
+            actionLabel={t.agent.retry}
             onAction={() => {
               setErrorMessage(null);
               setBusyPhase('idle');
