@@ -37,7 +37,7 @@ const fetchGastos = async () => {
 
 export function useGastos() {
   
-  const { data: gastos = [], isLoading, error } = useQuery({
+  const { data: gastos = [] } = useQuery({
     queryKey: ['gastos'],
     queryFn: fetchGastos,
   });

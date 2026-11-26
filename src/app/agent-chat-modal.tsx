@@ -45,7 +45,13 @@ export default function VoiceAgentApp() {
         askAgent,
         benchmarkRecording,
         saveClip: (pcm, t) =>
-          saveBenchmarkClip(pcm, { language: t.language, transcript: t.text, model: t.model, transcribeMs: t.ms, padMs: PAD_MS }),
+          saveBenchmarkClip(pcm, {
+            language: t.language,
+            transcript: t.text,
+            model: t.model,
+            transcribeMs: t.ms,
+            padMs: PAD_MS,
+          }),
         onPhase: setBusyPhase,
       });
 
