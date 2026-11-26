@@ -1,4 +1,9 @@
-import { QWEN_MODEL_NAME as MODEL_FILE_NAME, QWEN_MODEL_URL as MODEL_URL } from '@/config/app-config';
+import {
+  isLoggingAgentPrompt,
+  isLoggingAgentTools,
+  QWEN_MODEL_NAME as MODEL_FILE_NAME,
+  QWEN_MODEL_URL as MODEL_URL,
+} from '@/config/app-config';
 import { downloadFileIfNotExists, stripFilePrefix } from '@/utils/files/file-tools';
 import { initLlama, NativeCompletionResult, LlamaContext as RNLlamaContextType, TokenData } from 'llama.rn';
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
@@ -19,14 +24,14 @@ export interface AgentContextProps {
 export interface Message {
   role: 'system' | 'user' | 'assistant' | 'tool';
   content: string;
-  tool_calls?: Array<{
+  tool_calls?: {
     id?: string;
     type: 'function';
     function: {
       name: string;
       arguments: string | Record<string, any>;
     };
-  }>;
+  }[];
   tool_call_id?: string;
 }
 
@@ -137,16 +142,16 @@ export function AgentProvider({ children }: { children: ReactNode }) {
     try {
       isBeingUsed = true;
 
-      console.log("HERRAMIENTAS EN ASKLLM")
-      console.log(tools)
-
-      const rawPrompt = await nativeContextRef.current.getFormattedChat(messages as any, null, {
-        tools: tools,
-        tool_choice: 'auto',
-      })
-      console.log("RAW PROMPT")
-
-      console.log(rawPrompt)
+      if (isLoggingAgentTools()) {
+        console.log('[agent] tools:', tools);
+      }
+      if (isLoggingAgentPrompt()) {
+        const rawPrompt = await nativeContextRef.current.getFormattedChat(messages as any, null, {
+          tools: tools,
+          tool_choice: 'auto',
+        });
+        console.log('[agent] raw prompt:', rawPrompt);
+      }
 
       const response = await nativeContextRef.current.completion({
         messages: messages as any, 

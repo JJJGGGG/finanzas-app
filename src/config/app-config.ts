@@ -16,12 +16,33 @@ export function isWhisperBenchmarkRecording(): boolean {
   return __DEV__ && WHISPER_BENCHMARK_RECORDING;
 }
 
+/**
+ * Dev builds only. Logs the tool definitions sent on each agent call.
+ * Set with `EXPO_PUBLIC_LOG_AGENT_TOOLS=true`. Read it through `isLoggingAgentTools()`.
+ */
+export const LOG_AGENT_TOOLS = process.env.EXPO_PUBLIC_LOG_AGENT_TOOLS === 'true';
+
+export function isLoggingAgentTools(): boolean {
+  return __DEV__ && LOG_AGENT_TOOLS;
+}
+
+/**
+ * Dev builds only. Logs the full formatted prompt (chat template + tools) of each agent call.
+ * Set with `EXPO_PUBLIC_LOG_AGENT_PROMPT=true`. Read it through `isLoggingAgentPrompt()`.
+ */
+export const LOG_AGENT_PROMPT = process.env.EXPO_PUBLIC_LOG_AGENT_PROMPT === 'true';
+
+export function isLoggingAgentPrompt(): boolean {
+  return __DEV__ && LOG_AGENT_PROMPT;
+}
+
 /** Downloads a ggml Whisper model from the official whisper.cpp Hugging Face repo. */
 export function whisperModelUrl(fileName: string): string {
   return `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${fileName}?download=true`;
 }
 
 /** Whisper model the app uses for transcription. */
+// Chosen 2026-11-26: the only benchmarked model fast enough on the phone (docs/whisper-benchmark.md).
 export const WHISPER_MODEL_NAME = 'ggml-small.bin';
 export const WHISPER_MODEL_URL = whisperModelUrl(WHISPER_MODEL_NAME);
 

@@ -5,7 +5,7 @@
 - **Decision:** Dev-only behavior in the app runs inside the normal screens, gated by `__DEV__` and an off-by-default `EXPO_PUBLIC_*` flag in `.env`, exposed through `src/config/app-config.ts`.
   - **Why:** Production builds strip `__DEV__` code, and the flag keeps dev builds behaving normally unless asked.
   - **Implications:**
-    - `WHISPER_BENCHMARK_RECORDING` is the current case (see `docs/whisper-benchmark.md`).
+    - Current flags: `WHISPER_BENCHMARK_RECORDING` (see `docs/whisper-benchmark.md`), `LOG_AGENT_TOOLS` and `LOG_AGENT_PROMPT` (agent logs).
     - A flag is read through one helper that combines it with `__DEV__` (such as `isWhisperBenchmarkRecording()`), never checked on its own.
 - **Decision:** Benchmarks and evaluators run on the computer under `evals/`.
   - **Why:** Desktop tools can be rerun and tweaked without rebuilding the app.
