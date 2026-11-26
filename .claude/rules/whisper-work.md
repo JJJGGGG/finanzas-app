@@ -6,9 +6,11 @@ paths:
   - "src/utils/audio/**"
   - "src/hooks/use-whisper.tsx"
   - "src/hooks/use-microphone-recording.tsx"
-  - "src/app/whisper-bench.tsx"
+  - "src/hooks/agent/voice-pipeline.ts"
+  - "evals/whisper/**"
 ---
 
 # Ongoing work: Whisper recognition
 
 Read `docs/whisper-recognition-plan.md` for status, constraints and next steps before continuing.
+For how to benchmark Whisper, read `docs/whisper-benchmark.md`.

@@ -1,4 +1,4 @@
-import { padPcm16 } from "@/utils/audio/pad-pcm";
+import { PAD_MS, padPcm16 } from "@/utils/audio/pad-pcm";
 import { extractAudioData, RecordingConfig, useAudioRecorder } from "@siteed/audio-studio";
 import { requestRecordingPermissionsAsync } from 'expo-audio';
 import { useEffect } from "react";
@@ -10,9 +10,6 @@ const AUDIO_STUDIO_SETTINGS: RecordingConfig = {
   channels: 1,
   encoding: 'pcm_16bit',
 };
-
-/** Silence added before and after the recording so Whisper doesn't drop the first word. */
-const PAD_MS = 300;
 
 export function useMicrophoneRecording(callback?: (audio: ArrayBuffer | undefined) => void): [() => Promise<void>, () => Promise<void>, boolean] {
   const { startRecording: startAudioRecorder, stopRecording: stopAudioRecorder, prepareRecording, isRecording } = useAudioRecorder();

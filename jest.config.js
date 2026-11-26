@@ -6,5 +6,5 @@ module.exports = {
     '^@/assets/(.*)$': '<rootDir>/assets/$1',
     '^@/(.*)$': '<rootDir>/src/$1',
   },
-  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/evals/', '<rootDir>/android/', '<rootDir>/ios/'],
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/evals/results/', '<rootDir>/evals/models/', '<rootDir>/android/', '<rootDir>/ios/'],
 };

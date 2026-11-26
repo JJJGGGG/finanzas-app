@@ -1,0 +1,13 @@
+# Dev tooling
+
+- **Decision:** The app has no separate dev-only views (screens or routes); one is added only when the user explicitly allows it and there is no other way to get the result.
+  - **Why:** A dev-tools side of the app is costly to maintain, and dev behavior can usually live inside the normal screens behind a flag.
+- **Decision:** Dev-only behavior in the app runs inside the normal screens, gated by `__DEV__` and an off-by-default `EXPO_PUBLIC_*` flag in `.env`, exposed through `src/config/app-config.ts`.
+  - **Why:** Production builds strip `__DEV__` code, and the flag keeps dev builds behaving normally unless asked.
+  - **Implications:**
+    - `WHISPER_BENCHMARK_RECORDING` is the current case (see `docs/whisper-benchmark.md`).
+    - A flag is read through one helper that combines it with `__DEV__` (such as `isWhisperBenchmarkRecording()`), never checked on its own.
+- **Decision:** Benchmarks and evaluators run on the computer under `evals/`.
+  - **Why:** Desktop tools can be rerun and tweaked without rebuilding the app.
+  - **Implications:**
+    - Device-only measures (speed, RAM) are checked by hand on the phone with dev logs and adb.

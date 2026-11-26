@@ -4,11 +4,15 @@ import { AgentPhase, VoiceButton } from '@/components/agent/voice-button';
 import { isDisplayable, MessageBubble } from '@/components/messages/message-bubble';
 import { AppText } from '@/components/ui/app-text';
 import { InlineBanner } from '@/components/ui/inline-banner';
+import { isWhisperBenchmarkRecording } from '@/config/app-config';
 import { useMovementsAgent } from '@/hooks/agent/useMovementsAgent';
+import { handleVoiceInput } from '@/hooks/agent/voice-pipeline';
 import { useMicrophoneRecording } from '@/hooks/use-microphone-recording';
 import { useWhisper } from '@/hooks/use-whisper';
 import { Messages, useT } from '@/i18n';
 import { color, space } from '@/theme';
+import { PAD_MS } from '@/utils/audio/pad-pcm';
+import { saveBenchmarkClip } from '@/utils/whisper/benchmark-clips';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,17 +33,25 @@ export default function VoiceAgentApp() {
   const { askAgent, messages, partialAnswer, draft, confirmDraft, discardDraft } = useMovementsAgent();
   const [busyPhase, setBusyPhase] = useState<BusyPhase>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Dev-only: transcripts shown instead of the agent's chat while recording benchmark clips.
+  const benchmarkRecording = isWhisperBenchmarkRecording();
+  const [benchmarkTranscripts, setBenchmarkTranscripts] = useState<string[]>([]);
   const scrollRef = useRef<ScrollView>(null);
 
   async function stopRecordingCallback(audio: ArrayBuffer | undefined) {
     try {
-      setBusyPhase('transcribing');
-      const text = await transcribe(audio);
+      const transcription = await handleVoiceInput(audio, {
+        transcribe,
+        askAgent,
+        benchmarkRecording,
+        saveClip: (pcm, t) =>
+          saveBenchmarkClip(pcm, { language: t.language, transcript: t.text, model: t.model, transcribeMs: t.ms, padMs: PAD_MS }),
+        onPhase: setBusyPhase,
+      });
 
-      setBusyPhase('processing');
-      const response = await askAgent(text);
-
-      console.log(response);
+      if (benchmarkRecording) {
+        setBenchmarkTranscripts((previous) => [...previous, transcription.text]);
+      }
       setBusyPhase('idle');
     } catch (err) {
       console.error(err);
@@ -65,7 +77,11 @@ export default function VoiceAgentApp() {
         ref={scrollRef}
         contentContainerStyle={styles.chatArea}
         onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}>
-        {visibleMessages.length === 0 && !draft && (
+        {benchmarkRecording && <InlineBanner tone="warning" message={t.agent.benchmarkMode} />}
+        {benchmarkTranscripts.map((text, i) => (
+          <MessageBubble key={`benchmark-${i}`} message={{ role: 'user', content: text }} />
+        ))}
+        {visibleMessages.length === 0 && !draft && benchmarkTranscripts.length === 0 && (
           <View style={styles.intro}>
             <AppText variant="title" style={styles.center}>
               {t.agent.introTitle}

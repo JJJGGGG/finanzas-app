@@ -1,6 +1,6 @@
 # Whisper recognition improvement plan
 
-Last updated: 2026-11-25
+Last updated: 2026-11-26
 
 ## Goal
 
@@ -61,20 +61,27 @@ Verified: `npx tsc --noEmit`, `npx expo lint` (0 errors) and `npx jest` (all pas
 
 ### Done (2026-11-25): config out of `.env`
 
-Model names, URLs and the DB name moved to `src/config/app-config.ts`. `.env` is for
-secrets only and is now gitignored and untracked. To change the production Whisper
+Model names and URLs moved to `src/config/app-config.ts`. `.env` is gitignored and holds only
+environment-dependent settings (`EXPO_PUBLIC_DB_NAME`, `EXPO_PUBLIC_WHISPER_BENCHMARK_RECORDING`),
+which `app-config.ts` reads with fallbacks. To change the production Whisper
 model, edit `WHISPER_MODEL_NAME` there.
 
-### Done (2026-11-25): Phase 2 tooling (benchmark)
+### Done (2026-11-26): Phase 2 tooling (benchmark on the computer)
 
-| Piece | File | Notes |
-|---|---|---|
-| Shared decoding options | `src/utils/whisper/transcribe-options.ts` | `buildTranscribeOptions(language)`, used by the app and the bench so results match the app. |
-| Candidate list | `src/config/app-config.ts` | `WHISPER_BENCH_MODELS`, `whisperModelUrl()`, `TRANSCRIPT_TARGET_MS` (5000). |
-| WER | `src/utils/whisper/wer.ts` | Word-level Levenshtein after lowercasing and stripping punctuation. Accents count as errors unless `foldAccents`. Tested. |
-| Saved clips | `src/utils/whisper/bench-clips.ts` | `Paths.document/whisper-bench/<id>.pcm` (padded int16) + `<id>.json` (reference, language, duration). Survive restarts. |
-| Runner | `src/utils/whisper/run-bench.ts` | One model in memory at a time: download → init (timed) → all clips (timed) → release. Logs `[bench] …` rows and a per-model summary. |
-| Dev screen | `src/app/whisper-bench.tsx` | Drawer footer link "Whisper benchmark (dev)", only in `__DEV__` (redirects otherwise). Record + reference text → save; run; results per model. |
+The in-app bench screen was replaced by a desktop benchmark (decision in
+`.claude/rules/dev-tooling.md`). How it works and how to use it: **`docs/whisper-benchmark.md`**
+(permanent; this plan isn't).
+
+- App: `EXPO_PUBLIC_WHISPER_BENCHMARK_RECORDING` flag in `.env` (dev builds only) skips the
+  agent and saves each recording + transcript (`src/hooks/agent/voice-pipeline.ts`,
+  `src/utils/whisper/benchmark-clips.ts`). The agent screen shows a "Benchmark mode" banner.
+- Computer: `npm run eval:whisper:add` imports clips from the phone; `npm run eval:whisper` runs
+  whisper-cli (whisper.cpp v1.9.3) with the app's options and reports WER per model × language.
+- Removed: `src/app/whisper-bench.tsx`, `run-bench.ts`, `bench-clips.ts`, `WHISPER_BENCH_MODELS`,
+  `TRANSCRIPT_TARGET_MS`. WER moved to `evals/whisper/wer.ts`.
+
+Verified: `npx tsc --noEmit`, `npm run lint` (0 errors), `npx jest` (all pass). **Not yet run with
+real clips or whisper-cli.**
 
 `whisper.rn` stays on 0.7.4: npm only has `0.8.0-rc.*`, and 0.7.4 already has VAD.
 
@@ -96,38 +103,24 @@ model, edit `WHISPER_MODEL_NAME` there.
 5. ~~**Agent language.**~~ Done. `INITIAL_PROMPT` in `src/hooks/agent/useMovementsAgent.tsx`
    says "Answer always in spanish". Make it follow the setting once English is selectable.
 
-### Phase 2: stronger model, measured on the device
+### Phase 2: stronger model
 
-- [ ] Benchmark `ggml-small.bin` against `ggml-medium-q5_0.bin` and
-  `ggml-large-v3-turbo-q5_0.bin` on the phone (expected best: large-v3-turbo, much better
-  on accented Spanish, fast decoder, about 0.6 GB). Tooling is ready; run pending.
-- [x] Build a dev-only screen/log that shows transcription time and transcript per model
-  for the same recording.
+Method, phrase set and results table: `docs/whisper-benchmark.md`.
+
 - [x] Decide on a `whisper.rn` upgrade: stay on 0.7.4 (only 0.8.0 RCs exist).
-- [x] WER metric and saved clips with reference text.
-- [ ] Record the user's 15–20 real test phrases in the bench and compute WER per model.
-- [ ] Check actual RAM with Whisper + Qwen loaded together (expected to fit in 8 GB).
-  Add unload/reload only if needed.
-- [ ] Set `WHISPER_MODEL_NAME` in `src/config/app-config.ts` to the chosen model.
-
-**How to run (user, on the phone, dev build):**
-1. Drawer → "Whisper benchmark (dev)". Record each phrase, type exactly what was said, save.
-2. Run benchmark. The first run downloads medium (~0.5 GB) and large-v3-turbo (~0.55 GB).
-3. Copy the `[bench]` lines from the Metro console (or read the on-screen table) into the results below.
-4. RAM: with the chosen model set as `WHISPER_MODEL_NAME` and the agent loaded, run
-   `adb shell dumpsys meminfo <package>` and note TOTAL PSS. Add Whisper/Qwen unload/reload only if it doesn't fit.
-
-The app's main `small` context stays loaded during the bench, so timings run with one extra model in RAM.
-
-**Results** (fill in after running):
-
-| Model | Init ms | Mean ms | Mean WER | Under 5 s | Notes |
-|---|---|---|---|---|---|
-| ggml-small.bin | | | | | |
-| ggml-medium-q5_0.bin | | | | | |
-| ggml-large-v3-turbo-q5_0.bin | | | | | |
-
-Stop here so the user can run the bench on the phone and pick a model.
+- [x] Benchmark tooling on the computer (replaces the in-app bench).
+- [x] Build whisper-cli v1.9.3 (setup in the benchmark doc). Built 2026-11-26 in `~/whisper.cpp`;
+  `cli-args.ts` flags checked against `--help` (added `-nfa`: the CLI turns flash attention on by
+  default, whisper.rn doesn't). Smoke-tested on `samples/jfk.wav` with `ggml-small.bin`.
+- [ ] Record the 34 phrases (17 `es`, 17 `en`) in benchmark recording mode and import them with
+  `npm run eval:whisper:add`.
+- [ ] Parity check: `npm run eval:whisper -- --models ggml-small.bin` matches the phone's transcripts.
+- [ ] Run `npm run eval:whisper` for `ggml-small.bin`, `ggml-medium-q5_0.bin` and
+  `ggml-large-v3-turbo-q5_0.bin` (expected best: large-v3-turbo); fill the results table.
+- [ ] Time the shortlisted model(s) on the phone (≤ 5 s) and check RAM with Whisper + Qwen loaded
+  (expected to fit in 8 GB; add unload/reload only if needed).
+- [ ] Set `WHISPER_MODEL_NAME` in `src/config/app-config.ts` to the chosen model and record the
+  choice as a decision in `.claude/rules/`.
 
 ### Phase 3: visual feedback
 

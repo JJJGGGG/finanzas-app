@@ -66,7 +66,9 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "eval:agent": "tsx evals/movements-agent.eval.ts"
+    "eval:agent": "tsx evals/movements-agent.eval.ts",
+    "eval:whisper": "tsx evals/whisper/whisper.eval.ts",
+    "eval:whisper:add": "tsx evals/whisper/add-clips.ts"
   },
   "private": true
 }

@@ -33,14 +33,6 @@ function RootStack() {
           headerRight: () => <PrivacyBadge />,
         }}
       />
-      <Stack.Screen
-        name="whisper-bench"
-        options={{
-          title: t.whisperBench.title,
-          headerTitleStyle: type.heading,
-          headerTintColor: color.text.primary,
-        }}
-      />
     </Stack>
   );
 }

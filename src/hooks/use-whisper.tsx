@@ -1,17 +1,26 @@
 import { WHISPER_MODEL_NAME as MODEL_FILE_NAME, WHISPER_MODEL_URL as MODEL_URL } from '@/config/app-config';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
 import { downloadFileIfNotExists, stripFilePrefix } from '@/utils/files/file-tools';
+import { Language } from '@/utils/settings/language-setting';
 import { buildTranscribeOptions } from '@/utils/whisper/transcribe-options';
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 // @ts-ignore - Module does not export public static typescript headers
 import { initWhisper, WhisperContext as RNWhisperContextType } from 'whisper.rn';
+
+export type Transcription = {
+  text: string;
+  language: Language;
+  model: string;
+  /** Time spent in Whisper, without recording. */
+  ms: number;
+};
 
 interface WhisperContextProps {
   isReady: boolean;
   error: string | null;
   downloadProgress: number;
   /** Accepts 16 kHz mono 16-bit PCM, as an ArrayBuffer or base64 string. */
-  transcribe: (audio: ArrayBuffer | string | undefined) => Promise<string>;
+  transcribe: (audio: ArrayBuffer | string | undefined) => Promise<Transcription>;
 }
 
 const WhisperContext = createContext<WhisperContextProps | undefined>(undefined);
@@ -50,7 +59,7 @@ export function WhisperProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const transcribe = async (audioData: ArrayBuffer | string | undefined): Promise<string> => {
+  const transcribe = async (audioData: ArrayBuffer | string | undefined): Promise<Transcription> => {
     if (!nativeContextRef.current || !isReady) {
       throw new Error('Whisper engine is not ready yet.');
     }
@@ -61,12 +70,13 @@ export function WhisperProvider({ children }: { children: ReactNode }) {
       const startedAt = Date.now();
       const { promise } = nativeContextRef.current.transcribeData(audioData, buildTranscribeOptions(language));
       const result = await promise;
+      const ms = Date.now() - startedAt;
 
       if (__DEV__) {
-        console.log(`[whisper] ${MODEL_FILE_NAME} ${language} ${Date.now() - startedAt} ms: ${result.result}`);
+        console.log(`[whisper] ${MODEL_FILE_NAME} ${language} ${ms} ms: ${result.result}`);
       }
 
-      return result.result;
+      return { text: result.result, language, model: MODEL_FILE_NAME, ms };
     } catch (err) {
       console.error('Inference execution error:', err);
       throw err;

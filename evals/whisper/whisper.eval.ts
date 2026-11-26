@@ -1,0 +1,151 @@
+/**
+ * Whisper accuracy benchmark on the desktop. Runs every recorded clip through whisper-cli
+ * (whisper.cpp v1.9.3, the version inside whisper.rn) with the app's own padding and decoding
+ * options, and scores the transcripts with WER. See docs/whisper-benchmark.md.
+ *
+ *   npm run eval:whisper -- [--models a.bin,b.bin] [--only es-001,en-002] [--language es]
+ *                           [--beam 5] [--no-prompt] [--bin /path/to/whisper-cli]
+ */
+import { whisperModelUrl } from '@/config/app-config';
+import { padPcm16 } from '@/utils/audio/pad-pcm';
+import { buildTranscribeOptions } from '@/utils/whisper/transcribe-options';
+import { execFile } from 'node:child_process';
+import { createWriteStream, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { parseArgs, promisify } from 'node:util';
+import { buildWhisperCliArgs, parseCliOutput } from './cli-args';
+import { Clip, CLIPS_DIR, loadClips } from './clips';
+import { pcmToWav, SAMPLE_RATE, wavToPcm } from './wav';
+import { normalizeWords, wordErrorRate } from './wer';
+
+const run = promisify(execFile);
+
+/** Candidates compared by default. Add a model here to include it in every run. */
+const DEFAULT_MODELS = ['ggml-small.bin', 'ggml-medium-q5_0.bin', 'ggml-large-v3-turbo-q5_0.bin'];
+const MODELS_DIR = join(__dirname, '..', 'models');
+const RESULTS_DIR = join(__dirname, '..', 'results');
+
+const { values: args } = parseArgs({
+  options: {
+    models: { type: 'string' },
+    only: { type: 'string' },
+    language: { type: 'string' },
+    beam: { type: 'string' },
+    'no-prompt': { type: 'boolean', default: false },
+    bin: { type: 'string', default: process.env.WHISPER_CLI ?? 'whisper-cli' },
+  },
+});
+
+const models = args.models?.split(',') ?? DEFAULT_MODELS;
+const only = args.only?.split(',');
+/** Parity with the phone only holds when the app's options are used unchanged. */
+const appSettings = !args.beam && !args['no-prompt'];
+
+type Row = { clip: Clip; transcript: string; wer: number; ms: number; matchesPhone: boolean | null };
+
+async function ensureModel(name: string): Promise<string> {
+  const path = join(MODELS_DIR, name);
+  if (existsSync(path)) return path;
+
+  mkdirSync(MODELS_DIR, { recursive: true });
+  console.log(`Downloading ${name}…`);
+  const res = await fetch(whisperModelUrl(name));
+  if (!res.ok || !res.body) throw new Error(`Download of ${name} failed: ${res.status}`);
+  await pipeline(Readable.fromWeb(res.body as any), createWriteStream(`${path}.part`));
+  renameSync(`${path}.part`, path);
+  return path;
+}
+
+function optionsFor(clip: Clip) {
+  const options = buildTranscribeOptions(clip.language);
+  if (args.beam) options.beamSize = Number(args.beam);
+  if (args['no-prompt']) options.prompt = '';
+  return options;
+}
+
+async function transcribe(modelPath: string, clip: Clip, workDir: string): Promise<{ text: string; ms: number }> {
+  // Same audio the app hands to Whisper: the recorded clip plus the app's padding.
+  const pcm = wavToPcm(readFileSync(join(CLIPS_DIR, clip.file)));
+  const padded = new Uint8Array(padPcm16(pcm, SAMPLE_RATE));
+  const wavFile = join(workDir, `${clip.id}.wav`);
+  writeFileSync(wavFile, pcmToWav(padded));
+
+  const startedAt = Date.now();
+  const { stdout } = await run(args.bin!, buildWhisperCliArgs(optionsFor(clip), modelPath, wavFile), { maxBuffer: 1 << 20 });
+  return { text: parseCliOutput(stdout), ms: Date.now() - startedAt };
+}
+
+const mean = (values: number[]) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : NaN);
+const sameWords = (a: string, b: string) => normalizeWords(a).join(' ') === normalizeWords(b).join(' ');
+
+async function cliExists(): Promise<boolean> {
+  try {
+    await run(args.bin!, ['--help']);
+    return true;
+  } catch (err) {
+    // Only a missing binary counts; --help exiting non-zero is fine.
+    return (err as NodeJS.ErrnoException).code !== 'ENOENT';
+  }
+}
+
+async function main() {
+  if (!(await cliExists())) {
+    console.error(`whisper-cli not found at "${args.bin}". Build it (docs/whisper-benchmark.md) and pass --bin or WHISPER_CLI.`);
+    process.exit(1);
+  }
+
+  const clips = loadClips().filter((c) => (!only || only.includes(c.id)) && (!args.language || c.language === args.language));
+  if (clips.length === 0) {
+    console.error('No clips to run. Record some first (docs/whisper-benchmark.md).');
+    process.exit(1);
+  }
+
+  const workDir = mkdtempSync(join(tmpdir(), 'whisper-eval-'));
+  const report: { model: string; rows: Row[] }[] = [];
+  try {
+    for (const model of models) {
+      const modelPath = await ensureModel(model);
+      console.log(`\n${model}`);
+      const rows: Row[] = [];
+      for (const clip of clips) {
+        const { text, ms } = await transcribe(modelPath, clip, workDir);
+        const wer = wordErrorRate(clip.reference, text);
+        const matchesPhone = appSettings && clip.phone.model === model ? sameWords(text, clip.phone.transcript) : null;
+        rows.push({ clip, transcript: text, wer, ms, matchesPhone });
+        const parity = matchesPhone === false ? '  ≠phone' : '';
+        console.log(`  ${wer.toFixed(2)}  ${clip.id}  ${clip.reference}  →  ${text}${parity}`);
+      }
+      report.push({ model, rows });
+    }
+  } finally {
+    rmSync(workDir, { recursive: true, force: true });
+  }
+
+  console.log('\nModel                          Lang  Clips  Mean WER  Exact');
+  for (const { model, rows } of report) {
+    for (const language of [...new Set(rows.map((r) => r.clip.language))]) {
+      const subset = rows.filter((r) => r.clip.language === language);
+      const exact = subset.filter((r) => r.wer === 0).length;
+      console.log(
+        `${model.padEnd(30)} ${language.padEnd(5)} ${String(subset.length).padStart(5)}  ${mean(subset.map((r) => r.wer)).toFixed(3).padStart(8)}  ${exact}/${subset.length}`,
+      );
+    }
+  }
+
+  const parityRows = report.flatMap((r) => r.rows).filter((r) => r.matchesPhone !== null);
+  if (parityRows.length) {
+    const mismatches = parityRows.filter((r) => !r.matchesPhone);
+    console.log(`\nParity with the phone: ${parityRows.length - mismatches.length}/${parityRows.length} clips give the same words.`);
+    for (const r of mismatches) console.log(`  ${r.clip.id}  phone: ${r.clip.phone.transcript}  |  desktop: ${r.transcript}`);
+  }
+
+  mkdirSync(RESULTS_DIR, { recursive: true });
+  const file = join(RESULTS_DIR, `whisper-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
+  writeFileSync(file, JSON.stringify({ args, models: report }, null, 2));
+  console.log(`\nReport: ${file}`);
+}
+
+main();

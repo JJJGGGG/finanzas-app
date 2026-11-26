@@ -1,7 +1,5 @@
 import { PrivacyHeaderActions } from '@/components/privacy/privacy-controls';
 import { LanguageToggle } from '@/components/settings/language-toggle';
-import { Button } from '@/components/ui/button';
-import { router } from 'expo-router';
 import { useT } from '@/i18n';
 import { color, space, type } from '@/theme';
 import { Drawer, DrawerContentComponentProps, DrawerContentScrollView, DrawerItemList } from 'expo-router/drawer';
@@ -10,16 +8,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 function DrawerContent(props: DrawerContentComponentProps) {
   const insets = useSafeAreaInsets();
-  const t = useT();
   return (
     <View style={styles.root}>
       <DrawerContentScrollView {...props}>
         <DrawerItemList {...props} />
       </DrawerContentScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + space[4] }]}>
-        {__DEV__ && (
-          <Button variant="tertiary" icon="flask-outline" label={t.whisperBench.open} onPress={() => router.push('/whisper-bench')} />
-        )}
         <LanguageToggle />
       </View>
     </View>

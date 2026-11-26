@@ -42,6 +42,7 @@ example
 /ios
 /android
 evals/results/
+evals/models/
 
-# env files (secrets only; config lives in src/config/app-config.ts)
+# env files (environment-dependent settings; fixed config lives in src/config/app-config.ts)
 .env

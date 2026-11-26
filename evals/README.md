@@ -1,3 +1,8 @@
+# Evals
+
+- Agent evals (this page): `npm run eval:agent`.
+- Whisper benchmark: `npm run eval:whisper` and `npm run eval:whisper:add`, documented in `docs/whisper-benchmark.md`.
+
 # Agent evals (real model)
 
 These evals run the movements agent prompt against the real Qwen model on your desktop and score the tool calls it makes. They are opt-in and slow, and they are **not** part of `npm test`.
