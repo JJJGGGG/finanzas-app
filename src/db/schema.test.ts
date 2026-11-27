@@ -11,8 +11,12 @@ describe('MovementInsertSchema', () => {
     expect(MovementInsertSchema.parse({ ...valid, amount: '1.000' }).amount).toBe(1000);
   });
 
-  it('rejects names shorter than 4 characters', () => {
-    expect(MovementInsertSchema.safeParse({ ...valid, name: 'Pan' }).success).toBe(false);
+  it('rejects names shorter than 2 characters', () => {
+    expect(MovementInsertSchema.safeParse({ ...valid, name: 'P' }).success).toBe(false);
+  });
+
+  it('accepts a 2-character name', () => {
+    expect(MovementInsertSchema.safeParse({ ...valid, name: 'Té' }).success).toBe(true);
   });
 
   it.each(ALLOWED_CATEGORIES)('accepts category %s', (category) => {

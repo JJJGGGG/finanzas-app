@@ -1,16 +1,11 @@
 import { AppText } from '@/components/ui/app-text';
 import { Message } from '@/hooks/agent/common/agent-context';
+import { visibleContent } from '@/hooks/agent/common/visible-content';
 import { useT } from '@/i18n';
 import { color, radius, space } from '@/theme';
 import { StyleSheet, View } from 'react-native';
 
-/** Removes model reasoning and raw tool-call markup from what the user sees. */
-export function visibleContent(content: string): string {
-  return content
-    .replace(/<think>[\s\S]*?(<\/think>|$)/g, '')
-    .replace(/<tool_call>[\s\S]*?(<\/tool_call>|$)/g, '')
-    .trim();
-}
+export { visibleContent };
 
 /** Only user and assistant messages with visible text are shown. */
 export function isDisplayable(message: Message): boolean {

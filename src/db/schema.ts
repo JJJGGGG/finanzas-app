@@ -19,7 +19,7 @@ export const movements = sqliteTable('movements', {
 
 export const MovementSelectSchema = createSelectSchema(movements);
 export const MovementInsertSchema = createInsertSchema(movements, {
-  name: z.string().min(4),
+  name: z.string().min(2),
   category: z.enum(ALLOWED_CATEGORIES),
   amount: z.preprocess((val) => {
     if (typeof val === 'string') {

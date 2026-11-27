@@ -30,7 +30,7 @@ export default function VoiceAgentApp() {
   const insets = useSafeAreaInsets();
   const t = useT();
   const { transcribe } = useWhisper();
-  const { askAgent, messages, partialAnswer, draft, confirmDraft, discardDraft } = useMovementsAgent();
+  const { askAgent, messages, partialAnswer, draft, draftOpen, confirmDraft, discardDraft } = useMovementsAgent();
   const [busyPhase, setBusyPhase] = useState<BusyPhase>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Dev-only: transcripts shown instead of the agent's chat while recording benchmark clips.
@@ -120,6 +120,7 @@ export default function VoiceAgentApp() {
         <AgentStatus phase={phase} />
         <VoiceButton
           phase={phase}
+          locked={draftOpen}
           onPressIn={() => {
             setErrorMessage(null);
             if (busyPhase === 'error') setBusyPhase('idle');

@@ -9,6 +9,8 @@ export type AgentPhase = 'idle' | 'listening' | 'transcribing' | 'processing' | 
 
 type VoiceButtonProps = {
   phase: AgentPhase;
+  // A draft is waiting in the ConfirmationCard: the user saves or discards it before talking again.
+  locked?: boolean;
   onPressIn: () => void;
   onPressOut: () => void;
 };
@@ -25,9 +27,10 @@ function useReduceMotion() {
   return reduce;
 }
 
-export function VoiceButton({ phase, onPressIn, onPressOut }: VoiceButtonProps) {
+export function VoiceButton({ phase, locked = false, onPressIn, onPressOut }: VoiceButtonProps) {
   const listening = phase === 'listening';
   const busy = phase === 'transcribing' || phase === 'processing';
+  const disabled = busy || locked;
   const reduceMotion = useReduceMotion();
   const t = useT();
   const [pulse] = useState(() => new Animated.Value(0));
@@ -47,7 +50,13 @@ export function VoiceButton({ phase, onPressIn, onPressOut }: VoiceButtonProps) 
     return () => loop.stop();
   }, [listening, reduceMotion, pulse]);
 
-  const caption = listening ? t.agent.captionListening : busy ? t.agent.captionBusy : t.agent.captionIdle;
+  const caption = listening
+    ? t.agent.captionListening
+    : busy
+      ? t.agent.captionBusy
+      : locked
+        ? t.agent.captionDraftOpen
+        : t.agent.captionIdle;
 
   return (
     <View style={styles.root}>
@@ -64,18 +73,20 @@ export function VoiceButton({ phase, onPressIn, onPressOut }: VoiceButtonProps) 
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={listening ? t.agent.buttonListening : t.agent.buttonIdle}
-          accessibilityState={{ disabled: busy, busy }}
-          disabled={busy}
+          accessibilityLabel={listening ? t.agent.buttonListening : locked ? t.agent.captionDraftOpen : t.agent.buttonIdle}
+          accessibilityState={{ disabled, busy }}
+          disabled={disabled}
           onPressIn={onPressIn}
           onPressOut={onPressOut}
           style={({ pressed }) => [
             styles.button,
-            busy ? styles.busy : elevation[2],
-            !busy && { backgroundColor: pressed || listening ? color.action.primaryPressed : color.action.primary },
+            disabled ? styles.busy : elevation[2],
+            !disabled && { backgroundColor: pressed || listening ? color.action.primaryPressed : color.action.primary },
           ]}>
           {busy ? (
             <ActivityIndicator color={color.text.secondary} />
+          ) : locked ? (
+            <MaterialCommunityIcons name="microphone-off" size={32} color={color.text.secondary} />
           ) : (
             <MaterialCommunityIcons name={listening ? 'stop' : 'microphone'} size={32} color={color.text.onAccent} />
           )}

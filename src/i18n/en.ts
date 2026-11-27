@@ -32,6 +32,7 @@ export const en: Messages = {
     captionListening: 'Release to send',
     captionBusy: 'Processing…',
     captionIdle: 'Hold to talk',
+    captionDraftOpen: 'Save or discard the expense first',
     buttonListening: 'Recording. Release to send',
     buttonIdle: 'Press and hold to dictate an expense',
     you: 'You',

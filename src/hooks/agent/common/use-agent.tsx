@@ -1,8 +1,7 @@
-import { visibleContent } from '@/components/messages/message-bubble';
 import type { TokenData } from 'llama.rn';
 import { useContext, useState } from 'react';
 import { AgentContext, Message, ToolDefinition } from './agent-context';
-import { describeExchange, Exchange, joinContextBlocks } from './carry-over';
+import { buildCarriedContext, CarryOver, EMPTY_CARRY_OVER, nextCarryOver } from './carry-over';
 import { AgentDefinition, runAgent } from './run-agent';
 
 interface UseAgentOptions {
@@ -25,17 +24,14 @@ export function useAgent<T extends readonly ToolDefinition[]>(
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [partialAnswer, setPartialAnswer] = useState('');
-  const [lastExchange, setLastExchange] = useState<Exchange | null>(null);
+  const [carryOver, setCarryOver] = useState<CarryOver>(EMPTY_CARRY_OVER);
 
   function onToken(data: TokenData) {
     setPartialAnswer(data.content || '');
   }
 
   async function askAgent(userPrompt: string): Promise<string> {
-    const context = joinContextBlocks([
-      lastExchange && describeExchange(lastExchange),
-      buildContext?.(),
-    ]);
+    const context = buildCarriedContext(carryOver, buildContext?.());
 
     setMessages((prev) => [...prev, { role: 'user', content: userPrompt }]);
 
@@ -47,7 +43,7 @@ export function useAgent<T extends readonly ToolDefinition[]>(
       });
 
       setMessages((prev) => [...prev, { role: 'assistant', content: text }]);
-      setLastExchange({ user: userPrompt, assistant: visibleContent(text) });
+      setCarryOver((prev) => nextCarryOver(prev, { type: 'exchange', user: userPrompt, answer: text }));
       return text;
     } finally {
       setPartialAnswer('');
@@ -56,12 +52,12 @@ export function useAgent<T extends readonly ToolDefinition[]>(
 
   // Forget the carried exchange so the next request starts clean; keeps the transcript.
   function clearCarryOver() {
-    setLastExchange(null);
+    setCarryOver((prev) => nextCarryOver(prev, { type: 'clear' }));
   }
 
   function reset() {
     setMessages([]);
-    setLastExchange(null);
+    setCarryOver(EMPTY_CARRY_OVER);
   }
 
   return {

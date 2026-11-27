@@ -6,11 +6,10 @@ import { useState } from "react";
 import { z } from "zod";
 import { useAgent } from "./common/use-agent";
 import {
+  buildMovementsAgentTools,
   buildMovementsSystemPrompt,
   createMovementsToolFunctions,
-  describeDraft,
   DraftValues,
-  MOVEMENTS_AGENT_TOOLS,
 } from "./movements-agent-definition";
 
 export type { DraftValues };
@@ -37,12 +36,14 @@ export function useMovementsAgent() {
     getToday: getTodayDate,
   });
 
-  const agent = useAgent(
-    { systemPrompt: buildMovementsSystemPrompt(getTodayDate(), language), tools: MOVEMENTS_AGENT_TOOLS, toolFunctions },
-    {
-      buildContext: () => describeDraft(draft?.status === 'review' ? draft.values : null),
-    },
-  );
+  // The draft isn't carried to the model: the user fixes it in the ConfirmationCard, and the
+  // agent input stays locked until it's saved or discarded (see agent-prompts.md).
+  const agent = useAgent({
+    systemPrompt: buildMovementsSystemPrompt(language),
+    tools: buildMovementsAgentTools(language),
+    toolFunctions,
+  });
+  const draftOpen = draft?.status === 'review' || draft?.status === 'saving';
 
   async function confirmDraft(values: object): Promise<DraftResult> {
     setDraft((d) => d && { ...d, status: 'saving' });
@@ -71,5 +72,5 @@ export function useMovementsAgent() {
     agent.clearCarryOver();
   }
 
-  return { ...agent, draft, confirmDraft, discardDraft };
+  return { ...agent, draft, draftOpen, confirmDraft, discardDraft };
 }

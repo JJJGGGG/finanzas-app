@@ -10,7 +10,7 @@ jest.mock('@/utils/db/movement-repository', () => ({
   getLastMovement: jest.fn(),
   registerMovement: jest.fn(),
 }));
-jest.mock('@/utils/dates/date-tools', () => ({ getTodayDate: () => '2026-11-25' }));
+jest.mock('@/utils/dates/date-tools', () => ({ ...jest.requireActual('@/utils/dates/date-tools'), getTodayDate: () => '2026-11-25' }));
 
 const register = registerMovement as jest.Mock;
 const values = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
@@ -32,13 +32,13 @@ beforeEach(() => {
 });
 
 describe('useMovementsAgent', () => {
-  it('uses the movements prompt with today injected and all tools', async () => {
+  it('uses the movements prompt without a date and all tools', async () => {
     const { hook, requests } = await setup([{ text: 'Hola' }]);
 
     await act(() => hook.result.current.askAgent('hola'));
 
-    expect(requests[0].messages[0].content).toContain("Today's date is 2026-11-25");
-    expect(requests[0].toolNames).toEqual(['getLastMovement', 'addNewExpense', 'getCurrentDate']);
+    expect(requests[0].messages[0].content).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    expect(requests[0].toolNames).toEqual(['getLastMovement', 'addNewExpense', 'getDateFromToday']);
   });
 
   it('stages a draft from addNewExpense without writing to the DB', async () => {
@@ -50,26 +50,20 @@ describe('useMovementsAgent', () => {
     expect(register).not.toHaveBeenCalled();
   });
 
-  it('sends the draft as context only while it is under review', async () => {
+  it('never sends the draft as context, and marks it open until saved', async () => {
     register.mockResolvedValue([{ id: 1, ...values }]);
-    const { hook, requests } = await setup([
-      addCall({ ...values, amount: '4500' }),
-      { text: '¿Lo guardo?' },
-      { text: 'ok' },
-      { text: 'ok' },
-    ]);
+    const { hook, requests } = await setup([addCall({ ...values, amount: '4500' }), { text: 'Revisa el gasto y confírmalo.' }, { text: 'ok' }]);
 
+    expect(hook.result.current.draftOpen).toBe(false);
     await act(() => hook.result.current.askAgent('gasté 4500 en almuerzo'));
-    await act(() => hook.result.current.askAgent('no, eran cinco mil'));
-    const carried = requests[2].messages[0].content.match(/Borrador actual \(sin guardar\): (.*)$/)?.[1];
-    expect(JSON.parse(carried!)).toEqual(values);
+    expect(hook.result.current.draftOpen).toBe(true);
 
     await act(async () => {
       await hook.result.current.confirmDraft(values);
     });
+    expect(hook.result.current.draftOpen).toBe(false);
     await act(() => hook.result.current.askAgent('otro gasto'));
-    expect(requests[3].messages[0].content).not.toContain('Borrador actual');
-    expect(requests[3].messages[0].content).not.toContain('Último intercambio');
+    expect(requests[2].messages[0].content).not.toMatch(/Borrador|Almuerzo|Último intercambio/);
   });
 
   it('confirmDraft saves, clears carry-over and refreshes the gastos query', async () => {
@@ -127,6 +121,7 @@ describe('useMovementsAgent', () => {
 
     await act(async () => hook.result.current.discardDraft());
     expect(hook.result.current.draft?.status).toBe('discarded');
+    expect(hook.result.current.draftOpen).toBe(false);
 
     await act(() => hook.result.current.askAgent('y'));
     expect(requests[2].messages[0].content).not.toMatch(/Borrador|Último intercambio/);

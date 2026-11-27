@@ -30,6 +30,7 @@ export const es = {
     captionListening: 'Suelta para enviar',
     captionBusy: 'Procesando…',
     captionIdle: 'Mantén para hablar',
+    captionDraftOpen: 'Guarda o descarta el gasto primero',
     buttonListening: 'Grabando. Suelta para enviar',
     buttonIdle: 'Mantén presionado para dictar un gasto',
     you: 'Tú',
