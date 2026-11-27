@@ -46,3 +46,4 @@ evals/models/
 
 # env files (environment-dependent settings; fixed config lives in src/config/app-config.ts)
 .env
+.baseline/
