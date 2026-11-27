@@ -2,7 +2,8 @@ import InitialSetupWrapper from '@/components/initial-setup/initial-setup-wrappe
 import { AgentProvider } from '@/hooks/agent/common/agent-context';
 import { LanguageSettingProvider } from '@/hooks/use-language-setting';
 import { MaskSettingProvider } from '@/hooks/use-mask-setting';
-import TanstackQueryClientProvider from '@/hooks/tanstack-query-client-provider';
+import { QueryProvider } from '@/hooks/QueryProvider';
+import { ServicesProvider } from '@/hooks/ServicesProvider';
 import { WhisperProvider } from '@/hooks/use-whisper';
 import { useT } from '@/i18n';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -45,7 +46,8 @@ export default function RootLayout() {
       }}
       theme={paperTheme}>
       <ThemeProvider value={navigationTheme}>
-      <TanstackQueryClientProvider>
+      <QueryProvider>
+      <ServicesProvider>
         <LanguageSettingProvider>
           <MaskSettingProvider>
           <WhisperProvider>
@@ -57,7 +59,8 @@ export default function RootLayout() {
           </WhisperProvider>
           </MaskSettingProvider>
         </LanguageSettingProvider>
-      </TanstackQueryClientProvider>
+      </ServicesProvider>
+      </QueryProvider>
       </ThemeProvider>
     </PaperProvider>
   );
