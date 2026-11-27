@@ -62,4 +62,4 @@ If no prompt appears:
 
 - `npm run android` builds and installs the debug build. `adb run-as`, used by the Whisper
   benchmark, only works on debug builds.
-- Device-only measurements (speed, RAM) are taken by hand. See `docs/whisper-benchmark.md`.
+- Device-only measurements (speed, RAM) are taken by hand. See `docs/benchmarks/whisper-benchmark.md`.

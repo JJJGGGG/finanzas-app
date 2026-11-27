@@ -10,8 +10,6 @@ export interface AgentDefinition<T extends readonly ToolDefinition[]> {
 
 export interface RunAgentOptions {
   askLLM: AgentContextProps['askLLM'];
-  // Compact state appended to the system prompt (current draft, last exchange...).
-  context?: string | null;
   onToken?: (data: TokenData) => void;
 }
 
@@ -56,42 +54,57 @@ async function executeTool<T extends readonly ToolDefinition[]>(
   return await fn(toolArgs);
 }
 
+// Thrown by a tool function to report a failure the model should see as is
+// (e.g. a JSON list of invalid fields), without the generic wrapper.
+export class ToolError extends Error {}
+
 // Never throws: any failure is returned as the tool result so the model sees it.
 async function runToolCall<T extends readonly ToolDefinition[]>(
   toolFunctions: ToolFunctions<T>,
   toolName: string,
   rawArgs: unknown,
-): Promise<string> {
+): Promise<{ content: string; failed: boolean }> {
   try {
     const toolArgs = parseToolArgs(rawArgs);
-    return await executeTool(toolFunctions, toolName, toolArgs);
+    return { content: await executeTool(toolFunctions, toolName, toolArgs), failed: false };
   } catch (err) {
+    if (err instanceof ToolError) return { content: err.message, failed: true };
     const reason = err instanceof Error ? err.message : String(err);
     console.warn(`Fallo en la herramienta "${toolName}":`, reason);
-    return `Error al ejecutar la herramienta "${toolName}": ${reason}. Revisa los argumentos e inténtalo de nuevo.`;
+    return {
+      content: `Error al ejecutar la herramienta "${toolName}": ${reason}. Revisa los argumentos e inténtalo de nuevo.`,
+      failed: true,
+    };
   }
+}
+
+// The schemas the model sees: app-only options like end_in_tool_use are left out.
+function modelTools(tools: readonly ToolDefinition[]): ToolDefinition[] {
+  return tools.map(({ end_in_tool_use: _, ...tool }) => tool);
 }
 
 /**
  * Runs one stateless agent task: a fresh history (system + one user message),
- * looping over tool calls until the model answers without calling tools.
+ * looping over tool calls until the model answers without calling tools, or until a
+ * tool marked end_in_tool_use succeeds (its output is then the reply).
  * Pure (no React), so it can also back a subagent called from a tool function.
  */
 export async function runAgent<T extends readonly ToolDefinition[]>(
   def: AgentDefinition<T>,
   userPrompt: string,
-  { askLLM, context, onToken }: RunAgentOptions,
+  { askLLM, onToken }: RunAgentOptions,
 ): Promise<RunAgentResult> {
   const maxTurns = def.maxTurns ?? DEFAULT_MAX_TURNS;
-  // Qwen's chat template allows a single leading system message, so the state goes there.
-  const systemContent = context ? `${def.systemPrompt}\n\n${context}` : def.systemPrompt;
   const messages: Message[] = [
-    { role: 'system', content: systemContent },
+    { role: 'system', content: def.systemPrompt },
     { role: 'user', content: userPrompt },
   ];
 
+  const tools = modelTools(def.tools);
+  const endingTools = new Set(def.tools.filter((t) => t.end_in_tool_use).map((t) => t.function.name));
+
   for (let turn = 0; turn < maxTurns; turn++) {
-    const response = await askLLM(messages, def.tools, onToken);
+    const response = await askLLM(messages, tools, onToken);
     const text = response.text || '';
     const toolCalls = response.tool_calls;
 
@@ -110,9 +123,16 @@ export async function runAgent<T extends readonly ToolDefinition[]>(
 
     // Answer every call, even on failure, so the history never holds an
     // unanswered tool call and the model can retry with the error.
+    let endReply: string | null = null;
     for (const toolCall of toolCalls) {
-      const toolResult = await runToolCall(def.toolFunctions, toolCall.function.name, toolCall.function.arguments);
-      messages.push({ role: 'tool', tool_call_id: toolCall.id, content: toolResult });
+      const { content, failed } = await runToolCall(def.toolFunctions, toolCall.function.name, toolCall.function.arguments);
+      messages.push({ role: 'tool', tool_call_id: toolCall.id, content });
+      if (!failed && endReply === null && endingTools.has(toolCall.function.name)) endReply = content;
+    }
+
+    // A successful end_in_tool_use tool ends the run; its output is the reply.
+    if (endReply !== null) {
+      return { text: endReply, messages };
     }
   }
 

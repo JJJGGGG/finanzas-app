@@ -2,22 +2,12 @@
 
 exports[`system prompt matches the snapshot (en; review prompt changes deliberately) 1`] = `
 {
-  "prompt": "You record the user's bank movements. Always answer in English. Call tools inside <tool_call> tags. If a tool returns an error, fix the arguments and call it again. If a value you need is missing or unclear, ask one short question. If the last exchange is shown below, use it to resolve what the user is answering. After addNewExpense returns pending_user_confirmation, reply with one short sentence without repeating the values, e.g. "Review the expense and confirm it."",
+  "prompt": "You record the user's expenses. Always answer in English. Call tools inside <tool_call> tags. When the user reports a spend, call addNewExpense with what they said, even if something is missing. If addNewExpense returns an error you can fix (a format), fix the arguments and call it again; if a value is missing, reply in one short sentence saying what is missing and asking the user to say the whole expense again. If the message is not an expense, reply in one short sentence without calling a tool.",
   "tools": [
     {
+      "end_in_tool_use": true,
       "function": {
-        "description": "Returns the last added movement as JSON (id, name, amount negative for expenses, category, date), or null if none. Call it only when the user asks about a movement already logged; never for a new expense (use addNewExpense). Read-only; cannot edit, delete or search. Example: user: 'what did I log last?' → {}",
-        "name": "getLastMovement",
-        "parameters": {
-          "properties": {},
-          "type": "object",
-        },
-      },
-      "type": "function",
-    },
-    {
-      "function": {
-        "description": "Shows the user an expense draft to confirm; does not save. Call it when the user reports a spend and you know the item and the amount. Leave out date for today; for another day, get it from getDateFromToday first. Not for income or questions; if the item or amount is missing, ask. Returns pending_user_confirmation with the draft, or status error with the fields to fix. Examples: 'got cough syrup for 6,990' → {name:'Cough syrup',amount:'6990',category:'Salud'}; 'two tickets to the gig, eighty-five thousand' → {name:'Gig tickets',amount:'85000',category:'Entretención'}; 'sushi lunch with work people, about 10k' → {name:'Sushi',amount:'10000',category:'Comida'}; 'got the bike fixed at the shop, 25k' → {name:'Bike repair',amount:'25000',category:'Otros'}; 'paid the parking rent' → no call, ask "How much was it?"",
+        "description": "Shows the user an expense draft to confirm; does not save. Call it when the user reports a spend. Not for income or questions. On success the user sees the draft; otherwise it returns status error with the missing or invalid fields. Examples: 'got cough syrup for 6,990' → {name:'Cough syrup',amount:'6990'} (the comma separates thousands); 'the museum ticket cost me four thousand two hundred' → {name:'Museum ticket',amount:'4200'} (spoken number as digits, every part kept); 'got a coffee at Starbucks for 3500' → {name:'Coffee Starbucks',amount:'3500'} (the store name is kept); 'log the gas' → {name:'Gas'} → error amount missing (call anyway; the tool reports what's missing)",
         "name": "addNewExpense",
         "parameters": {
           "properties": {
@@ -25,47 +15,9 @@ exports[`system prompt matches the snapshot (en; review prompt changes deliberat
               "description": "Positive pesos as digits. E.g. '4500'.",
               "type": "string",
             },
-            "category": {
-              "description": "Closest; Otros if none fits.",
-              "enum": [
-                "Salud",
-                "Comida",
-                "Entretención",
-                "Otros",
-              ],
-              "type": "string",
-            },
-            "date": {
-              "description": "YYYY-MM-DD from getDateFromToday; omit for today.",
-              "type": "string",
-            },
             "name": {
-              "description": "What was bought, 2+ chars. E.g. 'Sushi'.",
+              "description": "What was bought or where, as the user said it, 2+ chars. E.g. 'Pan'.",
               "type": "string",
-            },
-          },
-          "type": "object",
-        },
-      },
-      "type": "function",
-    },
-    {
-      "function": {
-        "description": "Returns {date:'YYYY-MM-DD',weekday} for today, or today shifted by the deltas (they add up). Call it before addNewExpense to get the expense date. For a weekday, call it with no deltas first to learn today's weekday. For an explicit date, call it with no deltas to get the year, and use the most recent past date. Examples: 'today' → {}; 'yesterday' → {dayDelta:-1}; 'last week' → {weekDelta:-1}; 'on Monday', when {} returned Wednesday → {dayDelta:-2}; 'on December 20', when {} returned 2026-02-10 → {}, then use 2025-12-20.",
-        "name": "getDateFromToday",
-        "parameters": {
-          "properties": {
-            "dayDelta": {
-              "description": "Days to add, negative for past. E.g. -1.",
-              "type": "integer",
-            },
-            "monthDelta": {
-              "description": "Months to add. E.g. -1.",
-              "type": "integer",
-            },
-            "weekDelta": {
-              "description": "Weeks to add. E.g. -1.",
-              "type": "integer",
             },
           },
           "type": "object",
@@ -79,22 +31,12 @@ exports[`system prompt matches the snapshot (en; review prompt changes deliberat
 
 exports[`system prompt matches the snapshot (es; review prompt changes deliberately) 1`] = `
 {
-  "prompt": "You record the user's bank movements. Always answer in Spanish. Call tools inside <tool_call> tags. If a tool returns an error, fix the arguments and call it again. If a value you need is missing or unclear, ask one short question. If the last exchange is shown below, use it to resolve what the user is answering. After addNewExpense returns pending_user_confirmation, reply with one short sentence without repeating the values, e.g. "Revisa el gasto y confírmalo."",
+  "prompt": "You record the user's expenses. Always answer in Spanish. Call tools inside <tool_call> tags. When the user reports a spend, call addNewExpense with what they said, even if something is missing. If addNewExpense returns an error you can fix (a format), fix the arguments and call it again; if a value is missing, reply in one short sentence saying what is missing and asking the user to say the whole expense again. If the message is not an expense, reply in one short sentence without calling a tool.",
   "tools": [
     {
+      "end_in_tool_use": true,
       "function": {
-        "description": "Returns the last added movement as JSON (id, name, amount negative for expenses, category, date), or null if none. Call it only when the user asks about a movement already logged; never for a new expense (use addNewExpense). Read-only; cannot edit, delete or search. Example: user: '¿qué fue lo último que anoté?' → {}",
-        "name": "getLastMovement",
-        "parameters": {
-          "properties": {},
-          "type": "object",
-        },
-      },
-      "type": "function",
-    },
-    {
-      "function": {
-        "description": "Shows the user an expense draft to confirm; does not save. Call it when the user reports a spend and you know the item and the amount. Leave out date for today; for another day, get it from getDateFromToday first. Not for income or questions; if the item or amount is missing, ask. Returns pending_user_confirmation with the draft, or status error with the fields to fix. Examples: 'me compré un jarabe para la tos por 6.990' → {name:'Jarabe para la tos',amount:'6990',category:'Salud'}; 'entradas al recital para dos, ochenta y cinco mil' → {name:'Entradas recital',amount:'85000',category:'Entretención'}; 'almorcé sushi con los de la pega, como 10 mil' → {name:'Sushi',amount:'10000',category:'Comida'}; 'arreglé la bici en el taller, 25 lucas' → {name:'Arreglo bicicleta',amount:'25000',category:'Otros'}; 'pagué el arriendo del estacionamiento' → no call, ask "¿Cuánto fue?"",
+        "description": "Shows the user an expense draft to confirm; does not save. Call it when the user reports a spend. Not for income or questions. On success the user sees the draft; otherwise it returns status error with the missing or invalid fields. Examples: 'me compré un jarabe para la tos por 6.990' → {name:'Jarabe para la tos',amount:'6990'} (the dot separates thousands); 'la entrada al museo me salió cuatro mil doscientos' → {name:'Entrada museo',amount:'4200'} (spoken number as digits, every part kept); 'pedí un café en Starbucks por 3500' → {name:'Café Starbucks',amount:'3500'} (the store name is kept); 'anota la bencina' → {name:'Bencina'} → error amount missing (call anyway; the tool reports what's missing)",
         "name": "addNewExpense",
         "parameters": {
           "properties": {
@@ -102,47 +44,9 @@ exports[`system prompt matches the snapshot (es; review prompt changes deliberat
               "description": "Positive pesos as digits. E.g. '4500'.",
               "type": "string",
             },
-            "category": {
-              "description": "Closest; Otros if none fits.",
-              "enum": [
-                "Salud",
-                "Comida",
-                "Entretención",
-                "Otros",
-              ],
-              "type": "string",
-            },
-            "date": {
-              "description": "YYYY-MM-DD from getDateFromToday; omit for today.",
-              "type": "string",
-            },
             "name": {
-              "description": "What was bought, 2+ chars. E.g. 'Sushi'.",
+              "description": "What was bought or where, as the user said it, 2+ chars. E.g. 'Pan'.",
               "type": "string",
-            },
-          },
-          "type": "object",
-        },
-      },
-      "type": "function",
-    },
-    {
-      "function": {
-        "description": "Returns {date:'YYYY-MM-DD',weekday} for today, or today shifted by the deltas (they add up). Call it before addNewExpense to get the expense date. For a weekday, call it with no deltas first to learn today's weekday. For an explicit date, call it with no deltas to get the year, and use the most recent past date. Examples: 'hoy' → {}; 'ayer' → {dayDelta:-1}; 'la semana pasada' → {weekDelta:-1}; 'el lunes', when {} returned Wednesday → {dayDelta:-2}; 'el 20 de diciembre', when {} returned 2026-02-10 → {}, then use 2025-12-20.",
-        "name": "getDateFromToday",
-        "parameters": {
-          "properties": {
-            "dayDelta": {
-              "description": "Days to add, negative for past. E.g. -1.",
-              "type": "integer",
-            },
-            "monthDelta": {
-              "description": "Months to add. E.g. -1.",
-              "type": "integer",
-            },
-            "weekDelta": {
-              "description": "Weeks to add. E.g. -1.",
-              "type": "integer",
             },
           },
           "type": "object",

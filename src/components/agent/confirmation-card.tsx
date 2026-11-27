@@ -8,8 +8,10 @@ import { Draft, DraftField, DraftResult } from '@/hooks/agent/useMovementsAgent'
 import { useLanguageSetting } from '@/hooks/use-language-setting';
 import { categoryLabel, useT } from '@/i18n';
 import { color, compactMaxFontScale, minTouchTarget, radius, space, type } from '@/theme';
-import { formatDate, formatNumber } from '@/utils/money/format-money';
+import { fromIsoDate, toIsoDate } from '@/utils/dates/date-tools';
+import { formatDate, formatNumber, parseAmount } from '@/utils/money/format-money';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { HelperText, TextInput } from 'react-native-paper';
@@ -22,8 +24,9 @@ type ConfirmationCardProps = {
 
 type FormValues = { name: string; amount: string; category: string; date: string };
 
+// The amount field shows the positive value; save() stores it back as an expense (negative).
 function toForm(values: Draft['values']): FormValues {
-  return { name: values.name, amount: String(values.amount), category: values.category, date: values.date };
+  return { name: values.name, amount: String(Math.abs(values.amount)), category: values.category, date: values.date };
 }
 
 function CategoryChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
@@ -71,6 +74,7 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
   const [form, setForm] = useState<FormValues>(() => toForm(draft.values));
   const [errors, setErrors] = useState<Partial<Record<DraftField, string>>>({});
   const [message, setMessage] = useState<string | null>(null);
+  const [pickingDate, setPickingDate] = useState(false);
 
   if (draft.status === 'saved' || draft.status === 'discarded') {
     const saved = draft.status === 'saved';
@@ -97,7 +101,12 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
 
   async function save() {
     setMessage(null);
-    const result = await onConfirm(editing ? form : draft.values);
+    // Outside the edit form, only the category and date (picked on the card) change.
+    const result = await onConfirm(
+      editing
+        ? { ...form, amount: -Math.abs(parseAmount(form.amount)) }
+        : { ...draft.values, category: form.category, date: form.date },
+    );
     if (!result.ok) {
       setErrors(result.fieldErrors ?? {});
       setMessage(result.message ?? t.confirmation.checkFields);
@@ -106,7 +115,28 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
   }
 
   const saving = draft.status === 'saving';
-  const amountPreview = Number(form.amount.replace(/\./g, ''));
+  const needsCategory = !form.category;
+
+  const categoryPicker = (
+    <View>
+      <AppText variant="label" tone="secondary">
+        {LABELS.category}
+      </AppText>
+      <View style={styles.chips} accessibilityRole="radiogroup">
+        {ALLOWED_CATEGORIES.map((c) => (
+          <CategoryChip key={c} label={categoryLabel(t, c)} selected={form.category === c} onPress={() => set('category')(c)} />
+        ))}
+      </View>
+      <HelperText type={errors.category ? 'error' : 'info'} visible={!!errors.category || needsCategory}>
+        {errors.category ?? t.confirmation.pickCategory}
+      </HelperText>
+    </View>
+  );
+
+  const dateRow = (
+    <ReviewRow label={LABELS.date} value={formatDate(form.date, language)} onEdit={() => setPickingDate(true)} />
+  );
+  const amountPreview = parseAmount(form.amount);
 
   return (
     <Card variant="raised" radiusSize="lg" style={styles.card}>
@@ -130,13 +160,9 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
           </Pressable>
           <View>
             <ReviewRow label={LABELS.name} value={draft.values.name} onEdit={() => setEditing(true)} />
-            <ReviewRow label={LABELS.category} value={categoryLabel(t, draft.values.category)} onEdit={() => setEditing(true)} />
-            <ReviewRow
-              label={LABELS.date}
-              value={formatDate(draft.values.date, language)}
-              onEdit={() => setEditing(true)}
-            />
+            {dateRow}
           </View>
+          {categoryPicker}
         </>
       )}
 
@@ -166,40 +192,28 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
               {errors.name}
             </HelperText>
           </View>
-          <View>
-            <AppText variant="label" tone="secondary">
-              {LABELS.category}
-            </AppText>
-            <View style={styles.chips} accessibilityRole="radiogroup">
-              {ALLOWED_CATEGORIES.map((c) => (
-                <CategoryChip key={c} label={categoryLabel(t, c)} selected={form.category === c} onPress={() => set('category')(c)} />
-              ))}
-            </View>
-            <HelperText type="error" visible={!!errors.category}>
-              {errors.category}
-            </HelperText>
-          </View>
-          <View>
-            <TextInput
-              mode="outlined"
-              label={`${LABELS.date} (${t.confirmation.datePattern})`}
-              value={form.date}
-              onChangeText={set('date')}
-              keyboardType="numbers-and-punctuation"
-              error={!!errors.date}
-            />
-            <HelperText type="error" visible={!!errors.date}>
-              {errors.date}
-            </HelperText>
-          </View>
+          {dateRow}
+          {categoryPicker}
         </View>
+      )}
+
+      {pickingDate && (
+        <DateTimePicker
+          value={fromIsoDate(form.date)}
+          mode="date"
+          maximumDate={new Date()}
+          onChange={(event, selected) => {
+            setPickingDate(false);
+            if (event.type === 'set' && selected) set('date')(toIsoDate(selected));
+          }}
+        />
       )}
 
       {message && <InlineBanner tone="danger" message={message} />}
 
       <View style={styles.actions}>
         <Button variant="tertiary" label={t.confirmation.discard} onPress={onDiscard} disabled={saving} />
-        <Button variant="primary" icon="check" label={t.confirmation.save} onPress={save} loading={saving} />
+        <Button variant="primary" icon="check" label={t.confirmation.save} onPress={save} loading={saving} disabled={needsCategory} />
       </View>
     </Card>
   );

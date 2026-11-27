@@ -5,7 +5,7 @@
 export const DB_NAME = process.env.EXPO_PUBLIC_DB_NAME || 'voice_ai.db';
 
 /**
- * Dev builds only. Records clips for the Whisper benchmark (`docs/whisper-benchmark.md`):
+ * Dev builds only. Records clips for the Whisper benchmark (`docs/benchmarks/whisper-benchmark.md`):
  * the agent is skipped after transcription, and each recording + transcript is saved to disk.
  * Set with `EXPO_PUBLIC_WHISPER_BENCHMARK_RECORDING=true`. Read it through
  * `isWhisperBenchmarkRecording()`, never directly.
@@ -42,7 +42,7 @@ export function whisperModelUrl(fileName: string): string {
 }
 
 /** Whisper model the app uses for transcription. */
-// Chosen 2026-11-26: the only benchmarked model fast enough on the phone (docs/whisper-benchmark.md).
+// Chosen 2026-11-26: the only benchmarked model fast enough on the phone (docs/benchmarks/whisper-benchmark.md).
 export const WHISPER_MODEL_NAME = 'ggml-small.bin';
 export const WHISPER_MODEL_URL = whisperModelUrl(WHISPER_MODEL_NAME);
 

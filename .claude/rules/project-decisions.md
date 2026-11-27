@@ -17,7 +17,10 @@ description: Decisions that apply to the whole app (on-device processing, React 
   - **Why:** Voice transcription and parsing can be wrong, so the user reviews every entry before it is saved.
   - **Implications:** Agent tools never call database writes directly.
 - **Decision:** The agent builds one draft per expense, and the user corrects it only in `ConfirmationCard`; agent input is locked while a draft is open.
-  - **Why:** It keeps the small model's job to one step (clarify, then stage), and editing fields in the card is more reliable than a spoken correction.
+  - **Why:** It keeps the small model's job to one step, and editing fields in the card is more reliable than a spoken correction.
   - **Implications:**
-    - The draft is never carried to the model, and the system prompt doesn't mention it.
-    - Clarifying questions before the draft is staged stay in scope, including corrections at that stage.
+    - The draft is never sent to the model, and the system prompt doesn't mention it.
+    - The user picks the category and can change the date (today by default) in the card; the agent only fills the name and the amount.
+- **Decision (2026-11-27):** The agent handles one message at a time, with nothing carried between messages; when the item or the amount is missing, it says so and asks the user to say the whole expense again, instead of asking over several turns.
+  - **Why:** Multi-turn clarification was more than the small model could handle reliably, and one complete message keeps its job simple.
+  - **Implications:** Multi-turn support is an optional, last-priority step in `docs/plans/agent-improvement-plan.md` (A6).

@@ -8,7 +8,7 @@ import { downloadFileIfNotExists, stripFilePrefix } from '@/utils/files/file-too
 import { initLlama, NativeCompletionResult, LlamaContext as RNLlamaContextType, TokenData } from 'llama.rn';
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 
-// Coupled limits: prompt (~600-900 tokens) + THINKING_BUDGET + answer must fit in N_CTX.
+// Coupled limits: prompt (~600-1000 tokens) + THINKING_BUDGET + answer must fit in N_CTX.
 // The KV cache is allocated up front, so RAM grows linearly with N_CTX (and depends on
 // the model's KV heads). Revisit both when the model file changes.
 const N_CTX = 4096;
@@ -45,6 +45,9 @@ export interface JSONSchemaProperty {
 
 export interface ToolDefinition {
   type: 'function';
+  // When this tool succeeds, the run ends and its output is the reply shown in the chat
+  // (no further model step). Not sent to the model.
+  end_in_tool_use?: boolean;
   function: {
     name: string;
     description: string;

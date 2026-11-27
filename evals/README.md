@@ -1,7 +1,7 @@
 # Evals
 
-- Agent evals (this page): `npm run eval:agent`. When to rerun them and the results so far are in `docs/agent-benchmark.md`.
-- Whisper benchmark: `npm run eval:whisper` and `npm run eval:whisper:add`, documented in `docs/whisper-benchmark.md`.
+- Agent evals (this page): `npm run eval:agent`. When to rerun them and the results so far are in `docs/benchmarks/agent-benchmark.md`.
+- Whisper benchmark: `npm run eval:whisper` and `npm run eval:whisper:add`, documented in `docs/benchmarks/whisper-benchmark.md`.
 
 # Agent evals (real model)
 
@@ -48,57 +48,60 @@ llama-server -m evals/models/qwen2.5-1.5b-instruct-q4_k_m.gguf --jinja -c 4096 -
 In another terminal, run the eval:
 
 ```sh
-npm run eval:agent                          # single-turn cases, 3 runs each
-npm run eval:agent -- --experimental        # also the experimental multi-turn cases
-npm run eval:agent -- --runs 5 --only yesterday,correct-amount
+npm run eval:agent                          # every case, 3 runs each
+npm run eval:agent -- --runs 5 --only digits-mil,entity-papajohns
 npm run eval:agent -- --url http://127.0.0.1:9000   # or LLAMA_SERVER_URL=...
+npm run eval:agent -- --thinking            # let a thinking model (e.g. Qwen3) think
+npm run eval:agent -- --no-penalties        # experiment: repeat/frequency/presence penalties set to neutral
+npm run eval:agent -- --thinking --strip-think           # experiment: earlier steps' <think> blocks dropped from the history
+npm run eval:agent -- --thinking --no-think-after-stage  # experiment: no thinking on the reply after a draft is staged
 ```
 
-Each case runs several times (`--runs`, 3 by default), and a run passes only if every check passes. The console prints one line per case (`✓ PASS`, `~ FLAKY` or `✗ FAIL`, how many runs passed, and the largest prompt). Under a case that didn't pass every run, each failed run shows:
+### Thinking
 
-- `tools`: what the model called, in order, and what happened (`addNewExpense staged a draft`, `addNewExpense REJECTED (date missing)`).
-- `✗ …`: each failed check in plain words (`nothing was staged (expected amount -4500, …)`, `reply too long: 356 chars (max 120)`).
-- `reply`: the start of the model's visible reply.
+`--thinking` sends `chat_template_kwargs: { enable_thinking: true }`; without it the eval sends `enable_thinking: false`, so a thinking model never thinks unless asked. Models without thinking (Qwen2.5) ignore it.
 
-The summary at the end gives separate pass rates for single-turn cases, multi-turn cases (only with `--experimental`) and the reply-length checks (every turn with `maxReplyChars`, whether or not it staged), so the single-turn rate is never mixed with the experimental one. A full JSON report is written to `evals/results/` (gitignored), with every check, tool call (arguments and result), staged draft, visible reply and raw model answer.
+The phone caps thinking at `THINKING_BUDGET` tokens (`agent-context.tsx`). llama-server can't take the budget per request, only as server flags, so for a thinking run start the server with the same budget and message:
+
+```sh
+llama-server -m evals/models/<model>.gguf --jinja -c 4096 --port 8080 \
+  --reasoning-budget 1024 --reasoning-budget-message "thinking budget exceeded, let's answer now."
+```
+
+Not mirrored: `thinking_forced_open` (llama-server picks it from the chat template). The reasoning comes back in `reasoning_content`, and the eval wraps it in `<think>…</think>` in the raw answer, so `visibleContent` strips it as on the phone.
+
+Two eval-only experiments change how much the model thinks (the phone does neither): `--strip-think` drops each earlier step's `<think>` block from the history before the next request (Qwen3's template normally keeps them within a run), and `--no-think-after-stage` sends `enable_thinking: false` on the step right after `addNewExpense` stages a draft. Both are recorded in the report as `stripThink` and `thinkAfterStage`. They're unused for now (removed from the plan), and `--no-think-after-stage` has no effect while `addNewExpense` ends the run on success.
+
+The loaded model (`/props` → `model_path`) and the thinking setting are printed at the start and in the summary, and saved in the report as `model` and `thinking`.
+
+Each case runs several times (`--runs`, 3 by default), and a run passes only if every check passes. The console prints one line per case (`✓ PASS`, `~ FLAKY` or `✗ FAIL`, and how many runs passed). Under a case that didn't pass every run, each failed run shows:
+
+- `tools`: what the model called, in order, and what happened (`addNewExpense staged a draft`, `addNewExpense REJECTED (amount missing)`).
+- `✗ …`: each failed check in plain words (`nothing was staged (expected amount -4500, …)`, `amount is -4000, expected -4500`).
+- `reply`: the start of the visible reply. After a successful stage it's the fixed sentence the tool returns (`end_in_tool_use`), not the model's.
+
+The summary gives the score, the median time per run (desktop; only to compare runs with each other) and the prompt size. A full JSON report is written to `evals/results/` (gitignored), with every check, tool call (arguments and result), staged draft, visible reply and raw model answer.
 
 ## Cases
 
-The cases are in `cases/movements.json`. `today` is fixed (2026-11-25, a Wednesday), so relative dates are checked deterministically.
-
-A case is either one turn (`input` + `expect`) or a scripted conversation (`turns: [{ user, expect, assistant? }]`).
-
-### Multi-turn cases (experimental)
-
-The `rt-*` cases are experimental: they run only with `--experimental`, and are kept after the baseline to measure the carry-over (see `docs/plans/agent-improvement-plan.md`).
-
-- Every turn except the last has a canned `assistant` reply; this is validated when the cases load.
-- There is one model run per user turn. Turn k runs with turns 1..k-1 folded through `nextCarryOver` (`src/hooks/agent/common/carry-over.ts`) using the canned replies, never the model's own answers, so a case doesn't depend on what the model happened to say earlier.
-- Every turn is graded against its own `expect`. A case passes only if every turn passes; failed checks are prefixed with their turn (`t2:asks(...)`).
-- No draft is ever carried: the app locks the agent input while a draft is open, and the user corrects it in the ConfirmationCard (`.claude/rules/project-decisions.md`).
-
-Each case can set:
-
-- `lastExchange`: the carried state before the first turn, formatted exactly like the app does (`describeExchange`).
-- `turns`: the scripted conversation (see above), instead of `input` + `expect`.
+The cases are in `cases/movements.json`. Each one is a single user message (`input`) and an `expect`; nothing is carried between messages, as in the app. `today` is fixed (2026-11-25) and is the date of every staged draft. The cases of the earlier, larger agent (dates, categories, last movement, multi-turn) are archived in `cases/legacy/movements-full-agent.json`.
 
 Each `expect` can set:
 
-- `tool`: a tool the model must call in this turn.
-- `toolsInOrder`: tools the model must call in this turn, in this order (other calls may come in between).
-- `amount` / `category` / `date`: checked against the draft staged in this run. The amount is negative for expenses.
-- `nameIncludes` / `replyIncludes`: case- and accent-insensitive substrings of the draft name and the visible reply.
-- `noDraft`: the model must not stage anything in this turn.
-- `asks`: nothing is staged in this turn and the visible reply contains `?`.
-- `maxReplyChars`: the visible reply has at most this many characters (120 after staging).
+- `tool`: a tool the model must call.
+- `amount`: checked against the staged draft. The amount is negative for expenses.
+- `nameAnyOf`: the staged name passes if it contains any of these (case- and accent-insensitive), so several reasonable names are accepted (`["papa john", "pizza"]`, `["uber eats", "ubereats"]`).
+- `noDraft`: the model must not stage anything.
+- `noTools`: the model must not call any tool.
 
-An empty `expect` (`{}`) only checks that the turn finished with a visible reply; use it for turns where more than one behavior is fine (asking for the date or defaulting to today).
+Every run also checks that it finished and that the visible reply isn't empty.
 
 ## Prompt size
 
-Every run records the estimated prompt tokens (`chars / 4`, like the budget test) of the system prompt + tool schemas + carried context. The console shows the max per case and overall, and the JSON report stores `promptTokens` per turn and `maxPromptTokens` per case. It's a report only, with no pass/fail.
+Every run records the estimated prompt tokens (`chars / 4`, like the budget test) of the system prompt + tool schemas. It's a report only, with no pass/fail.
 
 ## Keep in sync
 
 - Sampling settings in `llama-server-ask-llm.ts` (`SAMPLING`) must match `completion()` in `src/hooks/agent/common/agent-context.tsx`.
+- The `--reasoning-budget` flags in "Thinking" must match `THINKING_BUDGET` and `thinking_budget_message` in `agent-context.tsx`.
 - When you change the prompt, run the eval before and after. The Jest snapshot in `movements-agent-definition.test.ts` only says *that* the prompt changed; this eval says whether the change made the model better.

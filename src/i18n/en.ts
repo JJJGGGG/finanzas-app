@@ -44,7 +44,7 @@ export const en: Messages = {
     title: 'Review before saving',
     notSavedYet: 'Nothing has been saved yet.',
     fields: { name: 'Name', amount: 'Amount', category: 'Category', date: 'Date' },
-    datePattern: 'YYYY-MM-DD',
+    pickCategory: 'Pick a category to save.',
     editHint: 'Tap to edit',
     editAmountHint: 'Tap to edit the amount',
     checkFields: 'Check the highlighted fields.',

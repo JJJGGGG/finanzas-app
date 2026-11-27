@@ -1,7 +1,7 @@
 // Chunked transcription, for the benchmark only (`--mode chunked`). The app tried it on
 // 2026-11-26 and dropped it: with ggml-small, Spanish WER went from 0.203 (one pass after
 // release) to 0.473 with 3 s chunks and 0.685 with 2 s chunks. Words were cut at the edges and
-// Whisper invented text on short tails. Kept here so it can be revisited (docs/whisper-benchmark.md).
+// Whisper invented text on short tails. Kept here so it can be revisited (docs/benchmarks/whisper-benchmark.md).
 
 const BYTES_PER_SAMPLE = 2; // pcm_16bit, mono
 

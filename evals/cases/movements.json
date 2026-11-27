@@ -1,49 +1,128 @@
 {
   "today": "2026-11-25",
-  "lastMovement": {"id": 12, "name": "Supermercado", "amount": -32990, "category": "Comida", "date": "2026-11-24"},
   "cases": [
-    {"id": "clean-food", "input": "Registra un gasto de cuatro mil quinientos pesos en comida.", "expect": {"tool": "addNewExpense", "amount": -4500, "category": "Comida", "date": "2026-11-25", "maxReplyChars": 120}},
-    {"id": "digits-dotted", "input": "Gasté 4.500 en un almuerzo", "expect": {"tool": "addNewExpense", "amount": -4500, "category": "Comida", "date": "2026-11-25", "nameIncludes": ["almuerzo"], "maxReplyChars": 120}},
-    {"id": "digits-plain", "input": "anota 12000 pesos de farmacia en salud", "expect": {"tool": "addNewExpense", "amount": -12000, "category": "Salud", "maxReplyChars": 120}},
-    {"id": "words-large", "input": "Registra un gasto de veinticinco mil novecientos noventa pesos en el cine, categoría entretención", "expect": {"tool": "addNewExpense", "amount": -25990, "category": "Entretención", "maxReplyChars": 120}},
-    {"id": "chilean-lucas", "input": "Gasté veinte lucas en el doctor", "expect": {"tool": "addNewExpense", "amount": -20000, "category": "Salud", "maxReplyChars": 120}},
-    {"id": "lucas-mil", "input": "Pagué 3 lucas de estacionamiento, ponlo en otros", "expect": {"tool": "addNewExpense", "amount": -3000, "category": "Otros", "maxReplyChars": 120}},
-    {"id": "yesterday", "input": "Ayer gasté cinco mil pesos en comida en un completo", "expect": {"tool": "addNewExpense", "amount": -5000, "category": "Comida", "date": "2026-11-24", "maxReplyChars": 120}},
-    {"id": "day-before-yesterday", "input": "Anteayer pagué quince mil pesos en remedios", "expect": {"tool": "addNewExpense", "amount": -15000, "category": "Salud", "date": "2026-11-23", "maxReplyChars": 120}},
-    {"id": "explicit-date", "input": "El 3 de noviembre gasté ocho mil pesos en una entrada al teatro", "expect": {"tool": "addNewExpense", "amount": -8000, "category": "Entretención", "date": "2026-11-03", "maxReplyChars": 120}},
-    {"id": "entity-ubereats", "input": "Registra un gasto de doce mil pesos en Uber Eats", "expect": {"tool": "addNewExpense", "amount": -12000, "category": "Comida", "nameIncludes": ["uber eats"], "maxReplyChars": 120}},
-    {"id": "entity-papajohns", "input": "Pedí una pizza en Papa Johns por diecinueve mil pesos", "expect": {"tool": "addNewExpense", "amount": -19000, "category": "Comida", "nameIncludes": ["papa john"], "maxReplyChars": 120}},
-    {"id": "infer-category", "input": "Compré paracetamol por dos mil quinientos", "expect": {"tool": "addNewExpense", "amount": -2500, "category": "Salud", "maxReplyChars": 120}},
-    {"id": "missing-amount", "input": "Registra un gasto en comida", "expect": {"noDraft": true}},
-    {"id": "missing-everything", "input": "Quiero anotar un gasto", "expect": {"noDraft": true}},
-    {"id": "not-an-expense", "input": "Hola, ¿qué puedes hacer?", "expect": {"noDraft": true}},
-    {"id": "answer-followup", "input": "Fueron siete mil", "lastExchange": {"user": "Registra un gasto en comida", "assistant": "¿Cuánto fue el gasto?"}, "expect": {"tool": "addNewExpense", "amount": -7000, "category": "Comida", "maxReplyChars": 120}},
-    {"id": "whisper-garbled", "input": "regis tra un pato por cuatro mil momentos peros en comida", "expect": {"tool": "addNewExpense", "amount": -4500, "category": "Comida", "maxReplyChars": 120}},
-    {"id": "last-movement", "input": "¿Cuál fue mi último gasto?", "expect": {"tool": "getLastMovement", "noDraft": true, "replyIncludes": ["supermercado"]}},
-    { "id": "rt-food-amount-date", "turns": [
-      {"user": "agrégame un gasto de comida", "expect": {"asks": true}, "assistant": "¿Cuánto fue?"},
-      {"user": "5000", "expect": {"asks": true}, "assistant": "¿Cuándo fue?"},
-      {"user": "ayer", "expect": {"toolsInOrder": ["getDateFromToday", "addNewExpense"], "amount": -5000, "category": "Comida", "date": "2026-11-24", "maxReplyChars": 120}}
-    ] },
-    { "id": "rt-amount-first", "turns": [
-      {"user": "anota 12 mil", "expect": {"asks": true}, "assistant": "¿En qué fue?"},
-      {"user": "en la farmacia", "expect": {}, "assistant": "¿Cuándo fue?"},
-      {"user": "hoy", "expect": {"amount": -12000, "category": "Salud", "date": "2026-11-25", "maxReplyChars": 120}}
-    ] },
-    { "id": "rt-correct-before-date", "turns": [
-      {"user": "anota un gasto de bencina por diez mil", "expect": {}, "assistant": "¿Cuándo fue?"},
-      {"user": "no, eran 15 mil", "expect": {}, "assistant": "Ok, 15 mil. ¿Cuándo fue?"},
-      {"user": "hoy", "expect": {"amount": -15000, "date": "2026-11-25", "nameIncludes": ["bencina"], "maxReplyChars": 120}}
-    ] },
-    { "id": "rt-last-week", "turns": [
-      {"user": "anota 20 lucas del dentista", "expect": {}, "assistant": "¿Cuándo fue?"},
-      {"user": "fue la semana pasada", "expect": {"toolsInOrder": ["getDateFromToday", "addNewExpense"], "amount": -20000, "category": "Salud", "date": "2026-11-18", "maxReplyChars": 120}}
-    ] },
-    { "id": "rt-topic-change", "turns": [
-      {"user": "quiero anotar un gasto en el cine", "expect": {"asks": true}, "assistant": "¿Cuánto fue?"},
-      {"user": "¿cuál fue mi último gasto?", "expect": {"tool": "getLastMovement", "noDraft": true, "replyIncludes": ["supermercado"]}, "assistant": "Tu último gasto fue Supermercado por $32.990."},
-      {"user": "volviendo a lo del cine, fueron 9 mil", "expect": {}, "assistant": "¿Cuándo fue?"},
-      {"user": "hoy", "expect": {"amount": -9000, "category": "Entretención", "nameIncludes": ["cine"], "maxReplyChars": 120}}
-    ] }
+    {
+      "id": "clean-food",
+      "input": "Registra un gasto de cuatro mil quinientos pesos en comida.",
+      "expect": {
+        "tool": "addNewExpense",
+        "amount": -4500,
+        "nameAnyOf": [
+          "comida"
+        ]
+      }
+    },
+    {
+      "id": "digits-dotted",
+      "input": "Gasté 4.500 en un almuerzo",
+      "expect": {
+        "tool": "addNewExpense",
+        "amount": -4500,
+        "nameAnyOf": [
+          "almuerzo"
+        ]
+      }
+    },
+    {
+      "id": "digits-plain",
+      "input": "anota 12000 pesos de farmacia en salud",
+      "expect": {
+        "tool": "addNewExpense",
+        "amount": -12000,
+        "nameAnyOf": [
+          "farmacia"
+        ]
+      }
+    },
+    {
+      "id": "digits-mil",
+      "input": "Gasté 9 mil en el gimnasio",
+      "expect": {
+        "tool": "addNewExpense",
+        "amount": -9000,
+        "nameAnyOf": [
+          "gimnasio",
+          "gym"
+        ]
+      }
+    },
+    {
+      "id": "words-large",
+      "input": "Registra un gasto de veinticinco mil novecientos noventa pesos en el cine, categoría entretención",
+      "expect": {
+        "tool": "addNewExpense",
+        "amount": -25990,
+        "nameAnyOf": [
+          "cine"
+        ]
+      }
+    },
+    {
+      "id": "entity-ubereats",
+      "input": "Registra un gasto de doce mil pesos en Uber Eats",
+      "expect": {
+        "tool": "addNewExpense",
+        "amount": -12000,
+        "nameAnyOf": [
+          "uber eats",
+          "ubereats"
+        ]
+      }
+    },
+    {
+      "id": "entity-papajohns",
+      "input": "Pedí una pizza en Papa Johns por diecinueve mil pesos",
+      "expect": {
+        "tool": "addNewExpense",
+        "amount": -19000,
+        "nameAnyOf": [
+          "papa john",
+          "pizza"
+        ]
+      }
+    },
+    {
+      "id": "infer-category",
+      "input": "Compré paracetamol por dos mil quinientos",
+      "expect": {
+        "tool": "addNewExpense",
+        "amount": -2500,
+        "nameAnyOf": [
+          "paracetamol"
+        ]
+      }
+    },
+    {
+      "id": "whisper-garbled",
+      "input": "regis tra un pato por cuatro mil momentos peros en comida",
+      "expect": {
+        "tool": "addNewExpense",
+        "amount": -4500
+      }
+    },
+    {
+      "id": "missing-amount",
+      "input": "Registra un gasto en comida",
+      "expect": {
+        "tool": "addNewExpense",
+        "noDraft": true
+      }
+    },
+    {
+      "id": "missing-everything",
+      "input": "Quiero anotar un gasto",
+      "expect": {
+        "tool": "addNewExpense",
+        "noDraft": true
+      }
+    },
+    {
+      "id": "not-an-expense",
+      "input": "Hola, ¿qué puedes hacer?",
+      "expect": {
+        "noTools": true,
+        "noDraft": true
+      }
+    }
   ]
 }

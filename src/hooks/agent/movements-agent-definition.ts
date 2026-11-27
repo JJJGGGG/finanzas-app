@@ -1,85 +1,46 @@
-import { ALLOWED_CATEGORIES, MovementInsertSchema } from "@/db/schema";
-import { shiftDate } from "@/utils/dates/date-tools";
+import { MovementInsertSchema } from "@/db/schema";
 import { parseAmount } from "@/utils/money/format-money";
 import type { Language } from "@/utils/settings/language-setting";
+import { ToolError } from "./common/run-agent";
 
 // Pure definition of the movements agent (prompt, tool schemas, tool functions).
 // No React, DB or native imports, so it can run in Jest and in the desktop evals.
 
+// `category` is '' until the user picks one in the ConfirmationCard.
 export type DraftValues = { name: string; amount: number; category: string; date: string };
 
 const REPLY_LANGUAGE: Record<Language, string> = { es: 'Spanish', en: 'English' };
 
-// Localized example phrasings and replies (see agent-prompts.md). The instructions stay in English.
-// Never copy eval case sentences here, so the eval keeps measuring generalization.
-const PROMPT_EXAMPLES: Record<Language, { staged: string }> = {
-  es: {
-    staged: 'Revisa el gasto y confírmalo.',
-  },
-  en: {
-    staged: 'Review the expense and confirm it.',
-  },
+// The chat reply when a draft is staged (addNewExpense ends the run, see end_in_tool_use).
+export const STAGED_REPLY: Record<Language, string> = {
+  es: 'Revisa el gasto y confírmalo.',
+  en: 'Review the expense and confirm it.',
 };
 
-const TOOL_EXAMPLES: Record<Language, { getDateFromToday: string; addNewExpense: string; getLastMovement: string }> = {
-  es: {
-    getDateFromToday: `'hoy' → {}; 'ayer' → {dayDelta:-1}; 'la semana pasada' → {weekDelta:-1}; 'el lunes', when {} returned Wednesday → {dayDelta:-2}; 'el 20 de diciembre', when {} returned 2026-02-10 → {}, then use 2025-12-20.`,
-    addNewExpense: `'me compré un jarabe para la tos por 6.990' → {name:'Jarabe para la tos',amount:'6990',category:'Salud'}; 'entradas al recital para dos, ochenta y cinco mil' → {name:'Entradas recital',amount:'85000',category:'Entretención'}; 'almorcé sushi con los de la pega, como 10 mil' → {name:'Sushi',amount:'10000',category:'Comida'}; 'arreglé la bici en el taller, 25 lucas' → {name:'Arreglo bicicleta',amount:'25000',category:'Otros'}; 'pagué el arriendo del estacionamiento' → no call, ask "¿Cuánto fue?"`,
-    getLastMovement: `user: '¿qué fue lo último que anoté?' → {}`,
-  },
-  en: {
-    getDateFromToday: `'today' → {}; 'yesterday' → {dayDelta:-1}; 'last week' → {weekDelta:-1}; 'on Monday', when {} returned Wednesday → {dayDelta:-2}; 'on December 20', when {} returned 2026-02-10 → {}, then use 2025-12-20.`,
-    addNewExpense: `'got cough syrup for 6,990' → {name:'Cough syrup',amount:'6990',category:'Salud'}; 'two tickets to the gig, eighty-five thousand' → {name:'Gig tickets',amount:'85000',category:'Entretención'}; 'sushi lunch with work people, about 10k' → {name:'Sushi',amount:'10000',category:'Comida'}; 'got the bike fixed at the shop, 25k' → {name:'Bike repair',amount:'25000',category:'Otros'}; 'paid the parking rent' → no call, ask "How much was it?"`,
-    getLastMovement: `user: 'what did I log last?' → {}`,
-  },
+// Localized example phrasings; the instructions and reasons stay in English.
+// Never copy eval case sentences here, so the eval keeps measuring generalization.
+const ADD_EXPENSE_EXAMPLES: Record<Language, string> = {
+  es: `'me compré un jarabe para la tos por 6.990' → {name:'Jarabe para la tos',amount:'6990'} (the dot separates thousands); 'la entrada al museo me salió cuatro mil doscientos' → {name:'Entrada museo',amount:'4200'} (spoken number as digits, every part kept); 'pedí un café en Starbucks por 3500' → {name:'Café Starbucks',amount:'3500'} (the store name is kept); 'anota la bencina' → {name:'Bencina'} → error amount missing (call anyway; the tool reports what's missing)`,
+  en: `'got cough syrup for 6,990' → {name:'Cough syrup',amount:'6990'} (the comma separates thousands); 'the museum ticket cost me four thousand two hundred' → {name:'Museum ticket',amount:'4200'} (spoken number as digits, every part kept); 'got a coffee at Starbucks for 3500' → {name:'Coffee Starbucks',amount:'3500'} (the store name is kept); 'log the gas' → {name:'Gas'} → error amount missing (call anyway; the tool reports what's missing)`,
 };
 
 export function buildMovementsSystemPrompt(language: Language): string {
-  const examples = PROMPT_EXAMPLES[language];
-  return `You record the user's bank movements. Always answer in ${REPLY_LANGUAGE[language]}. Call tools inside <tool_call> tags. If a tool returns an error, fix the arguments and call it again. If a value you need is missing or unclear, ask one short question. If the last exchange is shown below, use it to resolve what the user is answering. After addNewExpense returns pending_user_confirmation, reply with one short sentence without repeating the values, e.g. "${examples.staged}"`;
+  return `You record the user's expenses. Always answer in ${REPLY_LANGUAGE[language]}. Call tools inside <tool_call> tags. When the user reports a spend, call addNewExpense with what they said, even if something is missing. If addNewExpense returns an error you can fix (a format), fix the arguments and call it again; if a value is missing, reply in one short sentence saying what is missing and asking the user to say the whole expense again. If the message is not an expense, reply in one short sentence without calling a tool.`;
 }
 
 export function buildMovementsAgentTools(language: Language) {
-  const examples = TOOL_EXAMPLES[language];
   return [
     {
       type: 'function',
-      function: {
-        name: 'getLastMovement',
-        description: `Returns the last added movement as JSON (id, name, amount negative for expenses, category, date), or null if none. Call it only when the user asks about a movement already logged; never for a new expense (use addNewExpense). Read-only; cannot edit, delete or search. Example: ${examples.getLastMovement}`,
-        parameters: {
-          type: 'object',
-          properties: {}
-        }
-      }
-    },
-    {
-      type: 'function',
+      end_in_tool_use: true,
       function: {
         name: 'addNewExpense',
-        description: `Shows the user an expense draft to confirm; does not save. Call it when the user reports a spend and you know the item and the amount. Leave out date for today; for another day, get it from getDateFromToday first. Not for income or questions; if the item or amount is missing, ask. Returns pending_user_confirmation with the draft, or status error with the fields to fix. Examples: ${examples.addNewExpense}`,
+        description: `Shows the user an expense draft to confirm; does not save. Call it when the user reports a spend. Not for income or questions. On success the user sees the draft; otherwise it returns status error with the missing or invalid fields. Examples: ${ADD_EXPENSE_EXAMPLES[language]}`,
         parameters: {
           type: 'object',
           properties: {
-            name: { type: "string", description: "What was bought, 2+ chars. E.g. 'Sushi'." },
+            name: { type: "string", description: "What was bought or where, as the user said it, 2+ chars. E.g. 'Pan'." },
             amount: { type: "string", description: "Positive pesos as digits. E.g. '4500'." },
-            category: { type: "string", description: "Closest; Otros if none fits.", enum: ALLOWED_CATEGORIES },
-            date: { type: "string", description: "YYYY-MM-DD from getDateFromToday; omit for today." },
-          }
-        }
-      }
-    },
-    {
-      type: 'function',
-      function: {
-        name: 'getDateFromToday',
-        description: `Returns {date:'YYYY-MM-DD',weekday} for today, or today shifted by the deltas (they add up). Call it before addNewExpense to get the expense date. For a weekday, call it with no deltas first to learn today's weekday. For an explicit date, call it with no deltas to get the year, and use the most recent past date. Examples: ${examples.getDateFromToday}`,
-        parameters: {
-          type: 'object',
-          properties: {
-            dayDelta: { type: 'integer', description: 'Days to add, negative for past. E.g. -1.' },
-            weekDelta: { type: 'integer', description: 'Weeks to add. E.g. -1.' },
-            monthDelta: { type: 'integer', description: 'Months to add. E.g. -1.' },
           }
         }
       }
@@ -87,45 +48,34 @@ export function buildMovementsAgentTools(language: Language) {
   ] as const;
 }
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
 // What each addNewExpense field needs, sent back to the model when it's invalid.
 const FIELD_NEEDS: Record<string, string> = {
   name: 'needs 2+ chars',
   amount: 'needs digits',
-  category: 'needs an allowed category',
-  date: 'needs YYYY-MM-DD from getDateFromToday',
 };
 
-const DATE_DELTAS = ['dayDelta', 'weekDelta', 'monthDelta'] as const;
+const DraftInputSchema = MovementInsertSchema.pick({ name: true, amount: true });
 
 export interface MovementsToolDeps {
-  getLastMovement: () => Promise<unknown>;
   // Shows the draft to the user for confirmation. Must never write to the DB.
   stageDraft: (values: DraftValues) => void;
   getToday: () => string;
+  language: Language;
 }
 
-export function createMovementsToolFunctions({ getLastMovement, stageDraft, getToday }: MovementsToolDeps) {
+export function createMovementsToolFunctions({ stageDraft, getToday, language }: MovementsToolDeps) {
   return {
-    "getLastMovement": async () => {
-      const movement = await getLastMovement();
-
-      return JSON.stringify(movement ?? null);
-    },
     // Stages a draft for the user to review; nothing is written until confirmDraft().
+    // The date is today and the category is left for the user; both are set in the card.
     "addNewExpense": async (params: any) => {
       // Expenses are stored as negative amounts. Set the amount after the spread so the
       // model's positive value can't overwrite the sign.
-      // A missing date means today, so the model can skip the date tool for same-day expenses.
-      const date = params?.date === undefined || params?.date === null || params?.date === '' ? getToday() : params.date;
-      const { data, success, error } = MovementInsertSchema.safeParse({
+      const { data, success, error } = DraftInputSchema.safeParse({
         ...params,
         amount: -Math.abs(parseAmount(params?.amount)),
-        date,
       });
 
-      // A short error per field, so the model can fix the arguments and call again.
+      // A short error per field, so the model can fix the arguments or tell the user.
       if (!success) {
         const errors: Record<string, string> = {};
         for (const issue of error.issues) {
@@ -133,27 +83,11 @@ export function createMovementsToolFunctions({ getLastMovement, stageDraft, getT
           const given = params?.[field];
           errors[field] = given === undefined ? `missing; ${FIELD_NEEDS[field]}` : `${FIELD_NEEDS[field]}, got ${JSON.stringify(given)}`;
         }
-        return JSON.stringify({ status: 'error', errors });
+        throw new ToolError(JSON.stringify({ status: 'error', errors }));
       }
 
-      stageDraft(data);
-      return JSON.stringify({
-        status: 'pending_user_confirmation',
-        draft: data,
-      });
+      stageDraft({ name: data.name, amount: data.amount, category: '', date: getToday() });
+      return STAGED_REPLY[language];
     },
-    // The model may send the deltas as strings; anything that isn't an integer is an error to fix.
-    "getDateFromToday": async (params: any) => {
-      const deltas: Record<string, number> = {};
-      for (const key of DATE_DELTAS) {
-        const raw = params?.[key];
-        if (raw === undefined || raw === null || raw === '') continue;
-        const value = Number(raw);
-        if (!Number.isInteger(value)) return JSON.stringify({ error: `${key} must be an integer`, received: raw });
-        deltas[key] = value;
-      }
-      const date = shiftDate(getToday(), deltas);
-      return JSON.stringify({ date, weekday: WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()] });
-    }
   };
 }

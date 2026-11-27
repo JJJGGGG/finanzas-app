@@ -101,8 +101,8 @@ export default function VoiceAgentApp() {
           <MessageBubble key={i} message={message} />
         ))}
         {partialAnswer ? <MessageBubble message={{ role: 'assistant', content: partialAnswer }} streaming /> : null}
-        {/* Keyed on the draft so a new dictation resets the form. */}
-        {draft && <ConfirmationCard key={JSON.stringify(draft.values)} draft={draft} onConfirm={confirmDraft} onDiscard={discardDraft} />}
+        {/* Keyed on the draft id so each new dictation resets the form. */}
+        {draft && <ConfirmationCard key={draft.id} draft={draft} onConfirm={confirmDraft} onDiscard={discardDraft} />}
       </ScrollView>
 
       <View style={styles.controlBar}>

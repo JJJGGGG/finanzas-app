@@ -1,7 +1,7 @@
 import { Language } from '@/utils/settings/language-setting';
 
 /**
- * Format of the clips saved in Whisper benchmark recording mode (`docs/whisper-benchmark.md`).
+ * Format of the clips saved in Whisper benchmark recording mode (`docs/benchmarks/whisper-benchmark.md`).
  * Shared by the app (`benchmark-clips.ts`) and the desktop importer (`evals/whisper/add-clips.ts`),
  * so it must not import native modules.
  *

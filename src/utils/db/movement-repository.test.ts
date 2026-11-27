@@ -13,7 +13,7 @@ jest.mock('@/db/client', () => {
   return { db: drizzle(client), __client: client };
 });
 
-import { getLastMovement, registerMovement } from './movement-repository';
+import { registerMovement } from './movement-repository';
 
 const client = jest.requireMock('@/db/client').__client;
 
@@ -41,23 +41,11 @@ describe('registerMovement', () => {
 
   it('throws a ZodError and writes nothing on invalid input', async () => {
     await expect(registerMovement({ ...expense, category: 'Nada' })).rejects.toBeInstanceOf(ZodError);
-    expect(await getLastMovement()).toBeUndefined();
+    expect((await client.execute('SELECT COUNT(*) AS n FROM movements')).rows[0].n).toBe(0);
   });
 
   it('ignores extra fields such as a model-provided id', async () => {
     const [row] = await registerMovement({ ...expense, id: 999 });
     expect(row.id).not.toBe(999);
-  });
-});
-
-describe('getLastMovement', () => {
-  it('returns undefined on an empty table', async () => {
-    expect(await getLastMovement()).toBeUndefined();
-  });
-
-  it('returns the most recently inserted movement', async () => {
-    await registerMovement(expense);
-    await registerMovement({ ...expense, name: 'Farmacia', category: 'Salud' });
-    expect(await getLastMovement()).toMatchObject({ name: 'Farmacia' });
   });
 });

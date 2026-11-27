@@ -48,7 +48,8 @@
       ],
       "expo-sqlite",
       "expo-audio",
-      "llama.rn"
+      "llama.rn",
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

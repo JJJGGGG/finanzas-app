@@ -21,23 +21,32 @@ How well the movements agent (Qwen2.5 1.5B, llama.rn on the phone) turns what th
 
 - Look at the failed runs in the console, not only the rate: each one lists the tool calls (`addNewExpense REJECTED (date missing)`) and the failed checks in plain words. The JSON report in `evals/results/` (gitignored) has every tool call's arguments and result and the raw model answer.
 - Since 2026-11-27, after fix 6, two checks changed, so earlier rates aren't directly comparable. The `uber eats` name check ignores spaces ("UberEats" passes), and staged replies fail the new `no saved claim` check when they say the expense was saved, registered or confirmed ("se registró con éxito"). That check is also tallied apart in the summary. Rerun the current prompt once to get the new reference.
+- Each report and console summary names the GGUF llama-server loaded (`model`) and whether thinking was on (`thinking`, `--thinking`). Reports from before 2026-11-27's Phase 7 prep have neither; they are all Qwen2.5 1.5B without thinking.
 - Desktop timings mean nothing for the phone. Speed and RAM are checked by hand on the device (`.claude/rules/dev-tooling.md`).
 - The runs are seeded but not fully deterministic: the same case can fail differently between two runs. Treat a change of one run in a case as noise.
 
 ## Results
 
-| Date | Prompt version | Single-turn | Multi-turn (exp.) | Reply length | Max prompt | Reports |
-|---|---|---|---|---|---|---|
-| 2026-11-27 | Baseline (prompt as of commit `b350a20`, `getCurrentDate`) | 11/60 (18%) | 0/15 (0%) | 11/48 single, 10/15 multi | ~469 single, ~437 multi | `movements-2026-11-27T01-20-05-074Z.json`, `movements-2026-11-27T01-22-24-369Z.json` |
-| 2026-11-27 | Phase 4 rewrite (`getDateFromToday`, 5 date examples, unsupported-request sentence) | 10/54 (19%); baseline on the same 18 cases: 9/54 | pending | 41/42 single | ~850 single | `movements-2026-11-27T01-55-38-174Z.json` |
-| 2026-11-27 | Fix 1: unsupported-request sentence removed | 9/54 (17%) | pending | 42/42 single | ~777 single | `movements-2026-11-27T02-00-10-188Z.json` |
-| 2026-11-27 | Fix 2: missing date defaults to today | 15/54 (28%) | paused | 41/42 single | ~792 single | `movements-2026-11-27T02-05-35-691Z.json` |
-| 2026-11-27 | Fix 3: `user: '…' → {}` on the getLastMovement example | 23/54 (43%) | paused | 42/42 single | ~795 single | `movements-2026-11-27T02-13-08-394Z.json` |
-| 2026-11-27 | Fix 4: 'when not' on getLastMovement | 29/54 (54%) | paused | 40/42 single | ~822 single | `movements-2026-11-27T02-18-02-123Z.json` |
-| 2026-11-27 | Fix 5a: chained date example (reverted) | 24/54 (44%) | paused | 41/42 single | ~844 single | `movements-2026-11-27T02-24-14-063Z.json` |
-| 2026-11-27 | Fix 5b: `dayDelta` param on addNewExpense (reverted) | 25/54 (46%) | paused | 40/42 single | ~868 single | `movements-2026-11-27T02-29-18-249Z.json` |
-| 2026-11-27 | Fix 6: localized examples on the `category` param (reverted) | 26/54 (48%) | paused | 36/42 single | ~829 single | `movements-2026-11-27T02-38-13-405Z.json` |
-| 2026-11-27 | Reference: fix 4 without the think line; new checks (name ignores spaces, no saved claim) | 33/54 (61%) | paused | 41/42 single; no saved claim 35/35 | ~814 single | `movements-2026-11-27T02-54-00-050Z.json` |
+| Date | Model | Prompt version | Single-turn | Multi-turn (exp.) | Reply length | Max prompt | Reports |
+|---|---|---|---|---|---|---|---|
+| 2026-11-27 | Qwen2.5 1.5B | Baseline (prompt as of commit `b350a20`, `getCurrentDate`) | 11/60 (18%) | 0/15 (0%) | 11/48 single, 10/15 multi | ~469 single, ~437 multi | `movements-2026-11-27T01-20-05-074Z.json`, `movements-2026-11-27T01-22-24-369Z.json` |
+| 2026-11-27 | Qwen2.5 1.5B | Phase 4 rewrite (`getDateFromToday`, 5 date examples, unsupported-request sentence) | 10/54 (19%); baseline on the same 18 cases: 9/54 | pending | 41/42 single | ~850 single | `movements-2026-11-27T01-55-38-174Z.json` |
+| 2026-11-27 | Qwen2.5 1.5B | Fix 1: unsupported-request sentence removed | 9/54 (17%) | pending | 42/42 single | ~777 single | `movements-2026-11-27T02-00-10-188Z.json` |
+| 2026-11-27 | Qwen2.5 1.5B | Fix 2: missing date defaults to today | 15/54 (28%) | paused | 41/42 single | ~792 single | `movements-2026-11-27T02-05-35-691Z.json` |
+| 2026-11-27 | Qwen2.5 1.5B | Fix 3: `user: '…' → {}` on the getLastMovement example | 23/54 (43%) | paused | 42/42 single | ~795 single | `movements-2026-11-27T02-13-08-394Z.json` |
+| 2026-11-27 | Qwen2.5 1.5B | Fix 4: 'when not' on getLastMovement | 29/54 (54%) | paused | 40/42 single | ~822 single | `movements-2026-11-27T02-18-02-123Z.json` |
+| 2026-11-27 | Qwen2.5 1.5B | Fix 5a: chained date example (reverted) | 24/54 (44%) | paused | 41/42 single | ~844 single | `movements-2026-11-27T02-24-14-063Z.json` |
+| 2026-11-27 | Qwen2.5 1.5B | Fix 5b: `dayDelta` param on addNewExpense (reverted) | 25/54 (46%) | paused | 40/42 single | ~868 single | `movements-2026-11-27T02-29-18-249Z.json` |
+| 2026-11-27 | Qwen2.5 1.5B | Fix 6: localized examples on the `category` param (reverted) | 26/54 (48%) | paused | 36/42 single | ~829 single | `movements-2026-11-27T02-38-13-405Z.json` |
+| 2026-11-27 | Qwen2.5 1.5B | Reference: fix 4 without the think line; new checks (name ignores spaces, no saved claim) | 33/54 (61%) | paused | 41/42 single; no saved claim 35/35 | ~814 single | `movements-2026-11-27T02-54-00-050Z.json` |
+| 2026-11-27 | Qwen3 1.7B (thinking off) | Reference prompt (same as the row above) | 17/54 (31%) | paused | 42/42 single; no saved claim 28/28 | ~791 single | `movements-2026-11-27T03-09-35-574Z.json` |
+| 2026-11-27 | Qwen3 1.7B (thinking on, budget 1024) | Reference prompt | 32/54 (59%) | paused | 42/42 single; no saved claim 38/41 | ~814 single (before `<think>` blocks) | `movements-2026-11-27T13-39-07-899Z.json` |
+| 2026-11-27 | Qwen2.5 3B | Reference prompt | 31/54 (57%) | paused | 42/42 single; no saved claim 42/42 | ~814 single | `movements-2026-11-27T13-53-22-344Z.json` |
+| 2026-11-27 | Qwen3 0.6B (thinking on, budget 1024) | Reference prompt | 21/54 (39%) | paused | 41/42 single; no saved claim 39/39 | ~814 single (before `<think>` blocks) | `movements-2026-11-27T14-10-44-461Z.json` |
+| 2026-11-27 | Qwen3 1.7B (thinking on, budget 256) | Reference prompt | 32/54 (59%) | paused | 42/42 single; no saved claim 41/42 | ~814 single (before `<think>` blocks) | `movements-2026-11-27T14-41-18-593Z.json` |
+| 2026-11-27 | Qwen3 1.7B (thinking on, budget 128) | Reference prompt | 28/54 (52%) | paused | 41/42 single; no saved claim 35/42 | ~814 single (before `<think>` blocks) | `movements-2026-11-27T15-16-12-970Z.json` |
+| 2026-11-27 | Qwen3 1.7B (thinking on, budget 64) | Reference prompt | 24/54 (44%) | paused | 42/42 single; no saved claim 44/45 | ~814 single (before `<think>` blocks) | `movements-2026-11-27T18-56-05-025Z.json` |
+| 2026-11-27 | Qwen3 1.7B (thinking on, budget 256) | Run examples: tool examples with reasons, 4 run examples in the system prompt, call-then-error for missing values | 38/54 (70%) | paused | 42/42 single; no saved claim 38/39 | ~1060 single (before `<think>` blocks) | `movements-2026-11-27T20-04-58-690Z.json` |
 
 ### Baseline (2026-11-27)
 
@@ -199,6 +208,99 @@ The current code (fix 4 without the "Think inside <think> tags" line), scored wi
 | `answer-followup` asks "¿Qué fue?" or copies "¿Qué fue lo último que anotaste?" | 3 |
 | `whisper-garbled` stages 4000 for "cuatro mil momentos" | 3 |
 
+### Qwen3 1.7B, thinking off (2026-11-27)
+
+17/54 against 33/54 for Qwen2.5 1.5B on the same prompt, cases and seeds.
+
+- **Worse than the reference:** `clean-food`, `lucas-mil`, `entity-papajohns`, `infer-category` and `last-movement` went from 3/3 to 0/3, and `digits-dotted` to 1/3. `yesterday` went from 0/3 to 1/3.
+- **Spoken amounts lose their tail:** "cuatro mil quinientos" → 4000, "dos mil quinientos" → 2000, 25990 → 25000 (every run). Written digits ("4.500") come out right.
+- **Invented names:** "Aldi" and "Aplomb" for "almuerzo"; "Pizza" instead of "Papa John's".
+- **No tool called:** `lucas-mil` asks for a name, `whisper-garbled` asks for the amount, `day-before-yesterday`, `answer-followup` and `last-movement` call nothing, and `yesterday` replies "Revisa el gasto y confírmalo." without staging anything.
+- **Not the penalties:** a run with `--no-penalties` (stopped after the first cases, so no report) gave the same failures run for run (4000 in `clean-food`, "Aldi"/"Aplomb" in `digits-dotted`). `/slots` confirmed the neutral values reached the server.
+- **Not the tokenizer:** `/tokenize` splits the text as expected (one token per digit, "almuerzo" as `alm`/`uer`/`zo`), the same as Qwen2.5.
+
+### Qwen3 1.7B, thinking on (2026-11-27)
+
+32/54 against 33/54 for the reference (Qwen2.5 1.5B) and 17/54 for Qwen3 without thinking, on the same prompt, cases and seeds. Server started with `--reasoning-budget 1024` and the phone's budget message.
+
+- **Better than the reference:** `chilean-lucas` 0/3 → 3/3, `answer-followup` 0/3 → 3/3 (the carry-over case), `yesterday` 0/3 → 2/3. `clean-food`, `infer-category` and `last-movement` are back to 3/3, up from 0/3 without thinking.
+- **Worse than the reference:** `lucas-mil` 3/3 → 0/3 ("3 lucas" → amount `3` every run), `entity-papajohns` 3/3 → 0/3 (name "Pizza"), `entity-ubereats` 3/3 → 1/3 ("doce mil" → 120000), `digits-dotted` 3/3 → 2/3 (name "Sushi" for "almuerzo", copied from the `addNewExpense` example and the `name` param's `E.g. 'Sushi'`).
+- **Still 0/3:** `words-large` (25990 → 25900 every run), `explicit-date` (the date tool is never called, and the reasoning notices the date is wrong but still asks to confirm), `whisper-garbled` (4000, or asks for the name).
+- **New: saved claims.** `day-before-yesterday` stages the right draft and date every run, but the reply says it was registered ("se registró", "registrado"). No saved claim: 38/41, against 35/35 for the reference.
+- **Dates:** the date tool is called with the right `dayDelta` for "ayer" and "anteayer". In 1 run of `yesterday` the result isn't passed on (staged with today), plus category Otros for a "completo".
+- **Reasoning:** no reasoning in the visible reply (54/54). The final step's reasoning is about 137 tokens at the median (chars / 4), 535 at most, and never hits the budget message. No run crashed, so every step fit in the 4096 context. The max prompt in the table (~814) is the estimate before the `<think>` blocks are sent back, so the real prompt is larger.
+- **Speed (desktop CPU, not the phone):** 27 s per turn at the median and 86 s at most, against 3 s and 10 s for the reference. The phone is slower than the desktop.
+
+### Qwen2.5 3B (2026-11-27)
+
+31/54 against 33/54 for the reference (Qwen2.5 1.5B), on the same prompt, cases and seeds. The size alone doesn't help on this prompt.
+
+- **Better than the reference:** `words-large` 0/3 → 3/3 (25990 right every run; every other model failed it).
+- **Worse than the reference:** `missing-amount` 3/3 → 0/3, `entity-papajohns` 3/3 → 1/3 (name "Pizza").
+- **Copies the Sushi example:** for "Registra un gasto en comida" (no item, no amount) it stages `{name:'Sushi', amount:'10000'}` every run, the values of the `'almorcé sushi…, como 10 mil'` example. It's the strongest evidence for the example rule with a reason (`agent-tool-descriptions.md`).
+- **Dates:** still 0/9. `yesterday` and `explicit-date` don't call the date tool (sometimes they send `date: ''`); `day-before-yesterday` calls it with the right `dayDelta` but doesn't pass the result on.
+- **Still failing:** `chilean-lucas` ("veinte lucas" → 20 or 2000; `lucas-mil` with "3 lucas" passes), `answer-followup` (replies "Revisa el gasto y confírmalo." without calling a tool, with the carried exchange), `whisper-garbled` (4000).
+- **No saved claim:** 42/42, the only run without a slip.
+- **Speed (desktop CPU):** 5.0 s per turn at the median and 17 s at most, against 3.1 s and 10 s for the reference.
+
+### Qwen3 0.6B, thinking on (2026-11-27)
+
+21/54 against 33/54 for the reference and 32/54 for Qwen3 1.7B with thinking, on the same prompt, cases and seeds. Thinking doesn't make up for the size.
+
+- **No case better than the reference.** `answer-followup` 1/3 and `words-large` 1/3 are the only gains, and they're single runs. `infer-category`, `missing-everything` and `not-an-expense` stay 3/3.
+- **Empty replies:** 13 of 54 turns end with an empty visible reply. The model stops after `</think>`, sometimes with the `<tool_call>` written inside the think block (the call is still parsed and the draft staged).
+- **Broken format:** a raw tool-result JSON as the reply (`digits-dotted`), a `<tool_call>` body as the reply (`day-before-yesterday`), and `addNewExpense` called twice in one turn (once with a negative amount).
+- **Copies examples:** name "Sushi" for unrelated expenses (`clean-food`, `lucas-mil`, `words-large`) and "Jarabe para la tos" for a "completo". Category Salud for food, also from the examples.
+- **Amounts:** "3 lucas" → 3, "veinte lucas" → 20 or 2000, "quince mil" → 1500, "diecinueve mil" → 10000.
+- **Dates:** 0/9; the date tool is called once (with the wrong `dayDelta`).
+- **Last movement:** `last-movement` 3/3 → 1/3; it replies "Revisa el gasto y confírmalo." without calling a tool.
+- **Reasoning:** the final step's reasoning is about 183 tokens at the median (chars / 4), 396 at most, under the budget. No saved claim 39/39.
+- **Speed (desktop CPU):** 13.6 s per turn at the median and 34 s at most, against 3.1 s for the reference and 27 s for Qwen3 1.7B with thinking.
+
+### Qwen3 1.7B, thinking on, budget 256 (2026-11-27)
+
+32/54, the same as with budget 1024 (and 33/54 for the reference), on the same prompt, cases and seeds.
+
+- **Same wins as budget 1024:** `chilean-lucas` 3/3 and `answer-followup` 3/3. `yesterday` 2/3 → 1/3.
+- **Dates a little better:** `day-before-yesterday` 0/3 → 1/3 and `explicit-date` 0/3 → 1/3 (the first passes on that case for any model). `yesterday` and `day-before-yesterday` call the date tool with the right `dayDelta` in every run, but sometimes stage a different date (2026-11-23 for "ayer", 2026-11-21 for "anteayer").
+- **Same losses:** `lucas-mil` ("3 lucas" → 3), `entity-papajohns` ("Pizza"), `entity-ubereats` 1/3 → 0/3 (12000 → 120000 every run), `words-large` (25900), `whisper-garbled` (4000), one "Sushi" in `digits-dotted`.
+- **Saved claims:** 1 (`yesterday`, "se registró correctamente"), against 3 at budget 1024.
+- **Reasoning:** the final step's reasoning is about 132 tokens at the median (chars / 4) and 315 at most; the budget message shows up in 2 final steps.
+- **Speed (desktop CPU):** 26.3 s per turn at the median and 53 s at most, against 27 s and 86 s at budget 1024. The budget only trims the long steps: most steps already think less than 256 tokens, so the time comes from thinking on every step (2–3 per turn), not from long thinking.
+
+### Qwen3 1.7B, thinking on, budget 128 (2026-11-27)
+
+28/54 against 32/54 at budgets 256 and 1024, on the same prompt, cases and seeds.
+
+- **The thinking wins mostly hold:** `chilean-lucas` 3/3, `answer-followup` 2/3, `day-before-yesterday` and `explicit-date` 1/3 each. `yesterday` 1/3 → 0/3.
+- **The reply after staging breaks:** 7 saved claims ("se registró correctamente", "Gasto confirmado"), against 1 at budget 256, plus 2 empty replies and one reply over 120 chars. Most of the lost runs had a correct or nearly correct draft and failed on the reply.
+- **The cap is hit often:** the budget message shows up in 21 of 54 final steps; the final step's reasoning is about 124 tokens at the median (chars / 4), 167 at most.
+- **Speed (desktop CPU):** 17.1 s per turn at the median and 29 s at most, against 26.3 s and 53 s at budget 256.
+- **The cap isn't what breaks the reply:** 6 of the 9 reply failures come from a final step that finished its reasoning under the cap. The reasoning misreads the tool result: "the user confirmed the expense, so I need to reply… confirming", reading `pending_user_confirmation` as a confirmation. Budgets 1024 and 256 made the same slip (3 and 1 saved claims), just less often. A reason on the reply example ("the draft isn't saved until the user confirms it in the card") targets this.
+- **Noise:** with 3 runs per case, 28 against 32 is 4 runs, some of it from different paths through the earlier steps. It isn't a clear break.
+
+### Qwen3 1.7B, thinking on, budget 64 (2026-11-27)
+
+24/54 against 28/54 at 128 and 32/54 at 256, on the same prompt, cases and seeds.
+
+- **Almost every step is cut:** the budget message shows up in 52 of 54 final steps.
+- **The thinking wins mostly hold:** `chilean-lucas` 3/3, `answer-followup` 2/3, `yesterday` 1/3. The date cases otherwise fail (`day-before-yesterday` and `explicit-date` 0/3).
+- **Copies the examples more:** `missing-amount` 3/3 → 0/3 (stages the Sushi example, 10000, every run), `digits-dotted` 0/3 ("Sushi"), and `lucas-mil` stages "Arreglo bicicleta", 30000 (the `'arreglé la bici…, 25 lucas'` example) for "3 lucas de estacionamiento".
+- **Fewer saved claims:** 1, against 7 at 128. With the reasoning cut, the reply falls back to the example sentence.
+- **One loop:** `words-large` run 2 alternates `addNewExpense` and `getLastMovement` until the step limit.
+- **Speed (desktop CPU):** 11.2 s per turn at the median and 32 s at most, against 17.1 s at 128 and 26.3 s at 256.
+
+### Run examples, Qwen3 1.7B thinking, budget 256 (2026-11-27)
+
+38/54 against 32/54 for the old prompt at the same budget (and 33/54 for the reference, Qwen2.5 1.5B). It's the best single-turn result so far.
+
+- **Fixed by the new prompt (old 256 → new 256):** `words-large` 0/3 → 3/3, `lucas-mil` 0/3 → 3/3 (no "3" for "3 lucas"), `entity-ubereats` 0/3 → 3/3, `yesterday` 1/3 → 2/3, `day-before-yesterday` 1/3 → 2/3. No "Sushi" names and no copied example values.
+- **Worse:** `explicit-date` 1/3 → 0/3 (calls the date tool with made-up deltas, or sends 2023-11-03), `chilean-lucas` 3/3 → 2/3 (sends an empty name, then asks), `infer-category` 3/3 → 2/3 (one run calls addNewExpense 5 times with the same arguments until the step limit).
+- **New failure: the error reply without a call.** In `digits-dotted` and `answer-followup` (1 run each) it replies with the error example's wording ("No pude anotarlo: falta el nombre…") without calling addNewExpense, and in one `whisper-garbled` run it says the amount is missing right after a successful stage.
+- **Still failing:** `entity-papajohns` ("Pizza"), `whisper-garbled` (4000).
+- **Saved claims:** 1 (`digits-plain`, "Gasto registrado").
+- **Speed (desktop CPU):** 35.9 s per turn at the median and 134 s at most, against 26.3 s and 53 s for the old prompt at 256. The final step's reasoning is longer (about 210 tokens at the median against 132, 14 final steps cut), the prompt is about 250 tokens longer, and turns make slightly more tool calls (1.22 against 1.09).
+
 ## Possible programmatic improvements
 
 Ideas that move a step from the model into code. They are left out for now because they add code to maintain; they are options if the prompt and a model change don't fix the cases they target.
@@ -206,4 +308,4 @@ Ideas that move a step from the model into code. They are left out for now becau
 - **Convert spoken numbers in code** before the model sees them ("veinticinco mil novecientos noventa" → 25990). Targets `words-large` (the model sends 9900) and spoken amounts in general.
 - **Resolve relative dates in code** ("ayer", "anteayer", "el 3 de noviembre") and attach the resolved date to that turn's user message. It is computed per turn, so it can't go stale, but the "no date in the prompt" rule (`agent-prompts.md`) would need adjusting. Targets the date cases (0/9 through fixes 4–6, and 5a/5b showed the model can't chain the date tool).
 - **Default a missing category to Otros** in addNewExpense instead of returning an error. After the error the model asks the user instead of retrying (`clean-food`, `lucas-mil`), and the user can change the category in the ConfirmationCard.
-- **Drop the repetition penalties** (`frequency_penalty` 0.5, `presence_penalty` 0.4, `repeat_penalty` 1.1 in `agent-context.tsx` and `SAMPLING`). They push the model away from tokens it has already seen, which works against copying amounts and names from the user's sentence.
+- **Drop the repetition penalties** (`frequency_penalty` 0.5, `presence_penalty` 0.4, `repeat_penalty` 1.1 in `agent-context.tsx` and `SAMPLING`). They push the model away from tokens it has already seen, which works against copying amounts and names from the user's sentence. On Qwen3 1.7B (thinking off), turning them off changed nothing on the first cases (see above); untested on Qwen2.5 1.5B.

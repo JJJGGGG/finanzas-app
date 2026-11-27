@@ -42,7 +42,7 @@ export const es = {
     title: 'Revisa antes de guardar',
     notSavedYet: 'Aún no se ha guardado nada.',
     fields: { name: 'Nombre', amount: 'Monto', category: 'Categoría', date: 'Fecha' },
-    datePattern: 'AAAA-MM-DD',
+    pickCategory: 'Elige una categoría para guardar.',
     editHint: 'Toca para editar',
     editAmountHint: 'Toca para editar el monto',
     checkFields: 'Revisa los campos marcados.',

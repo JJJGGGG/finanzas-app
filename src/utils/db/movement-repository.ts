@@ -3,12 +3,6 @@ import { MovementInsertSchema, movements } from "@/db/schema";
 import { useQuery } from '@tanstack/react-query';
 import { asc, desc } from "drizzle-orm";
 
-export async function getLastMovement() {
-  const lastMovement = (await db.select().from(movements)).findLast((x) => x.id)
-
-  return lastMovement;
-}
-
 export async function registerMovement(input: object) {
   const {data, success, error} = MovementInsertSchema.safeParse(input)
 

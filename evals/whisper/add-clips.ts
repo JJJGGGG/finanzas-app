@@ -2,7 +2,7 @@
  * Imports clips recorded on the phone in benchmark recording mode (`WHISPER_BENCHMARK_RECORDING`)
  * into the Whisper benchmark. For each clip: plays it, shows what Whisper heard on the phone, and
  * asks for the exact reference. Imported and discarded clips are deleted from the phone.
- * See docs/whisper-benchmark.md.
+ * See docs/benchmarks/whisper-benchmark.md.
  *
  *   npm run eval:whisper:add -- [--serial <adb device>] [--no-play]
  */

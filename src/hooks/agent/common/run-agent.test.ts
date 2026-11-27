@@ -1,6 +1,6 @@
 import { scriptedLLM } from '@/test-utils/fake-llm';
 import type { ToolDefinition } from './agent-context';
-import { AgentDefinition, runAgent } from './run-agent';
+import { AgentDefinition, runAgent, ToolError } from './run-agent';
 
 const tools = [
   {
@@ -44,15 +44,46 @@ describe('runAgent', () => {
     expect(requests[0].toolNames).toEqual(['echo']);
   });
 
-  it('appends context to the single leading system message', async () => {
-    const { def } = makeDef();
-    const { askLLM, requests } = scriptedLLM([{ text: 'ok' }]);
+  describe('end_in_tool_use', () => {
+    const endingTools = [{ ...tools[0], end_in_tool_use: true }] as const satisfies readonly ToolDefinition[];
 
-    await runAgent(def, 'x', { askLLM, context: 'Borrador actual: {}' });
+    it('ends the run when the tool succeeds, with its output as the reply', async () => {
+      const echo = jest.fn(async () => 'Revisa el gasto y confírmalo.');
+      const def: AgentDefinition<typeof endingTools> = { systemPrompt: 'SYSTEM', tools: endingTools, toolFunctions: { echo } };
+      const { askLLM, requests } = scriptedLLM([{ toolCalls: [{ id: 'c', name: 'echo', arguments: '{}' }] }]);
 
-    const msgs = requests[0].messages;
-    expect(msgs.filter((m) => m.role === 'system')).toHaveLength(1);
-    expect(msgs[0].content).toBe('SYSTEM\n\nBorrador actual: {}');
+      const result = await runAgent(def, 'x', { askLLM });
+
+      expect(result.text).toBe('Revisa el gasto y confírmalo.');
+      expect(requests).toHaveLength(1);
+      expect(result.messages.at(-1)).toEqual({ role: 'tool', tool_call_id: 'c', content: 'Revisa el gasto y confírmalo.' });
+    });
+
+    it('keeps looping when the tool fails, so the model sees the error', async () => {
+      const echo = jest.fn(async () => {
+        throw new ToolError('{"status":"error","errors":{"value":"missing"}}');
+      });
+      const def: AgentDefinition<typeof endingTools> = { systemPrompt: 'SYSTEM', tools: endingTools, toolFunctions: { echo } };
+      const { askLLM, requests } = scriptedLLM([{ toolCalls: [{ id: 'c', name: 'echo', arguments: '{}' }] }, { text: 'Falta el valor.' }]);
+
+      const result = await runAgent(def, 'x', { askLLM });
+
+      expect(result.text).toBe('Falta el valor.');
+      expect(requests[1].messages.at(-1)!.content).toBe('{"status":"error","errors":{"value":"missing"}}');
+    });
+
+    it('never sends end_in_tool_use to the model', async () => {
+      const def: AgentDefinition<typeof endingTools> = {
+        systemPrompt: 'SYSTEM',
+        tools: endingTools,
+        toolFunctions: { echo: jest.fn(async () => 'ok') },
+      };
+      const askLLM = jest.fn(async (_messages: unknown, _tools: readonly ToolDefinition[]) => ({ text: 'hola' }) as any);
+
+      await runAgent(def, 'x', { askLLM });
+
+      expect(askLLM.mock.calls[0][1][0]).not.toHaveProperty('end_in_tool_use');
+    });
   });
 
   it('runs a tool call and sends the result back with the matching id', async () => {

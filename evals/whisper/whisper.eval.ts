@@ -1,7 +1,7 @@
 /**
  * Whisper accuracy benchmark on the desktop. Runs every recorded clip through whisper-cli
  * (whisper.cpp v1.9.3, the version inside whisper.rn) with the app's own padding and decoding
- * options, and scores the transcripts with WER. See docs/whisper-benchmark.md.
+ * options, and scores the transcripts with WER. See docs/benchmarks/whisper-benchmark.md.
  *
  *   npm run eval:whisper -- [--models a.bin,b.bin] [--only es-001,en-002] [--language es]
  *                           [--mode end|chunked] [--chunk-ms 3000] [--beam 5] [--threads 4]
@@ -125,7 +125,7 @@ async function cliExists(): Promise<boolean> {
 
 async function main() {
   if (!(await cliExists())) {
-    console.error(`whisper-cli not found at "${args.bin}". Build it (docs/whisper-benchmark.md) and pass --bin or WHISPER_CLI.`);
+    console.error(`whisper-cli not found at "${args.bin}". Build it (docs/benchmarks/whisper-benchmark.md) and pass --bin or WHISPER_CLI.`);
     process.exit(1);
   }
 
@@ -134,7 +134,7 @@ async function main() {
   console.log(`Threads: ${threads ?? 'default'}, ${beamLabel}, mode ${modeLabel}${args['no-prompt'] ? ', no prompt' : ''}`);
   const clips = loadClips().filter((c) => (!only || only.includes(c.id)) && (!args.language || c.language === args.language));
   if (clips.length === 0) {
-    console.error('No clips to run. Record some first (docs/whisper-benchmark.md).');
+    console.error('No clips to run. Record some first (docs/benchmarks/whisper-benchmark.md).');
     process.exit(1);
   }
 

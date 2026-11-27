@@ -1,6 +1,6 @@
 import { useLanguageSetting } from "@/hooks/use-language-setting";
 import { getTodayDate } from "@/utils/dates/date-tools";
-import { getLastMovement, registerMovement } from "@/utils/db/movement-repository";
+import { registerMovement } from "@/utils/db/movement-repository";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { z } from "zod";
@@ -17,6 +17,8 @@ export type { DraftValues };
 export type DraftField = 'name' | 'amount' | 'category' | 'date';
 
 export type Draft = {
+  // New for each staged draft, so the card resets even when the values repeat.
+  id: number;
   status: 'review' | 'saving' | 'saved' | 'discarded';
   values: DraftValues;
 };
@@ -31,13 +33,13 @@ export function useMovementsAgent() {
   const [draft, setDraft] = useState<Draft | null>(null);
 
   const toolFunctions = createMovementsToolFunctions({
-    getLastMovement,
-    stageDraft: (values) => setDraft({ status: 'review', values }),
+    stageDraft: (values) => setDraft((d) => ({ id: (d?.id ?? 0) + 1, status: 'review', values })),
     getToday: getTodayDate,
+    language,
   });
 
-  // The draft isn't carried to the model: the user fixes it in the ConfirmationCard, and the
-  // agent input stays locked until it's saved or discarded (see agent-prompts.md).
+  // The draft isn't sent to the model: the user fixes it in the ConfirmationCard, and the
+  // agent input stays locked until it's saved or discarded (see project-decisions.md).
   const agent = useAgent({
     systemPrompt: buildMovementsSystemPrompt(language),
     tools: buildMovementsAgentTools(language),
@@ -49,8 +51,7 @@ export function useMovementsAgent() {
     setDraft((d) => d && { ...d, status: 'saving' });
     try {
       const [movement] = await registerMovement(values);
-      setDraft({ status: 'saved', values: movement });
-      agent.clearCarryOver();
+      setDraft((d) => d && { ...d, status: 'saved', values: movement });
       await queryClient.invalidateQueries({ queryKey: ['gastos'] });
       return { ok: true };
     } catch (err) {
@@ -69,7 +70,6 @@ export function useMovementsAgent() {
 
   function discardDraft() {
     setDraft((d) => d && { ...d, status: 'discarded' });
-    agent.clearCarryOver();
   }
 
   return { ...agent, draft, draftOpen, confirmDraft, discardDraft };
