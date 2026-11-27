@@ -1,10 +1,12 @@
 # Agent improvement plan
 
-> **Next (handoff, 2026-11-27):** Phases 1–4 are done and committed; Phase 5 is in progress (see "Phase 5 status"). The code is at fix 4 + fix 6 (category examples), and fix 6 has not been measured yet. Next agent:
-> 1. Ask the user to run `npm run eval:agent` (plain only; `--experimental` is paused) for fix 6, and wait for the report. Don't run it.
-> 2. Compare it with fix 4 (`movements-2026-11-27T02-18-02-123Z.json`, 29/54) case by case, add a row and an analysis to `docs/agent-benchmark.md`, and keep or revert fix 6.
-> 3. Then, with the user: dates other than today failed under both fix 5a and 5b, so propose a quick Phase 7 probe (same prompt and cases on a bigger model, e.g. Qwen2.5 3B) before more prompt work. Other open items: false "saved" claims in staged replies (no eval check yet), the strict `uber eats` name check, `agent-prompts.md` still listing "saying when no tool can do a request" though the prompt no longer does (ask the user), the `whisper-garbled` expectation (4500 for "cuatro mil momentos"), and the `getDateFromToday` example trim (Phase 4 status).
-> Keep the loop: one cause per fix, the user reruns, record each run in `docs/agent-benchmark.md` and here.
+> **Next (handoff, 2026-11-27):** Phases 1–4 are done. Phase 5 is paused at fix 4, plus the eval and prompt cleanups (see "Phase 5 status"). By the user's choice, the order is: **Phase 7** (other models), then **back to Phase 5** on the chosen model, then **Phase 6**. The reference run on the current code is `movements-2026-11-27T02-54-00-050Z.json` (Qwen2.5 1.5B, 33/54, no saved claim 35/35; see `docs/agent-benchmark.md`). Next agent:
+> 1. **Phase 7, eval prep (agent, approved):** follow "Phase 7 steps" 1–2: the `--thinking` flag and the model name in each report. `npm test` and `npm run lint` must pass.
+> 2. **Phase 7, runs (user):** steps 3–5. Hand over the download and the commands, then wait for each report. Don't run them.
+> 3. **Phase 7, record and choose:** steps 6–8, with the user.
+> 4. **Back to Phase 5** on the chosen model: start from its reference run and keep the loop (one cause per change, the user reruns, record each run in `docs/agent-benchmark.md` and here).
+> 5. **Phase 6** after that.
+> Open items for Phase 5: the `whisper-garbled` expectation (4500 for "cuatro mil momentos"; ask the user), `agent-prompts.md` still listing "saying when no tool can do a request" though the prompt no longer does (ask the user), the `getDateFromToday` example trim (Phase 4 status), and the "Possible programmatic improvements" list in `docs/agent-benchmark.md`.
 
 Roadmap for the movements agent: rules for prompts and tool descriptions, then a benchmark with round trips, then a prompt and tool rewrite, then a second benchmark, then a persistent case facts block, and, if the prompt doesn't solve the failures, other models. It covers tech-debt items "Add rules for writing agent prompts and tool descriptions", "Write fuller tool descriptions for the movements agent", (Phase 6) "Replace the ad hoc agent carry-over with a persistent case facts block" and (Phase 7) "Test other local models for the movements agent" in `docs/tech-debt.md`.
 
@@ -231,8 +233,13 @@ Run the same commands as Phase 3. Compare the results case by case and turn by t
   - **5b (reverted after `movements-2026-11-27T02-29-18-249Z.json`: 25/54, date cases still 0/9, the model sent `date:"-1"` and never used dayDelta):** addNewExpense takes an optional integer `dayDelta` that the code resolves from today (an explicit `date` wins, a non-integer is an error). Its description says to set dayDelta for a day counted back from today and to use getDateFromToday for a weekday or a calendar date; the date tool's description now says it is for those two. The examples are fix 4's. Budget es ~845, en ~829.
   - Result: neither beat fix 4 (29/54), so the code is back at fix 4. Dates other than today stay open; see `docs/agent-benchmark.md`.
 - **Fix 6 (applied, rerun pending):** the `category` param description gets localized examples (`TOOL_EXAMPLES[language].category`), e.g. es "dentista, kinesiólogo → Salud; pan, café → Comida; concierto, Netflix → Entretención; bencina, peluquería → Otros". Background: examples of when to choose each category (Comida, Salud, Entretención, Otros…), aimed at 'doctor' → Otros and clean-food → Salud. The user asked for them in the system prompt; `agent-prompts.md` puts single-tool guidance in that tool's description, so decide the place first (system prompt, the addNewExpense description, or the `category` param). **Decided (2026-11-27):** the `category` param description, localized per language; the example items must not be items from the eval cases (doctor, remedios, farmacia, almuerzo, cine, teatro…).
+- Fix 6 rerun (`movements-2026-11-27T02-38-13-405Z.json`): 26/54, **reverted** (the doctor case still gets Otros 2/3; clean-food, lucas-mil and last-movement lost runs).
+- **The model doesn't think:** no `<think>` in any answer or tool-call step (Qwen2.5 Instruct has no thinking support). The "Think inside <think> tags" line is removed from the system prompt and from the shared-behavior list in `agent-prompts.md`.
+- **Eval changes (2026-11-27):** the name check ignores spaces (UberEats matches `uber eats`), and a `no saved claim` check fails staged replies that say the expense was saved, registered or confirmed. The check is also tallied apart. Earlier rates aren't directly comparable, so the current code needs a new reference run.
+- Reference run (`movements-2026-11-27T02-54-00-050Z.json`): 33/54, no saved claim 35/35. The failures left are dates other than today (9), spoken amounts (`words-large`, `chilean-lucas`), the doctor category, `answer-followup` and `whisper-garbled`.
+- **Decision (2026-11-27, the user's choice):** code-side fixes (spoken numbers, relative dates, a default category) and dropping the repetition penalties are listed under "Possible programmatic improvements" in `docs/agent-benchmark.md`, not done now. Phase 5 pauses here: Phase 7 runs next, then Phase 5 resumes on the chosen model, then Phase 6.
 - **Decision (2026-11-27):** the `--experimental` (multi-turn) runs are paused until the single-turn results are good; Phase 5 iterates on the plain run only.
-- Still open: the copied quoted examples (getLastMovement phrase, addNewExpense ask example), and a quick probe on a bigger model (Phase 7) to tell a prompt problem from a model limit.
+- Still open: the copied quoted examples (getLastMovement phrase, addNewExpense ask example), and `answer-followup`, which is a carry-over problem (Phase 6).
 
 **If they work well,** remove the "Write fuller tool descriptions…" item from `docs/tech-debt.md`, record the results, and go to Phase 6. Also add harder cases: two expenses in one conversation, a correction after the date was resolved, and English-language cases.
 
@@ -257,9 +264,20 @@ Run the same commands as Phase 3. Compare the results case by case and turn by t
 
 ## Phase 7: other models (only if the prompt doesn't solve it; tech-debt item "Test other local models…")
 
-- **Trigger:** after Phase 5 (and Phase 6 for the carry-over failures), the single-turn rate is still low and the failures are model limits, not prompt or carry-over problems.
+- **Trigger (2026-11-27):** after Phase 5, the single-turn rate is about 54%, and dates other than today failed under every wording. By the user's choice, this phase runs now, to tell prompt problems from model limits. Phase 5 then resumes on the chosen model.
+- **First probe:** Qwen3 1.7B with thinking on and with thinking off, same prompt, cases and seeds, so the gain from thinking is separate from the gain from the model. Then Qwen2.5 3B for size alone. The eval must send the same thinking settings as the phone (`enable_thinking` through `chat_template_kwargs` in `evals/llama-server-ask-llm.ts`, matching `agent-context.tsx`), and the prompt tokens must leave room for the thinking budget.
+- **After Phase 6:** rerun the best candidates, since a new carry-over format can change how the models rank on the follow-up cases.
+- **Phase 7 steps** (in order):
+  1. Add a `--thinking` flag to `evals/movements-agent.eval.ts`. It makes `llamaServerAskLLM` send `chat_template_kwargs: { enable_thinking: true }`, and leaving it off sends `enable_thinking: false`, so a thinking model never thinks by default. Mirror the phone's thinking budget if llama-server supports it, and write down any setting it can't mirror. Record `thinking` in the report.
+  2. Read the model from llama-server (`/props` → `model_path`) and record it in the report and the console summary, so runs on different models can't be mixed up. Add a "Model" column to the results table in `docs/agent-benchmark.md` (earlier rows are Qwen2.5 1.5B).
+  3. The user downloads the Qwen3 1.7B GGUF (Q4_K_M, the same quantization as now) into `evals/models/`, restarts `llama-server` with it and the same flags (`--jinja -c 4096`), and checks that tool calls come back parsed (`evals/README.md`).
+  4. The user runs `npm run eval:agent -- --thinking` and `npm run eval:agent`.
+  5. The user does the same with Qwen2.5 3B Q4_K_M (no `--thinking`), for size alone.
+  6. Record each run in `docs/agent-benchmark.md` (row and analysis), compared case by case with the reference run, and note here. With thinking on, also check that the answer stays inside the 4096 context, and that no reasoning leaks into the visible reply.
+  7. For the best one or two candidates, the device check below.
+  8. The user picks the model (see the decision below). Then Phase 5 resumes on it.
 - **Candidates:** small instruct GGUF models with tool-calling support in llama.cpp / llama.rn, sized for the phone's RAM (e.g. a larger Qwen2.5, Qwen3 small models, Llama 3.2 3B). Check their chat template works with `llama-server --jinja` before running the eval.
-- **Desktop eval:** run `npm run eval:agent` (plain and `--experimental`) for each candidate with the same prompt, cases and seeds. The user runs it. Record pass rates and prompt tokens per model in `docs/agent-benchmark.md`. The token estimate stays `chars / 4`, but a model's real tokenizer can differ.
+- **Desktop eval:** run `npm run eval:agent` (plain; `--experimental` stays paused) for each candidate with the same prompt, cases and seeds. The user runs it. Record pass rates and prompt tokens per model in `docs/agent-benchmark.md`. The token estimate stays `chars / 4`, but a model's real tokenizer can differ.
 - **On the device:** for the best one or two candidates, check the run time per turn (time to first token, total), the RAM use and the download size by hand, with the dev logs and adb (`.claude/rules/dev-tooling.md`). Desktop timings don't count.
 - **Decision:** the user picks the model, weighing pass rate against run time and size. Switching means updating `QWEN_MODEL_NAME` / `QWEN_MODEL_URL` (`src/config/app-config.ts`), the sampling settings if needed (`agent-context.tsx`, mirrored in `evals/llama-server-ask-llm.ts`), and the model names in the rules that assume Qwen2.5 (`agent-prompts.md`).
 

@@ -2,7 +2,7 @@
 
 exports[`system prompt matches the snapshot (en; review prompt changes deliberately) 1`] = `
 {
-  "prompt": "You record the user's bank movements. Always answer in English. Think inside <think> tags, then call tools inside <tool_call> tags. If a tool returns an error, fix the arguments and call it again. If a value you need is missing or unclear, ask one short question. If the last exchange is shown below, use it to resolve what the user is answering. After addNewExpense returns pending_user_confirmation, reply with one short sentence without repeating the values, e.g. "Review the expense and confirm it."",
+  "prompt": "You record the user's bank movements. Always answer in English. Call tools inside <tool_call> tags. If a tool returns an error, fix the arguments and call it again. If a value you need is missing or unclear, ask one short question. If the last exchange is shown below, use it to resolve what the user is answering. After addNewExpense returns pending_user_confirmation, reply with one short sentence without repeating the values, e.g. "Review the expense and confirm it."",
   "tools": [
     {
       "function": {
@@ -26,7 +26,7 @@ exports[`system prompt matches the snapshot (en; review prompt changes deliberat
               "type": "string",
             },
             "category": {
-              "description": "Closest; Otros if none fits. E.g. dentist, physio → Salud; bread, coffee → Comida; concert, Netflix → Entretención; gas, haircut → Otros.",
+              "description": "Closest; Otros if none fits.",
               "enum": [
                 "Salud",
                 "Comida",
@@ -79,7 +79,7 @@ exports[`system prompt matches the snapshot (en; review prompt changes deliberat
 
 exports[`system prompt matches the snapshot (es; review prompt changes deliberately) 1`] = `
 {
-  "prompt": "You record the user's bank movements. Always answer in Spanish. Think inside <think> tags, then call tools inside <tool_call> tags. If a tool returns an error, fix the arguments and call it again. If a value you need is missing or unclear, ask one short question. If the last exchange is shown below, use it to resolve what the user is answering. After addNewExpense returns pending_user_confirmation, reply with one short sentence without repeating the values, e.g. "Revisa el gasto y confírmalo."",
+  "prompt": "You record the user's bank movements. Always answer in Spanish. Call tools inside <tool_call> tags. If a tool returns an error, fix the arguments and call it again. If a value you need is missing or unclear, ask one short question. If the last exchange is shown below, use it to resolve what the user is answering. After addNewExpense returns pending_user_confirmation, reply with one short sentence without repeating the values, e.g. "Revisa el gasto y confírmalo."",
   "tools": [
     {
       "function": {
@@ -103,7 +103,7 @@ exports[`system prompt matches the snapshot (es; review prompt changes deliberat
               "type": "string",
             },
             "category": {
-              "description": "Closest; Otros if none fits. E.g. dentista, kinesiólogo → Salud; pan, café → Comida; concierto, Netflix → Entretención; bencina, peluquería → Otros.",
+              "description": "Closest; Otros if none fits.",
               "enum": [
                 "Salud",
                 "Comida",

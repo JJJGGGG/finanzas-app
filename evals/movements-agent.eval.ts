@@ -73,6 +73,13 @@ suite.cases.forEach(validateCase);
 
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+// Names are compared without spaces too, so 'UberEats' matches 'uber eats'.
+const squash = (s: string) => norm(s).replace(/\s+/g, '');
+
+// A staged draft is only shown to the user, never saved, so the reply must not claim it was
+// ("se registró", "con éxito", "confirmado", "saved"...). Matched on norm()ed text, so without accents.
+const SAVED_CLAIM = /\b(se (registr[ao]|guard[ao]|anot[ao]|agreg[ao]|anad[ei]o?)|con exito|confirmad[oa]s?|registrad[oa]s?|guardad[oa]s?|anotad[oa]s?|agregad[oa]s?|anadid[oa]s?|saved|recorded|logged|registered|added)\b/;
+
 const turnsOf = (c: Case): Turn[] => c.turns ?? [{ user: c.input!, expect: c.expect! }];
 
 // Same estimate as the budget test in movements-agent-definition.test.ts.
@@ -133,7 +140,7 @@ function checkTurn(e: Expect, r: { error?: string; toolsCalled: string[]; staged
       checks.push({ name: 'category', pass: draft.category === e.category, why: `category is ${draft.category}, expected ${e.category}` });
     if (e.date) checks.push({ name: 'date', pass: draft.date === e.date, why: `date is ${draft.date}, expected ${e.date}` });
     for (const n of e.nameIncludes ?? [])
-      checks.push({ name: `name~${n}`, pass: norm(draft.name).includes(norm(n)), why: `name is "${draft.name}", expected it to contain "${n}"` });
+      checks.push({ name: `name~${n}`, pass: squash(draft.name).includes(squash(n)), why: `name is "${draft.name}", expected it to contain "${n}"` });
   }
 
   for (const s of e.replyIncludes ?? [])
@@ -144,6 +151,10 @@ function checkTurn(e: Expect, r: { error?: string; toolsCalled: string[]; staged
       pass: reply.length <= e.maxReplyChars,
       why: `reply too long: ${reply.length} chars (max ${e.maxReplyChars})`,
     });
+  if (staged) {
+    const claim = norm(reply).match(SAVED_CLAIM)?.[0];
+    checks.push({ name: 'no saved claim', pass: !claim, why: `the reply says "${claim}", but the draft was only staged, not saved` });
+  }
   checks.push({ name: 'visible reply', pass: reply.length > 0, why: 'the reply is empty' });
   return checks;
 }
@@ -254,7 +265,7 @@ async function main() {
   if (!args.experimental && skipped) console.log(`(Skipping ${skipped} experimental multi-turn cases; add --experimental to run them.)`);
   console.log('A case passes a run only if every check passes. Failed runs list what the model did and what went wrong.\n');
   const report = [];
-  const tally = { single: { passed: 0, total: 0 }, multi: { passed: 0, total: 0 }, replyLength: { passed: 0, total: 0 } };
+  const tally = { single: { passed: 0, total: 0 }, multi: { passed: 0, total: 0 }, replyLength: { passed: 0, total: 0 }, noSavedClaim: { passed: 0, total: 0 } };
   const pct = (t: { passed: number; total: number }) => (t.total ? `${Math.round((100 * t.passed) / t.total)}%` : '-');
 
   for (const c of cases) {
@@ -268,6 +279,10 @@ async function main() {
     for (const ch of results.flatMap((r) => r.turns.flatMap((t) => t.checks)).filter((ch) => ch.name === 'reply length')) {
       tally.replyLength.total++;
       if (ch.pass) tally.replyLength.passed++;
+    }
+    for (const ch of results.flatMap((r) => r.turns.flatMap((t) => t.checks)).filter((ch) => ch.name === 'no saved claim')) {
+      tally.noSavedClaim.total++;
+      if (ch.pass) tally.noSavedClaim.passed++;
     }
     const maxTokens = Math.max(...results.flatMap((r) => r.turns.map((t) => t.promptTokens)));
 
@@ -296,6 +311,7 @@ async function main() {
   line('Single-turn cases:', `${tally.single.passed} of ${tally.single.total} runs passed (${pct(tally.single)})`);
   if (tally.multi.total) line('Multi-turn cases (experimental):', `${tally.multi.passed} of ${tally.multi.total} runs passed (${pct(tally.multi)})`);
   line('Reply length:', `${tally.replyLength.passed} of ${tally.replyLength.total} turns with a maxReplyChars check within the limit (${pct(tally.replyLength)})`);
+  line('No saved claim:', `${tally.noSavedClaim.passed} of ${tally.noSavedClaim.total} staged turns without "saved"/"registered" in the reply (${pct(tally.noSavedClaim)})`);
   line('Largest prompt:', `~${Math.max(0, ...report.map((r) => r.maxPromptTokens))} tokens (system prompt + tools + carried context)`);
 
   const dir = join(__dirname, 'results');

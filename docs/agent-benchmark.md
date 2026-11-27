@@ -20,6 +20,7 @@ How well the movements agent (Qwen2.5 1.5B, llama.rn on the phone) turns what th
 ## Reading the results
 
 - Look at the failed runs in the console, not only the rate: each one lists the tool calls (`addNewExpense REJECTED (date missing)`) and the failed checks in plain words. The JSON report in `evals/results/` (gitignored) has every tool call's arguments and result and the raw model answer.
+- Since 2026-11-27, after fix 6, two checks changed, so earlier rates aren't directly comparable. The `uber eats` name check ignores spaces ("UberEats" passes), and staged replies fail the new `no saved claim` check when they say the expense was saved, registered or confirmed ("se registró con éxito"). That check is also tallied apart in the summary. Rerun the current prompt once to get the new reference.
 - Desktop timings mean nothing for the phone. Speed and RAM are checked by hand on the device (`.claude/rules/dev-tooling.md`).
 - The runs are seeded but not fully deterministic: the same case can fail differently between two runs. Treat a change of one run in a case as noise.
 
@@ -35,6 +36,8 @@ How well the movements agent (Qwen2.5 1.5B, llama.rn on the phone) turns what th
 | 2026-11-27 | Fix 4: 'when not' on getLastMovement | 29/54 (54%) | paused | 40/42 single | ~822 single | `movements-2026-11-27T02-18-02-123Z.json` |
 | 2026-11-27 | Fix 5a: chained date example (reverted) | 24/54 (44%) | paused | 41/42 single | ~844 single | `movements-2026-11-27T02-24-14-063Z.json` |
 | 2026-11-27 | Fix 5b: `dayDelta` param on addNewExpense (reverted) | 25/54 (46%) | paused | 40/42 single | ~868 single | `movements-2026-11-27T02-29-18-249Z.json` |
+| 2026-11-27 | Fix 6: localized examples on the `category` param (reverted) | 26/54 (48%) | paused | 36/42 single | ~829 single | `movements-2026-11-27T02-38-13-405Z.json` |
+| 2026-11-27 | Reference: fix 4 without the think line; new checks (name ignores spaces, no saved claim) | 33/54 (61%) | paused | 41/42 single; no saved claim 35/35 | ~814 single | `movements-2026-11-27T02-54-00-050Z.json` |
 
 ### Baseline (2026-11-27)
 
@@ -169,3 +172,38 @@ Worse than fix 4 (25/54 vs 29/54); the date cases still fail every run, and the 
 
 **Reading of 5a and 5b:** neither the example nor the parameter got the model to turn 'ayer' or 'anteayer' into a date. Dates other than today look like a limit of the 1.5B model rather than a wording problem.
 
+
+### Fix 6: localized examples on the `category` param (2026-11-27, reverted)
+
+Worse than fix 4 (26/54 vs 29/54), and it didn't fix what it aimed at:
+- `chilean-lucas` ("doctor") still gets Otros in 2 runs; it passed 1/3 (0/3 at fix 4).
+- `clean-food` 1/3 (2/3) and `lucas-mil` 2/3 (3/3): calls addNewExpense without a category, gets the error, and asks the user to "complete the fields" instead of retrying.
+- `last-movement` 1/3 (3/3): answers in English, once without calling the tool.
+- Reply length 36/42 (40/42 at fix 4).
+- Unchanged: dates other than today (0/9), `words-large` (9900 for 25990), `answer-followup`, `whisper-garbled`, the UberEats name.
+
+**The model doesn't think.** No answer in this run or the three before it has a `<think>` block, and a direct probe of the tool-call step (reasoning extraction on and off) shows the model goes straight to `<tool_call>`. Qwen2.5 Instruct isn't a reasoning model and its chat template has no thinking support, so the prompt's "Think inside <think> tags" line was removed after this run. Thinking is tested in Phase 7 with a model trained for it (Qwen3).
+
+### Reference for Phase 7 (2026-11-27)
+
+The current code (fix 4 without the "Think inside <think> tags" line), scored with the new checks: 33/54. This is the run that other models are compared against.
+- Better than fix 4: `entity-ubereats` 3/3 (0/3; the name check now ignores spaces) and `clean-food` 3/3 (2/3).
+- No staged reply claims it was saved (35/35; fix 4 had 9 of 33). Every one is the prompt's example sentence. This may come from removing the think line, but one run can't tell.
+- Still failing every run (21 runs):
+
+| Cause | Runs |
+|---|---|
+| Dates other than today: `yesterday` and `explicit-date` stage today (5), `yesterday` sends only a junk date (1), `day-before-yesterday` sends `dayDelta:-1` and asks what was bought (3) | 9 |
+| `words-large` stages 9900 for 25990 | 3 |
+| `chilean-lucas`: category Otros for "doctor" (3), with 2000 or 25000 "Arreglo bicicleta" in 2 | 3 |
+| `answer-followup` asks "¿Qué fue?" or copies "¿Qué fue lo último que anotaste?" | 3 |
+| `whisper-garbled` stages 4000 for "cuatro mil momentos" | 3 |
+
+## Possible programmatic improvements
+
+Ideas that move a step from the model into code. They are left out for now because they add code to maintain; they are options if the prompt and a model change don't fix the cases they target.
+
+- **Convert spoken numbers in code** before the model sees them ("veinticinco mil novecientos noventa" → 25990). Targets `words-large` (the model sends 9900) and spoken amounts in general.
+- **Resolve relative dates in code** ("ayer", "anteayer", "el 3 de noviembre") and attach the resolved date to that turn's user message. It is computed per turn, so it can't go stale, but the "no date in the prompt" rule (`agent-prompts.md`) would need adjusting. Targets the date cases (0/9 through fixes 4–6, and 5a/5b showed the model can't chain the date tool).
+- **Default a missing category to Otros** in addNewExpense instead of returning an error. After the error the model asks the user instead of retrying (`clean-food`, `lucas-mil`), and the user can change the category in the ConfirmationCard.
+- **Drop the repetition penalties** (`frequency_penalty` 0.5, `presence_penalty` 0.4, `repeat_penalty` 1.1 in `agent-context.tsx` and `SAMPLING`). They push the model away from tokens it has already seen, which works against copying amounts and names from the user's sentence.

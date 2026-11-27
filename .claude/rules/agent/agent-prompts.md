@@ -16,7 +16,7 @@ paths:
   - **Implications:**
     - Wording is terse, and every sentence must change the model's behavior.
     - The carried context blocks (`describeExchange`, and later the case facts block) are prompt text too and count against the same context.
-- **Decision:** The system prompt holds only behavior shared by all tools: role, reply language, `<think>`/`<tool_call>` format, retrying on tool errors, asking when a value is missing, saying when no tool can do a request, how to use the carried blocks, and how to reply after a tool result.
+- **Decision:** The system prompt holds only behavior shared by all tools: role, reply language, `<tool_call>` format, retrying on tool errors, asking when a value is missing, saying when no tool can do a request, how to use the carried blocks, and how to reply after a tool result.
   - **Why:** Guidance for a single tool is easier to find and keep correct in that tool's description.
   - **Implications:** The system prompt names a tool only to tie a carried block or a tool result to it.
 - **Decision:** The system prompt contains no date; dates come only from the date tool.

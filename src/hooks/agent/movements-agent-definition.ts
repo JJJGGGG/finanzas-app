@@ -21,24 +21,22 @@ const PROMPT_EXAMPLES: Record<Language, { staged: string }> = {
   },
 };
 
-const TOOL_EXAMPLES: Record<Language, { getDateFromToday: string; addNewExpense: string; getLastMovement: string; category: string }> = {
+const TOOL_EXAMPLES: Record<Language, { getDateFromToday: string; addNewExpense: string; getLastMovement: string }> = {
   es: {
     getDateFromToday: `'hoy' → {}; 'ayer' → {dayDelta:-1}; 'la semana pasada' → {weekDelta:-1}; 'el lunes', when {} returned Wednesday → {dayDelta:-2}; 'el 20 de diciembre', when {} returned 2026-02-10 → {}, then use 2025-12-20.`,
     addNewExpense: `'me compré un jarabe para la tos por 6.990' → {name:'Jarabe para la tos',amount:'6990',category:'Salud'}; 'entradas al recital para dos, ochenta y cinco mil' → {name:'Entradas recital',amount:'85000',category:'Entretención'}; 'almorcé sushi con los de la pega, como 10 mil' → {name:'Sushi',amount:'10000',category:'Comida'}; 'arreglé la bici en el taller, 25 lucas' → {name:'Arreglo bicicleta',amount:'25000',category:'Otros'}; 'pagué el arriendo del estacionamiento' → no call, ask "¿Cuánto fue?"`,
     getLastMovement: `user: '¿qué fue lo último que anoté?' → {}`,
-    category: 'dentista, kinesiólogo → Salud; pan, café → Comida; concierto, Netflix → Entretención; bencina, peluquería → Otros',
   },
   en: {
     getDateFromToday: `'today' → {}; 'yesterday' → {dayDelta:-1}; 'last week' → {weekDelta:-1}; 'on Monday', when {} returned Wednesday → {dayDelta:-2}; 'on December 20', when {} returned 2026-02-10 → {}, then use 2025-12-20.`,
     addNewExpense: `'got cough syrup for 6,990' → {name:'Cough syrup',amount:'6990',category:'Salud'}; 'two tickets to the gig, eighty-five thousand' → {name:'Gig tickets',amount:'85000',category:'Entretención'}; 'sushi lunch with work people, about 10k' → {name:'Sushi',amount:'10000',category:'Comida'}; 'got the bike fixed at the shop, 25k' → {name:'Bike repair',amount:'25000',category:'Otros'}; 'paid the parking rent' → no call, ask "How much was it?"`,
     getLastMovement: `user: 'what did I log last?' → {}`,
-    category: 'dentist, physio → Salud; bread, coffee → Comida; concert, Netflix → Entretención; gas, haircut → Otros',
   },
 };
 
 export function buildMovementsSystemPrompt(language: Language): string {
   const examples = PROMPT_EXAMPLES[language];
-  return `You record the user's bank movements. Always answer in ${REPLY_LANGUAGE[language]}. Think inside <think> tags, then call tools inside <tool_call> tags. If a tool returns an error, fix the arguments and call it again. If a value you need is missing or unclear, ask one short question. If the last exchange is shown below, use it to resolve what the user is answering. After addNewExpense returns pending_user_confirmation, reply with one short sentence without repeating the values, e.g. "${examples.staged}"`;
+  return `You record the user's bank movements. Always answer in ${REPLY_LANGUAGE[language]}. Call tools inside <tool_call> tags. If a tool returns an error, fix the arguments and call it again. If a value you need is missing or unclear, ask one short question. If the last exchange is shown below, use it to resolve what the user is answering. After addNewExpense returns pending_user_confirmation, reply with one short sentence without repeating the values, e.g. "${examples.staged}"`;
 }
 
 export function buildMovementsAgentTools(language: Language) {
@@ -65,7 +63,7 @@ export function buildMovementsAgentTools(language: Language) {
           properties: {
             name: { type: "string", description: "What was bought, 2+ chars. E.g. 'Sushi'." },
             amount: { type: "string", description: "Positive pesos as digits. E.g. '4500'." },
-            category: { type: "string", description: `Closest; Otros if none fits. E.g. ${examples.category}.`, enum: ALLOWED_CATEGORIES },
+            category: { type: "string", description: "Closest; Otros if none fits.", enum: ALLOWED_CATEGORIES },
             date: { type: "string", description: "YYYY-MM-DD from getDateFromToday; omit for today." },
           }
         }
