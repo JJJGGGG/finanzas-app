@@ -14,6 +14,8 @@ Stack: Expo SDK v57, expo-router, react-native-paper, Drizzle (SQLite), `whisper
 ## Repository map
 
 - `src/app/`: screens and routes (expo-router).
+- `src/features/`: one folder per domain (today movements and agent; planned: savings, recurring-expenses, planned-purchases, summary). Each holds model.ts, repository.ts, service.ts, hooks.ts, components/ and index.ts, its public API.
+- `src/domain/`: shared kernel: money, periods, errors. Pure, small, used by every feature.
 - `src/components/`: UI. `ui/` holds the shared design system components; the other folders are grouped by domain.
 - `src/theme/`: design tokens and the Paper and navigation themes.
 - `src/i18n/`: UI copy (`es.ts` is the source, `en.ts` mirrors it).
@@ -21,7 +23,23 @@ Stack: Expo SDK v57, expo-router, react-native-paper, Drizzle (SQLite), `whisper
 - `src/hooks/`: providers and hooks; `hooks/agent/` holds the movements agent.
 - `src/utils/`: helpers grouped by area (audio, dates, db, files, money, settings, whisper).
 - `src/config/`: app configuration (model names, database name).
+- `src/container.ts`: builds every repository and service (composition root).
+- `src/test/`: test fixtures and helpers.
 - `evals/`: agent evaluation cases and runner.
+- Legacy, emptied during the refactor: domain folders in `src/components/` and `src/hooks/agent/` move into `src/features/`.
+
+## Architecture
+
+Feature-first: `src/features/<domain>/` holds everything for one domain. Inside a feature, imports go one way: components/ → hooks.ts → service.ts → repository.ts → db/, and every file may import model.ts.
+Features use each other only through `index.ts`, in one direction:
+summary → savings, recurring-expenses, planned-purchases → movements; agent → movements.
+Routes in `src/app/` only compose feature components.
+Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.md`.
+
+## Before finishing any change
+
+- `npm run lint` and `npm test` pass, with no new warnings in files you touched.
+- Run the `clean-code-reviewer` agent on the diff and fix what it reports.
 
 ## Docs and decisions
 
