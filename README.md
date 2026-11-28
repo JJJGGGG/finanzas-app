@@ -152,6 +152,12 @@ This project is developed with [Claude Code](https://claude.com/claude-code). Th
 - **Lint after every edit:** a hook in [.claude/settings.json](.claude/settings.json) runs ESLint on each file Claude edits ([lint-file.mjs](.claude/hooks/lint-file.mjs)) and sends the errors back to be fixed right away.
 - **Technical debt:** known issues left for later go to [docs/tech-debt.md](docs/tech-debt.md), through a [skill](.claude/skills/tech-debt/SKILL.md).
 
+## Contributing
+
+- **Branches:** every change goes on a new branch and reaches `main` through a pull request. Direct pushes to `main` are disabled.
+- **`release`:** holds stable code only.
+- **Before opening a pull request:** `npm run lint` and `npm test` must pass.
+
 ## Models and credits
 
 Zeogloo downloads these models on first launch. The exact files are set in [src/config/app-config.ts](src/config/app-config.ts); the licenses below are the ones stated on each model card.
