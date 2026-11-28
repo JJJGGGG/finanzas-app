@@ -51,6 +51,11 @@ export const es = {
       zero: 'El monto debe ser mayor que 0.',
       invalid: 'Ingresa un monto válido.',
     },
+    fieldErrors: {
+      name: { tooShort: 'El nombre debe tener al menos 2 caracteres.' },
+      category: { invalid: 'Elige una categoría.' },
+      date: { invalid: 'Elige una fecha válida.' },
+    },
     discard: 'Descartar',
     save: 'Guardar',
     saved: (name: string) => `Guardado: ${name}`,

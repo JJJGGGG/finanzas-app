@@ -128,16 +128,16 @@ describe('useVoiceAgent', () => {
   });
 
   it('confirmDraft returns the field errors of a ZodError and goes back to review', async () => {
-    register.mockRejectedValue(new ZodError([{ code: 'custom', path: ['name'], message: 'Nombre muy corto', input: 'Pan' }] as any));
+    register.mockRejectedValue(new ZodError([{ code: 'custom', path: ['name'], message: 'x', input: 'P' }] as any));
     const { hook } = await setup([addNewExpenseTurn(values)]);
     await record();
 
     let result: any;
     await act(async () => {
-      result = await hook.result.current.confirmDraft({ ...values, name: 'Pan' });
+      result = await hook.result.current.confirmDraft({ ...values, name: 'P' });
     });
 
-    expect(result).toEqual({ ok: false, fieldErrors: { name: 'Nombre muy corto' } });
+    expect(result).toEqual({ ok: false, fieldErrors: { name: 'tooShort' } });
     expect(hook.result.current.draft?.status).toBe('review');
   });
 
@@ -153,7 +153,7 @@ describe('useVoiceAgent', () => {
       result = await hook.result.current.confirmDraft({ ...values, amount } as unknown as DraftValues);
     });
 
-    expect(result).toEqual({ ok: false, fieldErrors: { amount: 'El monto debe ser un número válido' } });
+    expect(result).toEqual({ ok: false, fieldErrors: { amount: 'invalid' } });
     expect(hook.result.current.draft?.status).toBe('review');
   });
 

@@ -5,13 +5,14 @@ import { InlineBanner } from '@/components/ui/inline-banner';
 import { MoneyText } from '@/components/ui/money-text';
 import { formatDate, fromIsoDate, toIsoDate } from '@/domain/dates';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
+import type { MovementFieldErrors } from '@/features/movements';
 import { useT } from '@/i18n';
 import { minTouchTarget, space } from '@/theme';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { type Draft, type DraftForm, type DraftResult, type DraftValues, editedDraftValues, reviewedDraftValues, toDraftForm } from '../model';
-import { CategoryPicker, DraftEditForm, type FieldErrors, ReviewRow } from './draft-fields';
+import { CategoryPicker, DraftEditForm, fieldErrorTexts, ReviewRow } from './draft-fields';
 import { DraftOutcome } from './draft-outcome';
 
 type ConfirmationCardProps = {
@@ -20,12 +21,12 @@ type ConfirmationCardProps = {
   onDiscard: () => void;
 };
 
-/** The draft form's state: values, field errors, the failure banner and edit mode. */
+/** The draft form's state: values, translated field errors, the failure banner and edit mode. */
 function useDraftForm(draft: Draft, onConfirm: ConfirmationCardProps['onConfirm']) {
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<DraftForm>(() => toDraftForm(draft.values));
-  const [errors, setErrors] = useState<FieldErrors>({});
+  const [errors, setErrors] = useState<MovementFieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
 
   const set = (field: keyof DraftForm) => (value: string) => {
@@ -47,11 +48,11 @@ function useDraftForm(draft: Draft, onConfirm: ConfirmationCardProps['onConfirm'
     if (!editing) return submit(reviewedDraftValues(draft.values, form));
     const edited = editedDraftValues(draft.values, form);
     if (edited.ok) return submit(edited.values);
-    setErrors({ ...edited.fieldErrors, amount: t.confirmation.amountErrors[edited.amountError] });
+    setErrors(edited.fieldErrors);
     setMessage(t.confirmation.checkFields);
   }
 
-  return { editing, startEditing: () => setEditing(true), form, errors, message, set, save };
+  return { editing, startEditing: () => setEditing(true), form, errors: fieldErrorTexts(t, errors), message, set, save };
 }
 
 export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCardProps) {
@@ -65,7 +66,12 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
   const saving = draft.status === 'saving';
   const categoryPicker = <CategoryPicker value={form.category} error={errors.category} onChange={set('category')} />;
   const dateRow = (
-    <ReviewRow label={t.confirmation.fields.date} value={formatDate(form.date, language)} onEdit={() => setPickingDate(true)} />
+    <ReviewRow
+      label={t.confirmation.fields.date}
+      value={formatDate(form.date, language)}
+      error={errors.date}
+      onEdit={() => setPickingDate(true)}
+    />
   );
 
   return (

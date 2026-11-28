@@ -53,6 +53,11 @@ export const en: Messages = {
       zero: 'The amount must be more than 0.',
       invalid: 'Enter a valid amount.',
     },
+    fieldErrors: {
+      name: { tooShort: 'The name must have at least 2 characters.' },
+      category: { invalid: 'Pick a category.' },
+      date: { invalid: 'Pick a valid date.' },
+    },
     discard: 'Discard',
     save: 'Save',
     saved: (name: string) => `Saved: ${name}`,

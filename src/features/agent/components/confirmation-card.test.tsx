@@ -128,7 +128,7 @@ describe('ConfirmationCard', () => {
     await fireEvent.press(screen.getByLabelText('Guardar'));
 
     expect(screen.getByText('Ingresa un monto.')).toBeTruthy();
-    expect(screen.getByText(/expected string to have >=2 characters/)).toBeTruthy();
+    expect(screen.getByText('El nombre debe tener al menos 2 caracteres.')).toBeTruthy();
   });
 
   it('says why the amount is invalid in the language setting', async () => {
@@ -149,14 +149,48 @@ describe('ConfirmationCard', () => {
     expect(screen.getByRole('radio', { name: 'Salud' }).props.accessibilityState).toMatchObject({ selected: false });
   });
 
-  it('shows field errors and a banner when saving fails', async () => {
-    const onConfirm = jest.fn(async (_values: DraftValues): Promise<DraftResult> => ({ ok: false, fieldErrors: { name: 'Nombre muy corto' } }));
-    await renderCard(review, onConfirm);
+  // Every field the schema can reject, as the card shows it after a failed save, in each language.
+  const invalidDraft: DraftResult = {
+    ok: false,
+    fieldErrors: { name: 'tooShort', amount: 'invalid', category: 'invalid', date: 'invalid' },
+  };
+
+  it.each([
+    [
+      'es',
+      'Guardar',
+      'Revisa los campos marcados.',
+      [
+        'El nombre debe tener al menos 2 caracteres.',
+        'Ingresa un monto válido.',
+        'Elige una categoría.',
+        'Elige una fecha válida.',
+      ],
+    ],
+    [
+      'en',
+      'Save',
+      'Check the highlighted fields.',
+      ['The name must have at least 2 characters.', 'Enter a valid amount.', 'Pick a category.', 'Pick a valid date.'],
+    ],
+  ])('shows each field error translated in %s when saving fails', async (language, save, banner, fieldMessages) => {
+    await Storage.setItem('language', language);
+    await renderCard(review, jest.fn(async () => invalidDraft));
+
+    await fireEvent.press(screen.getByLabelText(save));
+
+    for (const message of fieldMessages) expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.getByText(banner)).toBeTruthy();
+  });
+
+  it('clears the date error once a new date is picked', async () => {
+    await renderCard(review, jest.fn(async () => invalidDraft));
 
     await fireEvent.press(screen.getByLabelText('Guardar'));
+    await fireEvent.press(screen.getByLabelText(/^Fecha:/));
+    await fireEvent.press(screen.getByLabelText('mock-pick-date'));
 
-    expect(screen.getByText('Nombre muy corto')).toBeTruthy();
-    expect(screen.getByText('Revisa los campos marcados.')).toBeTruthy();
+    expect(screen.queryByText('Elige una fecha válida.')).toBeNull();
   });
 
   it('discard calls onDiscard and never onConfirm', async () => {
