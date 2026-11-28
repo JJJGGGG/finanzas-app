@@ -64,7 +64,10 @@ export const es = {
   } as Record<string, string>,
   movements: {
     emptyTitle: 'Aún no hay gastos',
-    emptyBody: 'Toca el micrófono y dicta tu primer gasto.',
+    emptyBody: 'Agrega uno.',
+    loading: 'Cargando gastos',
+    loadError: 'No se pudieron cargar los gastos.',
+    retry: 'Reintentar',
     options: (name: string) => `Opciones de ${name}`,
     edit: 'Editar',
     delete: 'Eliminar',

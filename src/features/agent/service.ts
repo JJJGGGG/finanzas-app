@@ -67,7 +67,6 @@ async function runToolCall<T extends readonly ToolDefinition[]>(toolFunctions: T
   } catch (err) {
     if (err instanceof ToolError) return { callId, name, content: err.message, failed: true };
     const reason = err instanceof Error ? err.message : String(err);
-    console.warn(`Fallo en la herramienta "${name}":`, reason);
     return { callId, name, content: toolFailureContent(name, reason), failed: true };
   }
 }
