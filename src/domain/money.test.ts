@@ -1,4 +1,4 @@
-import { formatMoney, formatNumber, moneyDirection, parseAmount, parseLooseAmount } from './money';
+import { formatMoney, formatNumber, moneyDirection, parseAmount } from './money';
 
 // Intl inserts non-breaking spaces in some locales; normalize for comparisons.
 const plain = (s: string) => s.replace(/\s/g, ' ');
@@ -39,23 +39,6 @@ describe('formatNumber', () => {
 
   it('rounds away decimals', () => {
     expect(plain(formatNumber(1234.6, 'es'))).toBe('1.235');
-  });
-});
-
-describe('parseLooseAmount', () => {
-  it.each([
-    ['4.500', 4500],
-    ['$ 4.500', 4500],
-    ['$4.500.000', 4500000],
-    [' 4500 ', 4500],
-    [4500, 4500],
-    [-4500, -4500],
-  ])('%p -> %p', (input, expected) => {
-    expect(parseLooseAmount(input)).toBe(expected);
-  });
-
-  it.each([[''], ['abc'], [undefined], [null], [{}], ['  ']])('%p -> NaN', (input) => {
-    expect(parseLooseAmount(input)).toBeNaN();
   });
 });
 

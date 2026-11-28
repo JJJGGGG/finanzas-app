@@ -128,7 +128,7 @@ Shadow rendering differs between the platforms:
 ### Money semantics
 - **MoneyText:** every amount renders through `MoneyText`, which uses `formatMoney` (`src/domain/money.ts`, Intl.NumberFormat).
   - The caller passes `language` (from `useLanguageSetting()`), which picks the locale.
-  - Currency is CLP with 0 decimals, matching the dot-thousands parsing (`stripThousandsDots` in `src/features/movements/model.ts`).
+  - Currency is CLP with 0 decimals: amounts are whole pesos (`parseAmount` in `src/domain/money.ts`).
 - **Direction is never shown by color alone:**
 
   | Direction | Sign | Icon | Color | Spoken label |

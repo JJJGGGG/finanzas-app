@@ -1,4 +1,5 @@
 import {
+  amountFieldText,
   buildMovementsAgentTools,
   buildMovementsSystemPrompt,
   createMovementsToolFunctions,
@@ -285,13 +286,24 @@ describe('drafts', () => {
     expect(toDraftForm(values)).toEqual({ name: 'Almuerzo', amount: '4500', category: '', date: '2026-11-25' });
   });
 
-  it.each([['8.000'], ['8000'], ['-8000']])('editedDraftValues saves the edited amount %p as an expense', (amount) => {
-    const form = { name: 'Farmacia', amount, category: 'Salud', date: '2026-11-20' };
+  it('editedDraftValues saves the edited amount as an expense', () => {
+    const form = { name: 'Farmacia', amount: '8000', category: 'Salud', date: '2026-11-20' };
     expect(editedDraftValues(form)).toEqual({ name: 'Farmacia', amount: -8000, category: 'Salud', date: '2026-11-20' });
   });
 
-  it('editedDraftValues keeps an empty amount invalid, for validation to reject', () => {
-    expect(editedDraftValues({ ...toDraftForm(values), amount: '' }).amount).toBeNaN();
+  it.each([[''], ['0'], ['8.000'], ['-8000']])('editedDraftValues keeps amount %p invalid, for validation to reject', (amount) => {
+    expect(editedDraftValues({ ...toDraftForm(values), amount }).amount).toBeNaN();
+  });
+
+  it.each([
+    ['4500', '4500'],
+    ['4.500', '4500'],
+    ['$ 4.500', '4500'],
+    ['-12', '12'],
+    ['abc', ''],
+    ['', ''],
+  ])('amountFieldText keeps only the digits of %p', (typed, kept) => {
+    expect(amountFieldText(typed)).toBe(kept);
   });
 
   it('reviewedDraftValues keeps the staged name and amount and takes the picked category and date', () => {

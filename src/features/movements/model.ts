@@ -16,25 +16,16 @@ export type NewMovement = Omit<Movement, 'id'>;
 /** Movements of one day, for lists grouped by date. */
 export type MovementDay = { date: string; movements: Movement[] };
 
-/** Removes the thousands dots of a text amount ("4.500" → "4500"); other values pass through. */
-export function stripThousandsDots(value: unknown): unknown {
-  return typeof value === 'string' ? value.replace(/\./g, '') : value;
-}
-
-/** Turns null and blank text into undefined, so z.coerce.number rejects them instead of coercing them to 0. */
-export function blankToUndefined(value: unknown): unknown {
-  if (value === null) return undefined;
-  if (typeof value === 'string' && value.trim() === '') return undefined;
-  return value;
-}
+const AMOUNT_ERROR = 'El monto debe ser un número válido';
 
 export const NewMovementSchema = z.object({
   name: z.string().min(2),
   category: z.enum(ALLOWED_CATEGORIES),
-  amount: z.preprocess(
-    (value) => blankToUndefined(stripThousandsDots(value)),
-    z.coerce.number({ error: 'El monto debe ser un número válido' }),
-  ),
+  // Whole pesos as a number: text is parsed before it gets here (parseAmount, normalizeModelAmount).
+  amount: z
+    .number({ error: AMOUNT_ERROR })
+    .int({ error: AMOUNT_ERROR })
+    .refine((amount) => amount !== 0, { error: AMOUNT_ERROR }),
   date: z.iso.date(),
 });
 

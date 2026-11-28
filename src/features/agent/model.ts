@@ -1,5 +1,5 @@
 import type { Language } from '@/domain/language';
-import { type AmountResult, parseAmount, parseLooseAmount } from '@/domain/money';
+import { type AmountResult, parseAmount } from '@/domain/money';
 import { NewMovementSchema } from '@/features/movements/model';
 import { ZodError } from 'zod';
 
@@ -262,10 +262,11 @@ export function createMovementsToolFunctions({ stageDraft, getToday, language }:
     // The date is today and the category is left for the user; both are set in the card.
     "addNewExpense": async (params: any) => {
       // Expenses are stored as negative amounts. Set the amount after the spread so the
-      // model's positive value can't overwrite the sign.
+      // model's value can't overwrite the sign; NaN makes validation report the amount.
+      const amount = normalizeModelAmount(params?.amount);
       const { data, success, error } = DraftInputSchema.safeParse({
         ...params,
-        amount: -Math.abs(parseLooseAmount(params?.amount)),
+        amount: amount.ok ? -amount.value : NaN,
       });
 
       // A short error per field, so the model can fix the arguments or tell the user.
@@ -335,9 +336,15 @@ export function toDraftForm(values: DraftValues): DraftForm {
   return { name: values.name, amount: String(Math.abs(values.amount)), category: values.category, date: values.date };
 }
 
-/** What the card saves after the user edited the fields: the amount back as an expense. */
+/** What the card saves after the user edited the fields: the amount back as an expense, NaN when it isn't valid. */
 export function editedDraftValues(form: DraftForm): DraftValues {
-  return { ...form, amount: -Math.abs(parseLooseAmount(form.amount)) };
+  const amount = parseAmount(form.amount);
+  return { ...form, amount: amount.ok ? -amount.value : NaN };
+}
+
+/** What the amount field keeps of what was typed or pasted: its digits ("$ 4.500" → "4500"). */
+export function amountFieldText(typed: string): string {
+  return typed.replace(/\D/g, '');
 }
 
 /** What the card saves without the edit form: the staged values plus the category and date picked on the card. */
