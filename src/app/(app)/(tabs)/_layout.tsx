@@ -23,7 +23,8 @@ export default function TabLayout() {
         name="(drawer)"
         options={{
           title: t.screens.home,
-          href: null
+          // Not `href: null`: since expo-router 58 that hides the tab, and a focused hidden tab redirects to agent-trigger.
+          tabBarButton: () => null,
         }}
       />
 
