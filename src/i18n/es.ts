@@ -100,5 +100,7 @@ export const es = {
     voiceModel: 'Modelo de voz',
     agentModel: 'Modelo del asistente',
     status: { pending: 'En espera', active: 'En curso', done: 'Listo', error: 'Error' },
+    failed: 'No se pudo preparar el asistente. Cierra y vuelve a abrir la app.',
+    dbFailed: 'No se pudo preparar la base de datos. Cierra y vuelve a abrir la app.',
   },
 };

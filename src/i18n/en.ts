@@ -102,5 +102,7 @@ export const en: Messages = {
     voiceModel: 'Voice model',
     agentModel: 'Assistant model',
     status: { pending: 'Waiting', active: 'In progress', done: 'Done', error: 'Error' },
+    failed: "Couldn't set up the assistant. Close and reopen the app.",
+    dbFailed: "Couldn't prepare the database. Close and reopen the app.",
   },
 };

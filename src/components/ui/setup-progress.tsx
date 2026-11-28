@@ -1,5 +1,6 @@
 import { AppText } from '@/components/ui/app-text';
 import { Card } from '@/components/ui/card';
+import { InlineBanner } from '@/components/ui/inline-banner';
 import { useT } from '@/i18n';
 import { color, radius, space } from '@/theme';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -14,18 +15,12 @@ export type SetupStep = {
   isReady: boolean;
   /** 0–100, only for steps with measurable progress. */
   progress?: number;
-  error?: unknown;
+  failed: boolean;
 };
 
 function statusOf(step: SetupStep): SetupStepStatus {
-  if (step.error) return 'error';
+  if (step.failed) return 'error';
   return step.isReady ? 'done' : 'active';
-}
-
-function errorMessage(error: unknown): string | null {
-  if (!error) return null;
-  if (error instanceof Error) return error.message;
-  return String(error);
 }
 
 export function isSetupDone(steps: SetupStep[]): boolean {
@@ -59,7 +54,13 @@ const STATUS_ICON = {
   error: { name: 'alert-circle', color: color.status.danger.text },
 } as const;
 
-export function SetupProgress({ steps }: { steps: SetupStep[] }) {
+type SetupProgressProps = {
+  steps: SetupStep[];
+  /** Shown once below the steps when setup failed. */
+  failureMessage: string | null;
+};
+
+export function SetupProgress({ steps, failureMessage }: SetupProgressProps) {
   const insets = useSafeAreaInsets();
   const t = useT();
   const STATUS_TEXT: Record<SetupStepStatus, string> = t.setup.status;
@@ -78,7 +79,7 @@ export function SetupProgress({ steps }: { steps: SetupStep[] }) {
 
       <Card>
         {steps.map((setupStep, i) => {
-          const step = { ...setupStep, status: statusOf(setupStep), error: errorMessage(setupStep.error) };
+          const step = { ...setupStep, status: statusOf(setupStep) };
           const icon = STATUS_ICON[step.status];
           return (
             <View
@@ -100,15 +101,12 @@ export function SetupProgress({ steps }: { steps: SetupStep[] }) {
                 </AppText>
               </View>
               {step.status === 'active' && step.progress !== undefined && <ProgressBar value={step.progress} />}
-              {step.status === 'error' && step.error && (
-                <AppText variant="caption" tone="danger" accessibilityRole="alert">
-                  {step.error}
-                </AppText>
-              )}
             </View>
           );
         })}
       </Card>
+
+      {failureMessage !== null && <InlineBanner tone="danger" message={failureMessage} />}
     </View>
   );
 }

@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 import type { AgentService } from './service';
 
 /** Loading state of one native model, for the setup screen. */
-export type ModelStatus = { isReady: boolean; error: string | null; downloadProgress: number };
+export type ModelStatus = { isReady: boolean; failed: boolean; downloadProgress: number };
 
 export type AgentModelsStatus = { speech: ModelStatus; language: ModelStatus };
 
