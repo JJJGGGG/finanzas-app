@@ -1,6 +1,6 @@
 import { WHISPER_MODEL_NAME, WHISPER_MODEL_URL } from '@/config/app-config';
 import { downloadFileIfNotExists, stripFilePrefix } from '@/utils/files/file-tools';
-// @ts-ignore - Module does not export public static typescript headers
+// @ts-expect-error whisper.rn's exports map gives types only for subpaths, so the bare import has none
 import { initWhisper } from 'whisper.rn';
 
 /** Downloads the Whisper model on first use, then loads it. The caller releases the context. */
