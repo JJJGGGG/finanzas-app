@@ -1,5 +1,5 @@
 import type { Language } from '@/domain/language';
-import { parseLooseAmount } from '@/domain/money';
+import { type AmountResult, parseAmount, parseLooseAmount } from '@/domain/money';
 import { NewMovementSchema } from '@/features/movements/model';
 import { ZodError } from 'zod';
 
@@ -222,6 +222,23 @@ export function buildMovementsAgentTools(language: Language) {
       }
     },
   ] as const;
+}
+
+// Dots grouping every three digits are thousands separators ("4.500"); any other dot is a decimal point.
+const THOUSANDS_DOTS = /^\d{1,3}(\.\d{3})+$/;
+
+/**
+ * Reads the amount the model sent, which may be a number or text like "$ 4.500" or "-4500", as whole pesos.
+ * The sign is dropped (the movement type says whether it's an expense); decimals, letters and 0 are rejected.
+ */
+export function normalizeModelAmount(value: unknown): AmountResult {
+  if (value == null) return { ok: false, error: 'empty' };
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? parseAmount(String(Math.abs(value))) : { ok: false, error: 'invalid' };
+  }
+  if (typeof value !== 'string') return { ok: false, error: 'invalid' };
+  const unsigned = value.trim().replace(/^-/, '').replace(/^\$\s*/, '');
+  return parseAmount(THOUSANDS_DOTS.test(unsigned) ? unsigned.replace(/\./g, '') : unsigned);
 }
 
 // What each addNewExpense field needs, sent back to the model when it's invalid.

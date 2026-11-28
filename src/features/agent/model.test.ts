@@ -9,6 +9,7 @@ import {
   endingReply,
   isDraftOpen,
   nextDraft,
+  normalizeModelAmount,
   parseToolArgs,
   STAGED_REPLY,
   startMessages,
@@ -301,5 +302,59 @@ describe('drafts', () => {
   it('draftFailure returns the message of any other error', () => {
     expect(draftFailure(new Error('disk full'))).toEqual({ ok: false, message: 'disk full' });
     expect(draftFailure('boom')).toEqual({ ok: false, message: 'boom' });
+  });
+});
+
+describe('normalizeModelAmount', () => {
+  it.each([
+    [4500],
+    ['4500'],
+    ['4.500'],
+    ['$4.500'],
+    ['$ 4.500'],
+    [-4500],
+    ['-4500'],
+    ['-$4.500'],
+    [' 4500 '],
+  ])('%p -> 4500', (value) => {
+    expect(normalizeModelAmount(value)).toEqual({ ok: true, value: 4500 });
+  });
+
+  it('reads several thousands dots', () => {
+    expect(normalizeModelAmount('$1.234.500')).toEqual({ ok: true, value: 1234500 });
+  });
+
+  it.each([[undefined], [null], [''], ['  '], ['$']])('%p -> empty', (value) => {
+    expect(normalizeModelAmount(value)).toEqual({ ok: false, error: 'empty' });
+  });
+
+  it.each([[0], [-0], ['0'], ['$ 0']])('%p -> zero', (value) => {
+    expect(normalizeModelAmount(value)).toEqual({ ok: false, error: 'zero' });
+  });
+
+  it.each([
+    ['45,5'],
+    ['45.50'],
+    [45.5],
+    ['4.5'],
+    ['4,500'],
+    ['cuatro mil'],
+    ['9 mil'],
+    ['4500abc'],
+    ['--4500'],
+    ['4 500'],
+    ['4 5 0 0'],
+    ['1e3'],
+    ['0x10'],
+    [Number.NaN],
+    [Number.POSITIVE_INFINITY],
+    [1e21],
+    [true],
+    [false],
+    [[]],
+    [['4500']],
+    [{}],
+  ])('%p -> invalid', (value) => {
+    expect(normalizeModelAmount(value)).toEqual({ ok: false, error: 'invalid' });
   });
 });
