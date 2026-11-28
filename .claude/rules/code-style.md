@@ -2,6 +2,8 @@
 paths:
   - "src/features/**"
   - "src/domain/**"
+  - "src/components/**"
+  - "__tests__/**"
 ---
 # Code style
 
@@ -16,6 +18,8 @@ paths:
 - Dependencies are parameters: repositories, other services, the clock (now: () => Date), ids (newId: () => string). Never call new Date() or generate ids inside model.ts or service.ts.
 - Every new or changed function in model.ts and service.ts gets a test in the same change, next to it: model.test.ts, service.test.ts.
 - Services are tested with the feature's repository.fake.ts, never with mocks of Drizzle.
+- Component tests live next to the component. __tests__/ is for screen-level flows that render routes (lint rejects component imports there; jest.mock() still works).
+- Screen tests mock at the edges (native modules, adapters, injected services), not our own components, except heavy native ones.
 
 ## Changing code
 - Change the existing function. No parallel V2 versions, flags or copies.
