@@ -18,7 +18,7 @@ const reactAndNative = [
 ];
 const appHooks = ['**/hooks/*', '@/hooks/*'];
 const i18n = ['**/i18n', '**/i18n/*', '@/i18n', '@/i18n/*'];
-const testHelpers = ['**/test/*', '@/test/*', '**/test-utils/*', '@/test-utils/*'];
+const testHelpers = ['**/test/*', '@/test/*'];
 // Platform adapters; utils/money is pure formatting and parsing, so models may use it.
 const utilsExceptMoney = '^(\\.\\.?/|@/)(.*/)?utils/(?!money/)';
 // A file of the same feature, seen from the feature root
@@ -50,7 +50,6 @@ const elements = [
   { type: 'db', pattern: 'src/db' },
   { type: 'utils', pattern: 'src/utils' },
   { type: 'test', pattern: 'src/test' },
-  { type: 'test', pattern: 'src/test-utils' }, // Phase 5 merges it into src/test
   { type: 'support', pattern: 'src/theme' },
   { type: 'i18n', pattern: 'src/i18n' }, // useT() reads the language setting
   { type: 'support', pattern: 'src/config' },
@@ -63,17 +62,19 @@ const feature = (...names) => names.map((name) => ({ element: { type: 'feature',
 // MoneyText is still in legacy src/components/money/; Phase 5 gives it a home and removes this
 const legacyMoneyText = { element: { type: 'legacy', fileInternalPath: 'money/*' } };
 const sharedForFeatures = [
-  ...ofType('domain', 'db', 'ui', 'providers', 'utils', ...supportTypes, 'test'),
+  ...ofType('db', 'ui', 'providers', 'utils', ...supportTypes, 'test'),
   legacyMoneyText,
 ];
 const policy = (from, allow) => ({ from, allow: { to: allow } });
 
 // Who may import whom. Anything not listed is an error.
 const policies = [
+  // domain/ is the shared kernel: every element may import it
+  policy(ofType(...new Set(elements.map((e) => e.type))), ofType('domain')),
   // Phase 5 removes 'legacy' from app
-  policy(ofType('app'), [...ofType('feature', 'ui', 'providers', 'domain', 'utils', ...supportTypes), ...ofType('legacy')]),
+  policy(ofType('app'), [...ofType('feature', 'ui', 'providers', 'utils', ...supportTypes), ...ofType('legacy')]),
   policy(ofType('legacy'), [
-    ...ofType('feature', 'ui', 'providers', 'domain', 'utils', ...supportTypes),
+    ...ofType('feature', 'ui', 'providers', 'utils', ...supportTypes),
     ...ofType('legacy', 'db', 'container', 'test'),
   ]),
   policy(feature('movements'), sharedForFeatures),
@@ -85,12 +86,12 @@ const policies = [
     ...sharedForFeatures,
     ...feature('movements', 'savings', 'recurring-expenses', 'planned-purchases'),
   ]),
-  policy(ofType('ui'), ofType(...supportTypes, 'domain')),
+  policy(ofType('ui'), ofType(...supportTypes)),
   policy(ofType('providers'), ofType('container', 'db', ...supportTypes, 'utils')),
-  policy(ofType('container'), ofType('feature', 'db', 'domain', 'utils')),
+  policy(ofType('container'), ofType('feature', 'db', 'utils')),
   policy(ofType('db'), ofType(...supportTypes)),
-  policy(ofType('utils'), ofType(...supportTypes, 'domain')),
-  policy(ofType('test'), ofType('db', 'domain', 'providers', 'feature', 'legacy')), // Phase 5 removes 'legacy'
+  policy(ofType('utils'), ofType(...supportTypes)),
+  policy(ofType('test'), ofType('db', 'providers', 'feature', 'legacy')), // Phase 5 removes 'legacy'
   policy(ofType('support'), ofType('support')), // theme and config stay strict: no i18n
   policy(ofType('i18n'), ofType(...supportTypes, 'providers', 'utils')),
   // Last, so it overrides the allows above: other folders reach a feature only through index.ts,
@@ -130,6 +131,7 @@ module.exports = defineConfig([
   // Between folders
   {
     files: ['src/**/*.{ts,tsx}'],
+    ignores: tests, // tests wire real providers and fakes from any layer
     plugins: { boundaries },
     settings: {
       'import/resolver': { typescript: { alwaysTryTypes: true } },

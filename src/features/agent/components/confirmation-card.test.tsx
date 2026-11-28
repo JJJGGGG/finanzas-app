@@ -1,4 +1,4 @@
-import { SettingsProviders } from '@/test-utils/providers';
+import { SettingsProviders } from '@/test/providers';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { Draft, DraftResult } from '../model';
 import { ConfirmationCard } from './confirmation-card';

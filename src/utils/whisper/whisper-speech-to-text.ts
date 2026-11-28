@@ -1,5 +1,5 @@
 import { WHISPER_MODEL_NAME } from '@/config/app-config';
-import type { Language } from '@/utils/settings/language-setting';
+import type { Language } from '@/domain/language';
 import { buildTranscribeOptions } from './transcribe-options';
 
 /** The part of whisper.rn's context this adapter calls. */

@@ -1,8 +1,7 @@
 import { AppText } from '@/components/ui/app-text';
-import { useLanguageSetting } from '@/hooks/use-language-setting';
+import { Language } from '@/domain/language';
 import { messages, useT } from '@/i18n';
 import { color, minTouchTarget, space } from '@/theme';
-import { Language } from '@/utils/settings/language-setting';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { SegmentedButtons } from 'react-native-paper';
 
@@ -13,14 +12,18 @@ const OPTIONS: { value: Language; label: string }[] = [
 ];
 
 /** App-wide language: UI copy, Whisper language and prompt, agent replies, money and date formatting. */
-export function LanguageToggle() {
-  const { language, setLanguage } = useLanguageSetting();
+type LanguageToggleProps = {
+  language: Language;
+  onChange: (language: Language) => Promise<void>;
+};
+
+export function LanguageToggle({ language, onChange }: LanguageToggleProps) {
   const t = useT();
 
   async function change(value: string) {
     const next = value as Language;
     if (next === language) return;
-    await setLanguage(next);
+    await onChange(next);
     AccessibilityInfo.announceForAccessibility(messages[next].settings.languageChanged);
   }
 

@@ -1,4 +1,4 @@
-import { Language } from '@/utils/settings/language-setting';
+import { Language } from '@/domain/language';
 
 /**
  * Format of the clips saved in Whisper benchmark recording mode (`docs/benchmarks/whisper-benchmark.md`).

@@ -9,7 +9,6 @@ import {
   endingReply,
   isDraftOpen,
   nextDraft,
-  type Language,
   parseToolArgs,
   STAGED_REPLY,
   startMessages,
@@ -20,17 +19,8 @@ import {
   visibleContent,
   withCallIds,
 } from './model';
-import type { Language as SettingsLanguage } from '@/utils/settings/language-setting';
+import type { Language } from '@/domain/language';
 import { ZodError } from 'zod';
-
-// Type-level: model.ts declares Language itself (it can't import utils/settings), so the build
-// fails here if the two ever differ, in either direction.
-type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
-const languagesMatch: Equal<Language, SettingsLanguage> = true;
-
-it('declares the same languages as the settings', () => {
-  expect(languagesMatch).toBe(true);
-});
 
 const TODAY = '2026-11-25';
 const LANGUAGES: Language[] = ['es', 'en'];

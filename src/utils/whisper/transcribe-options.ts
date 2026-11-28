@@ -1,4 +1,4 @@
-import { Language } from '@/utils/settings/language-setting';
+import { Language } from '@/domain/language';
 import { buildWhisperPrompt } from './whisper-prompt';
 
 /**

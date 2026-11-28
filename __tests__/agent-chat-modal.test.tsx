@@ -7,8 +7,8 @@
 import VoiceAgentApp from '@/app/agent-chat-modal';
 import { createServices, type Services } from '@/container';
 import { createTestDb } from '@/test/testDb';
-import { addNewExpenseTurn, scriptedLLM } from '@/test-utils/fake-llm';
-import { agentWrapper } from '@/test-utils/agent-providers';
+import { addNewExpenseTurn, scriptedLLM } from '@/test/fake-llm';
+import { agentWrapper } from '@/test/agent-providers';
 import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 

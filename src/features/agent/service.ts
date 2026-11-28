@@ -1,3 +1,4 @@
+import type { Language } from '@/domain/language';
 import {
   type AgentDefinition,
   type AskLLM,
@@ -7,7 +8,6 @@ import {
   DEFAULT_MAX_TURNS,
   type DraftValues,
   endingReply,
-  type Language,
   MAX_TURNS_MESSAGE,
   type Message,
   parseToolArgs,

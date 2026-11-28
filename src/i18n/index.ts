@@ -1,5 +1,5 @@
 import { useLanguageSetting } from '@/hooks/use-language-setting';
-import { Language } from '@/utils/settings/language-setting';
+import { Language } from '@/domain/language';
 import { en } from './en';
 import { es } from './es';
 

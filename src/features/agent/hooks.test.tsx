@@ -1,8 +1,8 @@
 import { parseNewMovement } from '@/features/movements/model';
 import { queryKeys } from '@/hooks/queryKeys';
 import type { ServicesContext } from '@/hooks/services';
-import { addNewExpenseTurn, scriptedLLM, type ScriptedTurn } from '@/test-utils/fake-llm';
-import { agentWrapper, fakeSpeechToText } from '@/test-utils/agent-providers';
+import { addNewExpenseTurn, scriptedLLM, type ScriptedTurn } from '@/test/fake-llm';
+import { agentWrapper, fakeSpeechToText } from '@/test/agent-providers';
 import { QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
 import type { ContextType } from 'react';

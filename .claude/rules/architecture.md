@@ -43,7 +43,7 @@ Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ o
 - A screen that shows several features composes their components in src/app/. Features never import each other's components.
 
 ## Shared code
-- src/domain/: shared kernel (money, periods, errors). Pure and small. Logic used by one feature belongs in that feature.
+- src/domain/: shared kernel (money, periods, errors). Pure and small. Logic used by one feature belongs in that feature. Every folder may import it.
 - src/components/ui/: design system, domain-free.
 - src/hooks/: app-wide providers and queryKeys.ts. services.ts holds the context and useServices(); ServicesProvider.tsx is the one file that imports db/client and container.ts.
 - src/container.ts: composition root. createServices(db) builds every repository and service. Never imports db/client.

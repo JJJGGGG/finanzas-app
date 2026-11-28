@@ -1,4 +1,4 @@
-import { SettingsProviders } from '@/test-utils/providers';
+import { SettingsProviders } from '@/test/providers';
 import { saveLanguageSetting } from '@/utils/settings/language-setting';
 import { render, screen } from '@testing-library/react-native';
 import Storage from 'expo-sqlite/kv-store';

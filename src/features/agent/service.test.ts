@@ -1,4 +1,5 @@
-import { addNewExpenseTurn, scriptedLLM, type ScriptedTurn } from '@/test-utils/fake-llm';
+import type { Language } from '@/domain/language';
+import { addNewExpenseTurn, scriptedLLM, type ScriptedTurn } from '@/test/fake-llm';
 import { createLlamaLanguageModel } from '@/utils/llama/llama-language-model';
 import { createWhisperSpeechToText } from '@/utils/whisper/whisper-speech-to-text';
 import {
@@ -6,7 +7,6 @@ import {
   buildMovementsAgentTools,
   buildMovementsSystemPrompt,
   createMovementsToolFunctions,
-  type Language,
   STAGED_REPLY,
   ToolError,
   type ToolDefinition,

@@ -1,5 +1,6 @@
 import { AgentServiceProvider } from '@/features/agent';
-import type { AskLLM, Language } from '@/features/agent/model';
+import type { Language } from '@/domain/language';
+import type { AskLLM } from '@/features/agent/model';
 import { ServicesContext } from '@/hooks/services';
 import { LanguageSettingProvider } from '@/hooks/use-language-setting';
 import { MaskSettingProvider } from '@/hooks/use-mask-setting';

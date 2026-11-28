@@ -1,6 +1,5 @@
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
-import { useMaskSetting } from '@/hooks/use-mask-setting';
 import { useT } from '@/i18n';
 import { color, minTouchTarget, radius, space } from '@/theme';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -46,24 +45,28 @@ export function PrivacyBadge() {
   );
 }
 
-export function MaskToggle() {
-  const { masked, setMasked } = useMaskSetting();
+type MaskToggleProps = {
+  masked: boolean;
+  onChange: (masked: boolean) => void;
+};
+
+export function MaskToggle({ masked, onChange }: MaskToggleProps) {
   const t = useT();
   return (
     <IconButton
       icon={masked ? 'eye-off-outline' : 'eye-outline'}
       accessibilityLabel={masked ? t.money.show : t.money.hide}
       selected={masked}
-      onPress={() => setMasked(!masked)}
+      onPress={() => onChange(!masked)}
     />
   );
 }
 
-export function PrivacyHeaderActions() {
+export function PrivacyHeaderActions(maskProps: MaskToggleProps) {
   return (
     <View style={styles.actions}>
       <PrivacyBadge />
-      <MaskToggle />
+      <MaskToggle {...maskProps} />
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import type { Language } from '@/domain/language';
 import { NewMovementSchema } from '@/features/movements/model';
 import { parseAmount } from '@/utils/money/format-money';
 import { ZodError } from 'zod';
@@ -5,9 +6,6 @@ import { ZodError } from 'zod';
 // The voice agent's pure parts: types, the movements prompt and tool, and the decisions
 // runAgent (service.ts) makes after each model turn. No React, I/O or native imports,
 // so it also runs in the desktop evals.
-
-/** Matches `Language` in src/utils/settings, a platform adapter model.ts can't import; a new language breaks the build until added here. */
-export type Language = 'es' | 'en';
 
 export interface Message {
   role: 'system' | 'user' | 'assistant' | 'tool';

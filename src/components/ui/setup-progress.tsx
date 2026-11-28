@@ -7,15 +7,30 @@ import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-export type SetupStepStatus = 'pending' | 'active' | 'done' | 'error';
+type SetupStepStatus = 'pending' | 'active' | 'done' | 'error';
 
 export type SetupStep = {
   label: string;
-  status: SetupStepStatus;
+  isReady: boolean;
   /** 0–100, only for steps with measurable progress. */
   progress?: number;
-  error?: string | null;
+  error?: unknown;
 };
+
+function statusOf(step: SetupStep): SetupStepStatus {
+  if (step.error) return 'error';
+  return step.isReady ? 'done' : 'active';
+}
+
+function errorMessage(error: unknown): string | null {
+  if (!error) return null;
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
+
+export function isSetupDone(steps: SetupStep[]): boolean {
+  return steps.every((step) => statusOf(step) === 'done');
+}
 
 function ProgressBar({ value }: { value: number }) {
   const clamped = Math.min(Math.max(value, 0), 100);
@@ -44,7 +59,7 @@ const STATUS_ICON = {
   error: { name: 'alert-circle', color: color.status.danger.text },
 } as const;
 
-export default function SetupProgress({ steps }: { steps: SetupStep[] }) {
+export function SetupProgress({ steps }: { steps: SetupStep[] }) {
   const insets = useSafeAreaInsets();
   const t = useT();
   const STATUS_TEXT: Record<SetupStepStatus, string> = t.setup.status;
@@ -62,7 +77,8 @@ export default function SetupProgress({ steps }: { steps: SetupStep[] }) {
       </View>
 
       <Card>
-        {steps.map((step, i) => {
+        {steps.map((setupStep, i) => {
+          const step = { ...setupStep, status: statusOf(setupStep), error: errorMessage(setupStep.error) };
           const icon = STATUS_ICON[step.status];
           return (
             <View

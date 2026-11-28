@@ -1,4 +1,4 @@
-import { Language } from '@/utils/settings/language-setting';
+import { Language } from '@/domain/language';
 import { ENTITIES } from './whisper-entities';
 
 // Record<Language, ...> forces an example sentence for every supported language.

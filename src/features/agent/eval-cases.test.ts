@@ -1,4 +1,4 @@
-import { addNewExpenseTurn, scriptedLLM, type ScriptedTurn } from '@/test-utils/fake-llm';
+import { addNewExpenseTurn, scriptedLLM, type ScriptedTurn } from '@/test/fake-llm';
 import suite from '../../../evals/cases/movements.json';
 import {
   buildMovementsAgentTools,
