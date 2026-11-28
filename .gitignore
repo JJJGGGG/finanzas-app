@@ -50,3 +50,17 @@ evals/models/
 
 # personal Claude Code settings (shared ones are in .claude/settings.json)
 .claude/settings.local.json
+
+# Whisper benchmark recordings: the developer's voice, kept local only
+evals/whisper/clips/*.wav
+
+# Local databases and model files
+*.db
+*.db-*
+*.sqlite*
+*.gguf
+ggml-*.bin
+
+# Any env variant except the example (covers .env.local, .env.production…)
+.env.*
+!.env.example

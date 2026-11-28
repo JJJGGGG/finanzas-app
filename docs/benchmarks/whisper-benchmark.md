@@ -23,7 +23,7 @@ phone (dev build, EXPO_PUBLIC_WHISPER_BENCHMARK_RECORDING=true)
   record button → same mic pipeline as the app → Whisper → clip saved, agent skipped
         │  adb
         ▼
-npm run eval:whisper:add  → evals/whisper/clips/<id>.wav + clips.json (committed)
+npm run eval:whisper:add  → evals/whisper/clips/<id>.wav (local only) + clips.json (committed)
         ▼
 npm run eval:whisper      → whisper-cli with the app's padding and options → WER per model × language
 ```
@@ -82,7 +82,26 @@ npm run eval:whisper      → whisper-cli with the app's padding and options →
    - Type **exactly** what was said: accents (`gasté`, `miércoles`) and **numbers in words**
      ("cuatro mil quinientos", not "4.500").
    - Imported clips get ids `es-001`, `en-001`, … and are deleted from the phone.
-4. Set the flag back to `false`, and commit `evals/whisper/clips/` and `clips.json`.
+4. Set the flag back to `false`, and commit `clips.json`. The `.wav` files stay on your
+   computer: they are recordings of your voice, so they are gitignored.
+
+## Record your own clips
+
+The repo has the phrases but not the audio, so a fresh clone needs its own recordings before
+`npm run eval:whisper` can run.
+
+- **Phrases:** each entry in `evals/whisper/clips.json` has the phrase to say in `reference` and
+  the file name in `file`.
+- **File names:** `evals/whisper/clips/<id>.wav`, matching the entry's `id`: `es-001.wav` …
+  `es-017.wav`, `en-001.wav` … `en-017.wav`.
+- **Format:** WAV, 16 kHz, mono, 16-bit PCM, with no added silence (the evaluator adds the app's
+  padding). Any other format is rejected. To convert a recording:
+  `ffmpeg -i input.m4a -ar 16000 -ac 1 -c:a pcm_s16le evals/whisper/clips/es-001.wav`.
+- **Partial sets:** a missing file stops the run, so run only the clips you have with
+  `--only es-001,es-002`.
+- **Limits:** recording through the app's benchmark mode is still the most faithful option (see
+  "How it works"). The parity check compares against the phone transcripts stored in
+  `clips.json`, which came from the original recordings, so ignore it for your own clips.
 
 ## Run
 
