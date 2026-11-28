@@ -77,7 +77,7 @@ The loaded model (`/props` → `model_path`) and the thinking setting are printe
 Each case runs several times (`--runs`, 3 by default), and a run passes only if every check passes. The console prints one line per case (`✓ PASS`, `~ FLAKY` or `✗ FAIL`, and how many runs passed). Under a case that didn't pass every run, each failed run shows:
 
 - `tools`: what the model called, in order, and what happened (`addNewExpense staged a draft`, `addNewExpense REJECTED (amount missing)`).
-- `✗ …`: each failed check in plain words (`nothing was staged (expected amount -4500, …)`, `amount is -4000, expected -4500`).
+- `✗ …`: each failed check in plain words (`nothing was staged (expected amount 4500, …)`, `amount is 4000, expected 4500`).
 - `reply`: the start of the visible reply. After a successful stage it's the fixed sentence the tool returns (`end_in_tool_use`), not the model's.
 
 The summary gives the score, the median time per run (desktop; only to compare runs with each other) and the prompt size. A full JSON report is written to `evals/results/` (gitignored), with every check, tool call (arguments and result), staged draft, visible reply and raw model answer.
@@ -89,7 +89,7 @@ The cases are in `cases/movements.json`. Each one is a single user message (`inp
 Each `expect` can set:
 
 - `tool`: a tool the model must call.
-- `amount`: checked against the staged draft. The amount is negative for expenses.
+- `amount`: checked against the staged draft. Amounts are positive; the draft's type says it's an expense.
 - `nameAnyOf`: the staged name passes if it contains any of these (case- and accent-insensitive), so several reasonable names are accepted (`["papa john", "pizza"]`, `["uber eats", "ubereats"]`).
 - `noDraft`: the model must not stage anything.
 - `noTools`: the model must not call any tool.

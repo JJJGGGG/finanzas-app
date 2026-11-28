@@ -1,78 +1,36 @@
 import { ZodError } from 'zod';
-import {
-  ALLOWED_CATEGORIES,
-  blankToUndefined,
-  groupByDate,
-  type Movement,
-  NewMovementSchema,
-  parseNewMovement,
-  stripThousandsDots,
-} from './model';
+import { ALLOWED_CATEGORIES, groupByDate, type Movement, NewMovementSchema, parseNewMovement } from './model';
 
-const valid = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
-
-describe('stripThousandsDots', () => {
-  it('removes every dot from a text amount', () => {
-    expect(stripThousandsDots('-1.234.500')).toBe('-1234500');
-  });
-
-  it('passes other values through', () => {
-    expect(stripThousandsDots(4500.5)).toBe(4500.5);
-    expect(stripThousandsDots(null)).toBeNull();
-  });
-});
-
-describe('blankToUndefined', () => {
-  it.each([null, '', '   ', '\t'])('turns %p into undefined', (value) => {
-    expect(blankToUndefined(value)).toBeUndefined();
-  });
-
-  it.each(['4500', ' 4500 ', 0, -4500, undefined])('passes %p through', (value) => {
-    expect(blankToUndefined(value)).toBe(value);
-  });
-});
+const valid = { name: 'Almuerzo', amount: 4500, type: 'expense' as const, category: 'Comida', date: '2026-11-25' };
 
 describe('NewMovementSchema', () => {
   it('accepts a valid movement', () => {
     expect(NewMovementSchema.parse(valid)).toEqual(valid);
   });
 
-  it('parses dotted string amounts as thousands', () => {
-    expect(NewMovementSchema.parse({ ...valid, amount: '1.000' }).amount).toBe(1000);
-  });
-
-  it('parses a negative dotted string amount', () => {
-    expect(NewMovementSchema.parse({ ...valid, amount: '-4.500' }).amount).toBe(-4500);
-  });
-
-  // Unlike parseAmount, the schema strips only dots, not '$' or spaces.
-  it.each(['$4.500', '4 500', '4,500'])('rejects amount %p with a currency sign, spaces or a comma', (amount) => {
-    expect(NewMovementSchema.safeParse({ ...valid, amount }).success).toBe(false);
-  });
-
-  it.each(['', '.', '  ', '\t', null])('rejects empty amount %p with the amount message', (amount) => {
+  // Text is parsed before saving (parseAmount, normalizeModelAmount), so the schema takes numbers only.
+  it.each([
+    '4500',
+    '4.500',
+    '',
+    0,
+    -0,
+    -4500,
+    -4500.5,
+    NaN,
+    Infinity,
+    null,
+    undefined,
+    true,
+    false,
+    [],
+    [''],
+  ])('rejects amount %p with the amount message', (amount) => {
     const result = NewMovementSchema.safeParse({ ...valid, amount });
     expect(result.success).toBe(false);
     expect(result.error?.issues).toEqual([
       expect.objectContaining({ path: ['amount'], message: 'El monto debe ser un número válido' }),
     ]);
-  });
-
-  it('still accepts an amount of 0', () => {
-    expect(NewMovementSchema.parse({ ...valid, amount: 0 }).amount).toBe(0);
-    expect(NewMovementSchema.parse({ ...valid, amount: '0' }).amount).toBe(0);
-  });
-
-  it('accepts a text amount padded with spaces', () => {
-    expect(NewMovementSchema.parse({ ...valid, amount: ' 4500 ' }).amount).toBe(4500);
-  });
-
-  it('keeps decimals of a numeric amount', () => {
-    expect(NewMovementSchema.parse({ ...valid, amount: -4500.5 }).amount).toBe(-4500.5);
-  });
-
-  it.each([NaN, 'abc', undefined])('rejects non-numeric amount %p', (amount) => {
-    expect(NewMovementSchema.safeParse({ ...valid, amount }).success).toBe(false);
   });
 
   it('rejects names shorter than 2 characters', () => {
@@ -89,6 +47,14 @@ describe('NewMovementSchema', () => {
 
   it('rejects unknown categories', () => {
     expect(NewMovementSchema.safeParse({ ...valid, category: 'Transporte' }).success).toBe(false);
+  });
+
+  it('accepts an income', () => {
+    expect(NewMovementSchema.parse({ ...valid, type: 'income' }).type).toBe('income');
+  });
+
+  it.each(['gasto', '', undefined])('rejects type %p', (type) => {
+    expect(NewMovementSchema.safeParse({ ...valid, type }).success).toBe(false);
   });
 
   it.each(['25-11-2026', '2026-13-01', 'ayer', ''])('rejects non-ISO date %p', (date) => {

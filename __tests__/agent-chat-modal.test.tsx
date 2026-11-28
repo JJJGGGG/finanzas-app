@@ -88,7 +88,7 @@ describe('voice agent screen', () => {
 
     expect(await screen.findByText('Guardado: Almuerzo')).toBeTruthy();
     expect(await services.movements.list()).toEqual([
-      expect.objectContaining({ name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' }),
+      expect.objectContaining({ name: 'Almuerzo', amount: 4500, type: 'expense', category: 'Comida', date: '2026-11-25' }),
     ]);
     expect(screen.getByLabelText('Mantén presionado para dictar un gasto').props.accessibilityState).toMatchObject({ disabled: false });
   });
@@ -103,7 +103,7 @@ describe('voice agent screen', () => {
     await fireEvent.press(screen.getByLabelText('Comida'));
     await fireEvent.press(screen.getByLabelText('Guardar'));
 
-    expect(await screen.findByText('El monto debe ser un número válido')).toBeTruthy();
+    expect(await screen.findByText('Ingresa un monto.')).toBeTruthy();
     expect(screen.getByText('Revisa los campos marcados.')).toBeTruthy();
     expect(screen.getByText('Revisa antes de guardar')).toBeTruthy();
     expect(await services.movements.list()).toEqual([]);

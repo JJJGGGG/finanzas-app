@@ -48,6 +48,11 @@ export const en: Messages = {
     editHint: 'Tap to edit',
     editAmountHint: 'Tap to edit the amount',
     checkFields: 'Check the highlighted fields.',
+    amountErrors: {
+      empty: 'Enter an amount.',
+      zero: 'The amount must be more than 0.',
+      invalid: 'Enter a valid amount.',
+    },
     discard: 'Discard',
     save: 'Save',
     saved: (name: string) => `Saved: ${name}`,

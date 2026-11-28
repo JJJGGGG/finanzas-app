@@ -8,7 +8,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { HelperText, TextInput } from 'react-native-paper';
-import type { DraftField, DraftForm } from '../model';
+import { amountFieldText, type DraftField, type DraftForm } from '../model';
 
 export type FieldErrors = Partial<Record<DraftField, string>>;
 
@@ -90,14 +90,10 @@ export function DraftEditForm({ form, errors, onChange, children }: DraftEditFor
           mode="outlined"
           label={t.confirmation.fields.amount}
           value={form.amount}
-          onChangeText={onChange('amount')}
+          onChangeText={(typed) => onChange('amount')(amountFieldText(typed))}
           keyboardType="number-pad"
           error={!!errors.amount}
-          right={
-            Number.isFinite(amountPreview) && form.amount ? (
-              <TextInput.Affix text={formatNumber(amountPreview, language)} />
-            ) : undefined
-          }
+          right={amountPreview.ok ? <TextInput.Affix text={formatNumber(amountPreview.value, language)} /> : undefined}
         />
         <HelperText type="error" visible={!!errors.amount}>
           {errors.amount}

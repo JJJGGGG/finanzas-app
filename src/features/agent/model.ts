@@ -1,6 +1,6 @@
 import type { Language } from '@/domain/language';
-import { parseAmount } from '@/domain/money';
-import { NewMovementSchema } from '@/features/movements/model';
+import { type AmountError, type AmountResult, parseAmount } from '@/domain/money';
+import { type MovementType, NewMovementSchema } from '@/features/movements/model';
 import { ZodError } from 'zod';
 
 // The voice agent's pure parts: types, the movements prompt and tool, and the decisions
@@ -183,7 +183,7 @@ export function endingReply(tools: readonly ToolDefinition[], results: ToolResul
 export const MAX_TURNS_MESSAGE = 'Se alcanzó el límite de pasos del agente sin obtener una respuesta final.';
 
 // `category` is '' until the user picks one in the ConfirmationCard.
-export type DraftValues = { name: string; amount: number; category: string; date: string };
+export type DraftValues = { name: string; amount: number; type: MovementType; category: string; date: string };
 
 const REPLY_LANGUAGE: Record<Language, string> = { es: 'Spanish', en: 'English' };
 
@@ -224,6 +224,23 @@ export function buildMovementsAgentTools(language: Language) {
   ] as const;
 }
 
+// Dots grouping every three digits are thousands separators ("4.500"); any other dot is a decimal point.
+const THOUSANDS_DOTS = /^\d{1,3}(\.\d{3})+$/;
+
+/**
+ * Reads the amount the model sent, which may be a number or text like "$ 4.500" or "-4500", as whole pesos.
+ * The sign is dropped (the movement type says whether it's an expense); decimals, letters and 0 are rejected.
+ */
+export function normalizeModelAmount(value: unknown): AmountResult {
+  if (value == null) return { ok: false, error: 'empty' };
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? parseAmount(String(Math.abs(value))) : { ok: false, error: 'invalid' };
+  }
+  if (typeof value !== 'string') return { ok: false, error: 'invalid' };
+  const unsigned = value.trim().replace(/^-/, '').replace(/^\$\s*/, '');
+  return parseAmount(THOUSANDS_DOTS.test(unsigned) ? unsigned.replace(/\./g, '') : unsigned);
+}
+
 // What each addNewExpense field needs, sent back to the model when it's invalid.
 const FIELD_NEEDS: Record<string, string> = {
   name: 'needs 2+ chars',
@@ -244,11 +261,12 @@ export function createMovementsToolFunctions({ stageDraft, getToday, language }:
     // Stages a draft for the user to review; nothing is written until confirmDraft().
     // The date is today and the category is left for the user; both are set in the card.
     "addNewExpense": async (params: any) => {
-      // Expenses are stored as negative amounts. Set the amount after the spread so the
-      // model's positive value can't overwrite the sign.
+      // Set the amount after the spread so the model's raw value never reaches validation;
+      // NaN makes validation report the amount.
+      const amount = normalizeModelAmount(params?.amount);
       const { data, success, error } = DraftInputSchema.safeParse({
         ...params,
-        amount: -Math.abs(parseAmount(params?.amount)),
+        amount: amount.ok ? amount.value : NaN,
       });
 
       // A short error per field, so the model can fix the arguments or tell the user.
@@ -262,7 +280,7 @@ export function createMovementsToolFunctions({ stageDraft, getToday, language }:
         throw new ToolError(JSON.stringify({ status: 'error', errors }));
       }
 
-      stageDraft({ name: data.name, amount: data.amount, category: '', date: getToday() });
+      stageDraft({ name: data.name, amount: data.amount, type: 'expense', category: '', date: getToday() });
       return STAGED_REPLY[language];
     },
   };
@@ -297,30 +315,50 @@ export function isDraftOpen(draft: Draft | null): boolean {
   return draft?.status === 'review' || draft?.status === 'saving';
 }
 
+/** The first message per invalid draft field. */
+function draftFieldErrors(err: ZodError): Partial<Record<DraftField, string>> {
+  const fieldErrors: Partial<Record<DraftField, string>> = {};
+  for (const issue of err.issues) {
+    const field = issue.path[0];
+    if (isDraftField(field)) fieldErrors[field] ??= issue.message;
+  }
+  return fieldErrors;
+}
+
 /** Why saving failed, for the card: the first message per invalid field, or the error text. */
 export function draftFailure(err: unknown): DraftResult {
-  if (err instanceof ZodError) {
-    const fieldErrors: Partial<Record<DraftField, string>> = {};
-    for (const issue of err.issues) {
-      const field = issue.path[0];
-      if (isDraftField(field)) fieldErrors[field] ??= issue.message;
-    }
-    return { ok: false, fieldErrors };
-  }
+  if (err instanceof ZodError) return { ok: false, fieldErrors: draftFieldErrors(err) };
   return { ok: false, message: err instanceof Error ? err.message : String(err) };
 }
 
 /** The ConfirmationCard's editable values, as the inputs hold them. */
 export type DraftForm = { name: string; amount: string; category: string; date: string };
 
-// The amount field shows the positive value; the saved values store it back as an expense (negative).
 export function toDraftForm(values: DraftValues): DraftForm {
-  return { name: values.name, amount: String(Math.abs(values.amount)), category: values.category, date: values.date };
+  return { name: values.name, amount: String(values.amount), category: values.category, date: values.date };
 }
 
-/** What the card saves after the user edited the fields: the amount back as an expense. */
-export function editedDraftValues(form: DraftForm): DraftValues {
-  return { ...form, amount: -Math.abs(parseAmount(form.amount)) };
+/**
+ * The edited values to save, or why the edited amount can't be saved, with the other fields' errors
+ * so the card marks every invalid field at once.
+ */
+export type EditedDraft =
+  | { ok: true; values: DraftValues }
+  | { ok: false; amountError: AmountError; fieldErrors: Partial<Record<DraftField, string>> };
+
+const EditedFieldsSchema = NewMovementSchema.pick({ name: true, category: true, date: true });
+
+/** What the card saves after the user edited the fields: the staged type with the edited values. */
+export function editedDraftValues(values: DraftValues, form: DraftForm): EditedDraft {
+  const amount = parseAmount(form.amount);
+  if (amount.ok) return { ok: true, values: { ...form, type: values.type, amount: amount.value } };
+  const fields = EditedFieldsSchema.safeParse(form);
+  return { ok: false, amountError: amount.error, fieldErrors: fields.success ? {} : draftFieldErrors(fields.error) };
+}
+
+/** What the amount field keeps of what was typed or pasted: its digits ("$ 4.500" → "4500"). */
+export function amountFieldText(typed: string): string {
+  return typed.replace(/\D/g, '');
 }
 
 /** What the card saves without the edit form: the staged values plus the category and date picked on the card. */

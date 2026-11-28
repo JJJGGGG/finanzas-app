@@ -33,14 +33,22 @@ function useDraftForm(draft: Draft, onConfirm: ConfirmationCardProps['onConfirm'
     setErrors((e) => ({ ...e, [field]: undefined }));
   };
 
-  async function save() {
-    setMessage(null);
-    const result = await onConfirm(editing ? editedDraftValues(form) : reviewedDraftValues(draft.values, form));
+  async function submit(values: DraftValues) {
+    const result = await onConfirm(values);
     if (!result.ok) {
       setErrors(result.fieldErrors ?? {});
       setMessage(result.message ?? t.confirmation.checkFields);
       setEditing(true);
     }
+  }
+
+  async function save() {
+    setMessage(null);
+    if (!editing) return submit(reviewedDraftValues(draft.values, form));
+    const edited = editedDraftValues(draft.values, form);
+    if (edited.ok) return submit(edited.values);
+    setErrors({ ...edited.fieldErrors, amount: t.confirmation.amountErrors[edited.amountError] });
+    setMessage(t.confirmation.checkFields);
   }
 
   return { editing, startEditing: () => setEditing(true), form, errors, message, set, save };
@@ -84,7 +92,13 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
             onPress={startEditing}
             style={styles.amount}>
             {/* Never masked: the user is reviewing an amount they just dictated. */}
-            <MoneyText amount={draft.values.amount} language={language} masked={false} size="display" />
+            <MoneyText
+              amount={draft.values.amount}
+              direction={draft.values.type}
+              language={language}
+              masked={false}
+              size="display"
+            />
           </Pressable>
           <View>
             <ReviewRow label={t.confirmation.fields.name} value={draft.values.name} onEdit={startEditing} />

@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react-native';
 import Storage from 'expo-sqlite/kv-store';
 import type { ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import type { Movement, MovementType } from '../model';
 import { MovementList } from './movement-list';
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
@@ -16,11 +17,12 @@ function Wrapper({ children }: { children: ReactNode }) {
   );
 }
 
-const movement = (id: number, date: string, name: string, amount = -1000) => ({
+const movement = (id: number, date: string, name: string, type: MovementType = 'expense'): Movement => ({
   id,
   name,
   category: 'Comida',
-  amount,
+  amount: 4500,
+  type,
   date,
 });
 
@@ -83,11 +85,10 @@ describe('MovementList', () => {
   });
 
   it.each([
-    [-4500, 'Gasto de $4.500'],
-    [4500, 'Ingreso de $4.500'],
-    [0, '$0'],
-  ])('shows amount %p with the label %p', async (amount, label) => {
-    await renderList([movement(1, '2026-11-25', 'Almuerzo', amount)]);
+    ['expense', 'Gasto de $4.500'],
+    ['income', 'Ingreso de $4.500'],
+  ] as const)('shows an %s with the label %p', async (type, label) => {
+    await renderList([movement(1, '2026-11-25', 'Almuerzo', type)]);
     expect(screen.getByLabelText(label)).toBeTruthy();
   });
 });

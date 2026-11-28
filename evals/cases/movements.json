@@ -6,7 +6,7 @@
       "input": "Registra un gasto de cuatro mil quinientos pesos en comida.",
       "expect": {
         "tool": "addNewExpense",
-        "amount": -4500,
+        "amount": 4500,
         "nameAnyOf": [
           "comida"
         ]
@@ -17,7 +17,7 @@
       "input": "Gasté 4.500 en un almuerzo",
       "expect": {
         "tool": "addNewExpense",
-        "amount": -4500,
+        "amount": 4500,
         "nameAnyOf": [
           "almuerzo"
         ]
@@ -28,7 +28,7 @@
       "input": "anota 12000 pesos de farmacia en salud",
       "expect": {
         "tool": "addNewExpense",
-        "amount": -12000,
+        "amount": 12000,
         "nameAnyOf": [
           "farmacia"
         ]
@@ -39,7 +39,7 @@
       "input": "Gasté 9 mil en el gimnasio",
       "expect": {
         "tool": "addNewExpense",
-        "amount": -9000,
+        "amount": 9000,
         "nameAnyOf": [
           "gimnasio",
           "gym"
@@ -51,7 +51,7 @@
       "input": "Registra un gasto de veinticinco mil novecientos noventa pesos en el cine, categoría entretención",
       "expect": {
         "tool": "addNewExpense",
-        "amount": -25990,
+        "amount": 25990,
         "nameAnyOf": [
           "cine"
         ]
@@ -62,7 +62,7 @@
       "input": "Registra un gasto de doce mil pesos en Uber Eats",
       "expect": {
         "tool": "addNewExpense",
-        "amount": -12000,
+        "amount": 12000,
         "nameAnyOf": [
           "uber eats",
           "ubereats"
@@ -74,7 +74,7 @@
       "input": "Pedí una pizza en Papa Johns por diecinueve mil pesos",
       "expect": {
         "tool": "addNewExpense",
-        "amount": -19000,
+        "amount": 19000,
         "nameAnyOf": [
           "papa john",
           "pizza"
@@ -86,7 +86,7 @@
       "input": "Compré paracetamol por dos mil quinientos",
       "expect": {
         "tool": "addNewExpense",
-        "amount": -2500,
+        "amount": 2500,
         "nameAnyOf": [
           "paracetamol"
         ]
@@ -97,7 +97,7 @@
       "input": "regis tra un pato por cuatro mil momentos peros en comida",
       "expect": {
         "tool": "addNewExpense",
-        "amount": -4500
+        "amount": 4500
       }
     },
     {

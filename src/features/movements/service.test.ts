@@ -3,7 +3,7 @@ import type { Movement } from './model';
 import { createFakeMovementRepository } from './repository.fake';
 import { createMovementService } from './service';
 
-const expense = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
+const expense = { name: 'Almuerzo', amount: 4500, type: 'expense' as const, category: 'Comida', date: '2026-11-25' };
 
 function setup(initial: Movement[] = []) {
   const movements = createFakeMovementRepository(initial);
@@ -18,9 +18,10 @@ describe('record', () => {
     expect(await movements.list()).toEqual([saved]);
   });
 
-  it('normalizes a dotted string amount', async () => {
-    const { service } = setup();
-    expect((await service.record({ ...expense, amount: '-4.500' })).amount).toBe(-4500);
+  it('rejects a text amount and saves nothing', async () => {
+    const { service, movements } = setup();
+    await expect(service.record({ ...expense, amount: '-4.500' })).rejects.toBeInstanceOf(ZodError);
+    expect(await movements.list()).toEqual([]);
   });
 
   it('throws a ZodError and saves nothing on invalid input', async () => {

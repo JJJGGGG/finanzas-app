@@ -55,7 +55,7 @@ When an Expo API fails, read the Expo v57 docs (see `.claude/rules/expo.md`).
 | color.border.strong | #7D8794 | Input outlines, unselected control borders (≥3:1) |
 | color.money.income | #127A3E | Income amounts |
 | color.money.expense | #B42318 | Expense amounts |
-| color.money.neutral | #111827 | Transfers, zero amounts, masked amounts |
+| color.money.neutral | #111827 | Masked amounts |
 | color.status.danger | #B42318 / surface #FDECEA | Errors |
 | color.status.success | #127A3E / surface #E7F9EE | Saved state |
 | color.status.warning | #8A5A00 / surface #FFF4E0 | Missing or ambiguous parsed field |
@@ -128,14 +128,13 @@ Shadow rendering differs between the platforms:
 ### Money semantics
 - **MoneyText:** every amount renders through `MoneyText`, which uses `formatMoney` (`src/domain/money.ts`, Intl.NumberFormat).
   - The caller passes `language` (from `useLanguageSetting()`), which picks the locale.
-  - Currency is CLP with 0 decimals, matching the dot-thousands parsing (`stripThousandsDots` in `src/features/movements/model.ts`).
+  - Currency is CLP with 0 decimals: amounts are positive whole pesos (`parseAmount` in `src/domain/money.ts`), and the movement's `type` gives the direction.
 - **Direction is never shown by color alone:**
 
   | Direction | Sign | Icon | Color | Spoken label |
   |---|---|---|---|---|
   | Expense | "−" (true minus) | arrow-down-right | `money.expense` | "Gasto de 12.500 pesos" |
   | Income | "+" | arrow-up-left | `money.income` | "Ingreso de …" |
-  | Neutral | none | none | `money.neutral` | — |
 
 - **Number layout:** numbers always use tabular figures and are right-aligned in lists.
 

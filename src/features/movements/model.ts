@@ -2,12 +2,16 @@ import { z } from 'zod';
 
 export const ALLOWED_CATEGORIES = ['Salud', 'Comida', 'Entretención', 'Otros'];
 
-/** A saved income or expense. Expenses have negative amounts; `date` is YYYY-MM-DD. */
+export const MOVEMENT_TYPES = ['expense', 'income'] as const;
+export type MovementType = (typeof MOVEMENT_TYPES)[number];
+
+/** A saved income or expense. `amount` is positive whole pesos; `type` says which it is. `date` is YYYY-MM-DD. */
 export type Movement = {
   id: number;
   name: string;
   category: string;
   amount: number;
+  type: MovementType;
   date: string;
 };
 
@@ -16,25 +20,17 @@ export type NewMovement = Omit<Movement, 'id'>;
 /** Movements of one day, for lists grouped by date. */
 export type MovementDay = { date: string; movements: Movement[] };
 
-/** Removes the thousands dots of a text amount ("4.500" → "4500"); other values pass through. */
-export function stripThousandsDots(value: unknown): unknown {
-  return typeof value === 'string' ? value.replace(/\./g, '') : value;
-}
-
-/** Turns null and blank text into undefined, so z.coerce.number rejects them instead of coercing them to 0. */
-export function blankToUndefined(value: unknown): unknown {
-  if (value === null) return undefined;
-  if (typeof value === 'string' && value.trim() === '') return undefined;
-  return value;
-}
+const AMOUNT_ERROR = 'El monto debe ser un número válido';
 
 export const NewMovementSchema = z.object({
   name: z.string().min(2),
   category: z.enum(ALLOWED_CATEGORIES),
-  amount: z.preprocess(
-    (value) => blankToUndefined(stripThousandsDots(value)),
-    z.coerce.number({ error: 'El monto debe ser un número válido' }),
-  ),
+  // Whole pesos as a number: text is parsed before it gets here (parseAmount, normalizeModelAmount).
+  amount: z
+    .number({ error: AMOUNT_ERROR })
+    .int({ error: AMOUNT_ERROR })
+    .positive({ error: AMOUNT_ERROR }),
+  type: z.enum(MOVEMENT_TYPES),
   date: z.iso.date(),
 });
 

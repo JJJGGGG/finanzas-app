@@ -1,5 +1,6 @@
 import { SettingsProviders } from '@/test/providers';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import Storage from 'expo-sqlite/kv-store';
 import type { Draft, DraftResult, DraftValues } from '../model';
 import { ConfirmationCard } from './confirmation-card';
 
@@ -15,7 +16,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
   };
 });
 
-const values = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
+const values = { name: 'Almuerzo', amount: 4500, type: 'expense' as const, category: 'Comida', date: '2026-11-25' };
 const review: Draft = { id: 1, status: 'review', values };
 // As the agent stages it: no category yet.
 const staged: Draft = { id: 1, status: 'review', values: { ...values, category: '' } };
@@ -30,6 +31,10 @@ async function renderCard(
   });
   return { onConfirm, onDiscard };
 }
+
+beforeEach(async () => {
+  await (Storage as any).clear();
+});
 
 describe('ConfirmationCard', () => {
   it('shows the draft and says nothing is saved yet', async () => {
@@ -65,11 +70,9 @@ describe('ConfirmationCard', () => {
   });
 
   it('shows the amount even when amounts are masked', async () => {
-    const Storage = require('expo-sqlite/kv-store').default;
     await Storage.setItem('mask-amounts', 'true');
     await renderCard(review);
     expect(screen.getByLabelText('Gasto de $4.500')).toBeTruthy();
-    await Storage.clear();
   });
 
   it('confirms the draft values unchanged', async () => {
@@ -88,17 +91,55 @@ describe('ConfirmationCard', () => {
     await fireEvent.changeText(screen.getByDisplayValue('Almuerzo'), 'Farmacia');
     await fireEvent.press(screen.getByLabelText('Guardar'));
 
-    expect(onConfirm).toHaveBeenCalledWith({ name: 'Farmacia', amount: -4500, category: 'Salud', date: '2026-11-25' });
+    expect(onConfirm).toHaveBeenCalledWith({ name: 'Farmacia', amount: 4500, type: 'expense', category: 'Salud', date: '2026-11-25' });
   });
 
-  it('edits the amount as a positive number and saves it as an expense', async () => {
+  it('edits the amount keeping only its digits, and saves it with the staged type', async () => {
     const { onConfirm } = await renderCard(review);
 
     await fireEvent.press(screen.getByLabelText('Nombre: Almuerzo'));
     await fireEvent.changeText(screen.getByDisplayValue('4500'), '8.000');
     await fireEvent.press(screen.getByLabelText('Guardar'));
 
-    expect(onConfirm).toHaveBeenCalledWith({ ...values, amount: -8000 });
+    expect(onConfirm).toHaveBeenCalledWith({ ...values, amount: 8000 });
+  });
+
+  it.each([
+    ['', 'Ingresa un monto.'],
+    ['0', 'El monto debe ser mayor que 0.'],
+  ])('does not save the edited amount %p and says why', async (amount, message) => {
+    const { onConfirm } = await renderCard(review);
+
+    await fireEvent.press(screen.getByLabelText('Nombre: Almuerzo'));
+    await fireEvent.changeText(screen.getByDisplayValue('4500'), amount);
+    await fireEvent.press(screen.getByLabelText('Guardar'));
+
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.getByText('Revisa los campos marcados.')).toBeTruthy();
+  });
+
+  it('marks an invalid name along with an empty amount', async () => {
+    await renderCard(review);
+
+    await fireEvent.press(screen.getByLabelText('Nombre: Almuerzo'));
+    await fireEvent.changeText(screen.getByDisplayValue('4500'), '');
+    await fireEvent.changeText(screen.getByDisplayValue('Almuerzo'), 'P');
+    await fireEvent.press(screen.getByLabelText('Guardar'));
+
+    expect(screen.getByText('Ingresa un monto.')).toBeTruthy();
+    expect(screen.getByText(/expected string to have >=2 characters/)).toBeTruthy();
+  });
+
+  it('says why the amount is invalid in the language setting', async () => {
+    await Storage.setItem('language', 'en');
+    await renderCard(review);
+
+    await fireEvent.press(screen.getByLabelText('Name: Almuerzo'));
+    await fireEvent.changeText(screen.getByDisplayValue('4500'), '0');
+    await fireEvent.press(screen.getByLabelText('Save'));
+
+    expect(screen.getByText('The amount must be more than 0.')).toBeTruthy();
   });
 
   it('category chips behave as radio buttons', async () => {

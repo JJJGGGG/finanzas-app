@@ -1,4 +1,5 @@
 import {
+  amountFieldText,
   buildMovementsAgentTools,
   buildMovementsSystemPrompt,
   createMovementsToolFunctions,
@@ -9,6 +10,7 @@ import {
   endingReply,
   isDraftOpen,
   nextDraft,
+  normalizeModelAmount,
   parseToolArgs,
   STAGED_REPLY,
   startMessages,
@@ -110,12 +112,12 @@ describe('tool functions', () => {
   const name = 'Almuerzo';
 
   it.each([['4.500'], ['$ 4.500'], [4500], [-4500], ['-4500']])(
-    'addNewExpense stages amount %p as -4500, dated today with no category',
+    'addNewExpense stages amount %p as a 4500 expense, dated today with no category',
     async (amount) => {
       const deps = makeDeps();
       const result = await createMovementsToolFunctions(deps).addNewExpense({ name, amount });
 
-      expect(deps.stageDraft).toHaveBeenCalledWith({ name, amount: -4500, category: '', date: TODAY });
+      expect(deps.stageDraft).toHaveBeenCalledWith({ name, amount: 4500, type: 'expense', category: '', date: TODAY });
       expect(result).toBe(STAGED_REPLY.es);
     },
   );
@@ -124,7 +126,7 @@ describe('tool functions', () => {
     const deps = makeDeps();
     await createMovementsToolFunctions(deps).addNewExpense({ name, amount: '4500', category: 'Comida', date: '2026-01-01' });
 
-    expect(deps.stageDraft).toHaveBeenCalledWith({ name, amount: -4500, category: '', date: TODAY });
+    expect(deps.stageDraft).toHaveBeenCalledWith({ name, amount: 4500, type: 'expense', category: '', date: TODAY });
   });
 
   it.each(LANGUAGES)('returns the localized staged reply (%s)', async (language) => {
@@ -239,7 +241,7 @@ describe('agent loop decisions', () => {
 });
 
 describe('drafts', () => {
-  const values = { name: 'Almuerzo', amount: -4500, category: '', date: '2026-11-25' };
+  const values = { name: 'Almuerzo', amount: 4500, type: 'expense' as const, category: '', date: '2026-11-25' };
 
   it('nextDraft starts a new review with a new id, even with the same values', () => {
     const first = nextDraft(null, values);
@@ -280,17 +282,42 @@ describe('drafts', () => {
     expect(draftFailure(err)).toEqual({ ok: false, fieldErrors: { amount: 'Monto inválido' } });
   });
 
-  it('toDraftForm shows the amount as a positive number', () => {
+  it('toDraftForm shows the amount as digits', () => {
     expect(toDraftForm(values)).toEqual({ name: 'Almuerzo', amount: '4500', category: '', date: '2026-11-25' });
   });
 
-  it.each([['8.000'], ['8000'], ['-8000']])('editedDraftValues saves the edited amount %p as an expense', (amount) => {
-    const form = { name: 'Farmacia', amount, category: 'Salud', date: '2026-11-20' };
-    expect(editedDraftValues(form)).toEqual({ name: 'Farmacia', amount: -8000, category: 'Salud', date: '2026-11-20' });
+  it('editedDraftValues saves the edited values with the staged type', () => {
+    const form = { name: 'Farmacia', amount: '8000', category: 'Salud', date: '2026-11-20' };
+    expect(editedDraftValues(values, form)).toEqual({
+      ok: true,
+      values: { name: 'Farmacia', amount: 8000, type: 'expense', category: 'Salud', date: '2026-11-20' },
+    });
   });
 
-  it('editedDraftValues keeps an empty amount invalid, for validation to reject', () => {
-    expect(editedDraftValues({ ...toDraftForm(values), amount: '' }).amount).toBeNaN();
+  it.each([
+    ['', 'empty'],
+    ['0', 'zero'],
+    ['8.000', 'invalid'],
+    ['-8000', 'invalid'],
+  ])('editedDraftValues reports amount %p as %s', (amount, amountError) => {
+    const form = { ...toDraftForm(values), category: 'Comida', amount };
+    expect(editedDraftValues(values, form)).toEqual({ ok: false, amountError, fieldErrors: {} });
+  });
+
+  it('editedDraftValues reports the other invalid fields along with the amount', () => {
+    const result = editedDraftValues(values, { ...toDraftForm(values), name: 'P', category: 'Comida', amount: '' });
+    expect(result).toEqual({ ok: false, amountError: 'empty', fieldErrors: { name: expect.any(String) } });
+  });
+
+  it.each([
+    ['4500', '4500'],
+    ['4.500', '4500'],
+    ['$ 4.500', '4500'],
+    ['-12', '12'],
+    ['abc', ''],
+    ['', ''],
+  ])('amountFieldText keeps only the digits of %p', (typed, kept) => {
+    expect(amountFieldText(typed)).toBe(kept);
   });
 
   it('reviewedDraftValues keeps the staged name and amount and takes the picked category and date', () => {
@@ -301,5 +328,59 @@ describe('drafts', () => {
   it('draftFailure returns the message of any other error', () => {
     expect(draftFailure(new Error('disk full'))).toEqual({ ok: false, message: 'disk full' });
     expect(draftFailure('boom')).toEqual({ ok: false, message: 'boom' });
+  });
+});
+
+describe('normalizeModelAmount', () => {
+  it.each([
+    [4500],
+    ['4500'],
+    ['4.500'],
+    ['$4.500'],
+    ['$ 4.500'],
+    [-4500],
+    ['-4500'],
+    ['-$4.500'],
+    [' 4500 '],
+  ])('%p -> 4500', (value) => {
+    expect(normalizeModelAmount(value)).toEqual({ ok: true, value: 4500 });
+  });
+
+  it('reads several thousands dots', () => {
+    expect(normalizeModelAmount('$1.234.500')).toEqual({ ok: true, value: 1234500 });
+  });
+
+  it.each([[undefined], [null], [''], ['  '], ['$']])('%p -> empty', (value) => {
+    expect(normalizeModelAmount(value)).toEqual({ ok: false, error: 'empty' });
+  });
+
+  it.each([[0], [-0], ['0'], ['$ 0']])('%p -> zero', (value) => {
+    expect(normalizeModelAmount(value)).toEqual({ ok: false, error: 'zero' });
+  });
+
+  it.each([
+    ['45,5'],
+    ['45.50'],
+    [45.5],
+    ['4.5'],
+    ['4,500'],
+    ['cuatro mil'],
+    ['9 mil'],
+    ['4500abc'],
+    ['--4500'],
+    ['4 500'],
+    ['4 5 0 0'],
+    ['1e3'],
+    ['0x10'],
+    [Number.NaN],
+    [Number.POSITIVE_INFINITY],
+    [1e21],
+    [true],
+    [false],
+    [[]],
+    [['4500']],
+    [{}],
+  ])('%p -> invalid', (value) => {
+    expect(normalizeModelAmount(value)).toEqual({ ok: false, error: 'invalid' });
   });
 });
