@@ -104,7 +104,7 @@ module.exports = defineConfig([
   },
 
   // Size and complexity: strict for logic. Targets are complexity 8 and 40 lines; parseToolArgs (10)
-  // and useVoiceAgent (48 lines) set today's limits until they're split (docs/tech-debt.md).
+  // and useVoiceAgent (44 lines, 48 before) set today's limits until they're split (docs/tech-debt.md).
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {

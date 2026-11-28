@@ -1,6 +1,6 @@
 # Build variants
 
-> **Status: planned design, NOT implemented yet.** Nothing below exists in the code today. The current dev flags (`EXPO_PUBLIC_WHISPER_BENCHMARK_RECORDING`, `EXPO_PUBLIC_LOG_AGENT_TOOLS`, `EXPO_PUBLIC_LOG_AGENT_PROMPT`) are known debt, tracked in `docs/tech-debt.md`.
+> **Status: implemented** for `bench` and `agent-log`. `e2e` and `storybook` are still planned.
 
 ## Rule
 
@@ -15,44 +15,55 @@ No dev flags in `src/`. Dev- or test-only behavior is a build variant.
 
 ## How
 
-- `BUILD_VARIANT` unset means the normal app.
-- `metro.config.js` holds a `SWAPS` map per variant: real file path → replacement file path.
-- `resolver.resolveRequest` resolves the request normally first, then swaps by the **resolved file path**. Matching on the resolved path catches `@/` aliases and relative imports alike.
-- An unknown `BUILD_VARIANT` fails the build.
-
-Sketch:
+- `BUILD_VARIANT` unset means the normal app: `metro.config.js` leaves Metro's resolver untouched.
+- `metro.config.js` holds a `SWAPS` map per variant: real file path → replacement file path, relative to the project root.
+- `createVariantSwap` (`scripts/variant-resolver.js`, unit-tested) builds the swap. `resolver.resolveRequest` resolves the request normally first, then swaps by the **resolved file path**. Matching on the resolved path catches `@/` aliases and relative imports alike.
+- The build fails on:
+  - an unknown `BUILD_VARIANT`;
+  - a swap whose real file is outside `src/utils/`, whose replacement is outside `variants/<name>/`, or that names a missing file;
+  - a replacement that imports the module it replaces (see below).
 
 ```js
 const SWAPS = {
-  bench: { 'src/utils/whisper/benchmark-clips.ts': 'variants/bench/benchmark-clips.ts' },
-  e2e: { /* ... */ },
-};
-
-const variant = process.env.BUILD_VARIANT;
-if (variant && !SWAPS[variant]) throw new Error(`Unknown BUILD_VARIANT: ${variant}`);
-
-config.resolver.resolveRequest = (context, moduleName, platform) => {
-  const resolved = context.resolveRequest(context, moduleName, platform);
-  const swap = variant && resolved.type === 'sourceFile' && SWAPS[variant][relative(resolved.filePath)];
-  return swap ? { type: 'sourceFile', filePath: absolute(swap) } : resolved;
+  bench: {
+    'src/utils/whisper/transcription-tap.ts': 'variants/bench/transcription-tap.ts',
+    'src/utils/llama/llama-language-model.ts': 'variants/bench/llama-language-model.ts',
+  },
+  'agent-log': { 'src/utils/llama/request-log.ts': 'variants/agent-log/request-log.ts' },
 };
 ```
+
+## Running a variant
+
+- `npm run start:bench` or `npm run start:agent-log` starts the dev server with the variant and a cleared Metro cache. Variants are JS-only, so the dev client already on the phone runs them; no native rebuild.
+- `npm start` is the normal app.
 
 ## Replacement files
 
 - They live in `variants/<name>/`, outside `src/`.
-- An adapter replacement has the same exports as the real `src/utils/` adapter it replaces, each typed as `typeof Real.x`, so the type check fails if the real adapter's API changes.
-- Each contains a marker string (for example `__BUILD_VARIANT_BENCH__`) for the release check.
+- An adapter replacement has the same exports as the real `src/utils/` adapter it replaces, each typed as `typeof Real.x` (`import type * as Real from '@/utils/…'`), so the type check fails if the real adapter's API changes.
+- A replacement never value-imports the module it replaces: the resolver would swap that import to the replacement itself, so the build fails instead. `import type` is fine, since it is erased before bundling.
+- Each contains a marker string (`export const BUILD_VARIANT_MARKER = '__BUILD_VARIANT_<NAME>__'`) for the release check.
+
+## Seams
+
+When the normal app has no adapter to swap, a small seam goes in `src/utils/` first: a module whose normal version does the normal-app behavior, often nothing.
+
+- `src/utils/whisper/transcription-tap.ts`: `tapTranscription(audio, transcription)`, called by the Whisper adapter after each transcription. Normal: does nothing.
+- `src/utils/llama/request-log.ts`: `logAgentRequest(context, messages, tools)`, awaited by the llama adapter before each completion. Normal: logs nothing.
 
 ## Guardrails
 
-- **Swap targets:** swaps only target `src/utils/` adapters, plus the app entry for the future `storybook` variant.
-- **Lint:** `src/` may not read `BUILD_VARIANT` or import from `variants/`.
-- **Release check:** a release-bundle check fails if any marker string is in the bundle.
-- **Metro cache:** variant build scripts clear the Metro cache, so a cached resolution from another variant can't leak in.
+- **Swap targets:** swaps only target `src/utils/` adapters (enforced by the resolver), plus the app entry for the future `storybook` variant.
+- **Lint (`eslint.config.js`):**
+  - `src/` may not read `BUILD_VARIANT` or import from `variants/`.
+  - `variants/` may import types from anywhere in `src/`, but values only from `VARIANT_VALUE_IMPORTS`, an allowlist of pure, non-native modules (today `utils/whisper/benchmark-clip-format` and `utils/audio/pad-pcm`).
+- **Release check:** `npm run check:release` exports the normal Android bundle (no Hermes bytecode, so strings stay greppable) and fails if any marker string is in it. `bash scripts/check-release-bundle.sh <dir>` checks an existing export instead.
+- **Metro cache:** variant scripts clear the Metro cache, as a precaution so nothing cached from another variant is reused.
 
-## Planned variants
+## Variants
 
-- **`bench`:** replaces `EXPO_PUBLIC_WHISPER_BENCHMARK_RECORDING` and `EXPO_PUBLIC_LOG_AGENT_*`. Prerequisite: those flags are read today in `src/features/agent/` and `src/config/app-config.ts`, so the benchmark recording and the agent logging first move behind `src/utils/` adapters that `bench` can swap.
-- **`e2e`:** Maestro fakes.
-- **`storybook`:** a lookbook of the design system, swapping the app entry. Approved as a dev-only view (see `.claude/rules/dev-tooling.md`).
+- **`bench`:** records clips for the Whisper benchmark (`docs/benchmarks/whisper-benchmark.md`). The transcription tap saves each recording and its transcription, and a stub language model skips the agent: it replies "Bench build: clip saved, agent skipped." with no tool call, so no draft locks the next recording. A failed save shows the normal error banner. Replaced `EXPO_PUBLIC_WHISPER_BENCHMARK_RECORDING`.
+- **`agent-log`:** logs the tool definitions and the full formatted prompt (chat template + tools) of each agent call, with the agent otherwise normal. Replaced `EXPO_PUBLIC_LOG_AGENT_TOOLS` and `EXPO_PUBLIC_LOG_AGENT_PROMPT`. It is separate from `bench` because `bench` skips the agent, so its logs would never print there.
+- **`e2e`** (planned): Maestro fakes.
+- **`storybook`** (planned): a lookbook of the design system, swapping the app entry. Approved as a dev-only view (see `.claude/rules/dev-tooling.md`).
