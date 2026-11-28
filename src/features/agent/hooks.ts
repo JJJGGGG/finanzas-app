@@ -30,7 +30,7 @@ function useDraft() {
   const recordMovement = useRecordMovement();
   const [draft, setDraft] = useState<Draft | null>(null);
 
-  async function confirmDraft(values: object): Promise<DraftResult> {
+  async function confirmDraft(values: DraftValues): Promise<DraftResult> {
     setDraft((d) => d && { ...d, status: 'saving' });
     try {
       // Resolves after the movement list is refetched

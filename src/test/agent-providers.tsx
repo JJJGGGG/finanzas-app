@@ -1,6 +1,7 @@
 import { AgentServiceProvider } from '@/features/agent';
 import type { Language } from '@/domain/language';
 import type { AskLLM } from '@/features/agent/model';
+import { createQueryClient } from '@/hooks/QueryProvider';
 import { ServicesContext } from '@/hooks/services';
 import { LanguageSettingProvider } from '@/hooks/use-language-setting';
 import { MaskSettingProvider } from '@/hooks/use-mask-setting';
@@ -35,7 +36,7 @@ export function fakeSpeechToText(transcript = '') {
 export function agentWrapper({
   askLLM,
   speechToText = fakeSpeechToText(),
-  queryClient = new QueryClient(),
+  queryClient = createQueryClient(),
   services = null,
 }: AgentWrapperOptions) {
   return function Wrapper({ children }: { children: ReactNode }) {

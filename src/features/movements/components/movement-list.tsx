@@ -39,7 +39,7 @@ function MovementRow({ item, stacked, language, masked }: MovementRowProps) {
         </View>
         <MoneyText amount={item.amount} language={language} masked={masked} />
       </View>
-      {/* Editar / Eliminar are not wired yet, same as before the redesign. */}
+      {/* Edit and delete are not implemented yet. */}
       <Menu
         visible={menuOpen}
         onDismiss={() => setMenuOpen(false)}

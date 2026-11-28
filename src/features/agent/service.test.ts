@@ -1,7 +1,7 @@
 import type { Language } from '@/domain/language';
 import { addNewExpenseTurn, scriptedLLM, type ScriptedTurn } from '@/test/fake-llm';
 import { createLlamaLanguageModel } from '@/utils/llama/llama-language-model';
-import { createWhisperSpeechToText } from '@/utils/whisper/whisper-speech-to-text';
+import { createWhisperSpeechToText, type Transcription } from '@/utils/whisper/whisper-speech-to-text';
 import {
   type AgentDefinition,
   buildMovementsAgentTools,
@@ -11,7 +11,7 @@ import {
   ToolError,
   type ToolDefinition,
 } from './model';
-import { createAgentService, type LanguageModel, runAgent, type SpeechToText, type Transcription } from './service';
+import { createAgentService, type LanguageModel, runAgent, type SpeechToText } from './service';
 
 const tools = [
   {

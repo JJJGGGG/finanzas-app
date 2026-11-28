@@ -1,6 +1,6 @@
 import { SettingsProviders } from '@/test/providers';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { Draft, DraftResult } from '../model';
+import type { Draft, DraftResult, DraftValues } from '../model';
 import { ConfirmationCard } from './confirmation-card';
 
 // The native picker is replaced by a button that "picks" 2026-11-20.
@@ -22,7 +22,7 @@ const staged: Draft = { id: 1, status: 'review', values: { ...values, category: 
 
 async function renderCard(
   draft: Draft,
-  onConfirm: (values: object) => Promise<DraftResult> = jest.fn(async () => ({ ok: true }) as DraftResult),
+  onConfirm: (values: DraftValues) => Promise<DraftResult> = jest.fn(async () => ({ ok: true }) as DraftResult),
 ) {
   const onDiscard = jest.fn();
   await render(<ConfirmationCard draft={draft} onConfirm={onConfirm} onDiscard={onDiscard} />, {
@@ -109,7 +109,7 @@ describe('ConfirmationCard', () => {
   });
 
   it('shows field errors and a banner when saving fails', async () => {
-    const onConfirm = jest.fn(async (_values: object): Promise<DraftResult> => ({ ok: false, fieldErrors: { name: 'Nombre muy corto' } }));
+    const onConfirm = jest.fn(async (_values: DraftValues): Promise<DraftResult> => ({ ok: false, fieldErrors: { name: 'Nombre muy corto' } }));
     await renderCard(review, onConfirm);
 
     await fireEvent.press(screen.getByLabelText('Guardar'));

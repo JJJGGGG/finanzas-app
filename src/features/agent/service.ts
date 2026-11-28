@@ -1,4 +1,5 @@
 import type { Language } from '@/domain/language';
+import type { Transcription } from '@/utils/whisper/whisper-speech-to-text';
 import {
   type AgentDefinition,
   type AskLLM,
@@ -23,14 +24,6 @@ import {
   toolSchemasForModel,
   withCallIds,
 } from './model';
-
-export type Transcription = {
-  text: string;
-  language: Language;
-  model: string;
-  /** Time spent in Whisper, without recording. */
-  ms: number;
-};
 
 export interface SpeechToText {
   /** Takes 16 kHz mono 16-bit PCM. */

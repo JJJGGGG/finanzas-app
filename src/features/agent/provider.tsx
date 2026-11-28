@@ -1,15 +1,15 @@
-import { getTodayDate } from '@/domain/dates';
 import { PAD_MS } from '@/utils/audio/pad-pcm';
+import { getTodayDate } from '@/utils/clock/today';
 import { createLlamaLanguageModel } from '@/utils/llama/llama-language-model';
 import { loadLlamaModel } from '@/utils/llama/load-llama-model';
 import { getLanguageSetting } from '@/utils/settings/language-setting';
 import { toBenchmarkClipMeta } from '@/utils/whisper/benchmark-clip-format';
 import { saveBenchmarkClip } from '@/utils/whisper/benchmark-clips';
 import { loadWhisperModel } from '@/utils/whisper/load-whisper-model';
-import { createWhisperSpeechToText } from '@/utils/whisper/whisper-speech-to-text';
+import { createWhisperSpeechToText, type Transcription } from '@/utils/whisper/whisper-speech-to-text';
 import { type ReactNode, useEffect, useState } from 'react';
 import { AgentContext, type AgentModelsStatus, type ModelStatus } from './agent-context';
-import { createAgentService, type LanguageModel, type SpeechToText, type Transcription } from './service';
+import { createAgentService, type LanguageModel, type SpeechToText } from './service';
 
 /** A loaded native model: the adapter the service uses, and how to free the native context. */
 export type LoadedModel<T> = { engine: T; release: () => void };

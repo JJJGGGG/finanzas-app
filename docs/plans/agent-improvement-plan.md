@@ -9,7 +9,7 @@
 - **Open questions for the user:**
   - The A4 target pass rate (≥ 90% is only a proposal).
   - The `whisper-garbled` expectation (4500 for "cuatro mil momentos").
-- **Thinking budget:** the app still sends `THINKING_BUDGET = 1024` (`agent-context.tsx`). For Qwen3 runs, the eval's budget is set on llama-server (`--reasoning-budget`), not in the code. The app's value only changes in A5, if Qwen3 is picked.
+- **Thinking budget:** the app still sends `THINKING_BUDGET = 1024` (`src/utils/llama/llama-language-model.ts`). For Qwen3 runs, the eval's budget is set on llama-server (`--reasoning-budget`), not in the code. The app's value only changes in A5, if Qwen3 is picked.
 
 How it works: features are added one at a time. Each one is tuned (section A) until it's good, then the next one starts (section B).
 
@@ -23,7 +23,7 @@ Importance: **Must** is the core path, **Should** is worth doing but can wait, *
 | A2 | **Device check, once:** on the phone, measure time per turn (time to first token, total), RAM and download size for Qwen2.5 1.5B and Qwen3 1.7B at 256 and 128, with dev logs and adb. Rules out any setup too slow for the phone. Desktop Qwen3 runs took 17–36 s per turn. | Must | — |
 | A3 | **Reference runs on the slimmed agent (B1):** Qwen2.5 1.5B plain, and Qwen3 at the budgets A2 didn't rule out. | Must | B1 |
 | A4 | **Tweak until the feature is good:** one change per rerun on the prompt, examples and eval, until the target pass rate (proposal: ≥ 90%). Known B1 issues: spoken amounts losing the tail (4500 → 4000), example copying, the `whisper-garbled` expectation (ask the user). Repeated for each new feature. | Must | A3 |
-| A5 | **Pick the model:** the result of A2–A4. If Qwen3 wins, switch the app: `QWEN_MODEL_NAME`/`URL` (`src/config/app-config.ts`), `enable_thinking` and `THINKING_BUDGET` (`agent-context.tsx`). | Must (outcome) | A2–A4 |
+| A5 | **Pick the model:** the result of A2–A4. If Qwen3 wins, switch the app: `QWEN_MODEL_NAME`/`URL` (`src/config/app-config.ts`), `enable_thinking` and `THINKING_BUDGET` (`src/utils/llama/llama-language-model.ts`). | Must (outcome) | A2–A4 |
 | A6 | **Multi-turn** (clarifying questions with carried context, a case facts block, `--experimental` cases): a way to get features to work, not a feature. | Optional, last priority | — |
 
 ## B. Features (one at a time; each is tuned in A4 before the next)

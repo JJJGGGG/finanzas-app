@@ -10,13 +10,13 @@ import { minTouchTarget, space } from '@/theme';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { type Draft, type DraftForm, type DraftResult, editedDraftValues, reviewedDraftValues, toDraftForm } from '../model';
+import { type Draft, type DraftForm, type DraftResult, type DraftValues, editedDraftValues, reviewedDraftValues, toDraftForm } from '../model';
 import { CategoryPicker, DraftEditForm, type FieldErrors, ReviewRow } from './draft-fields';
 import { DraftOutcome } from './draft-outcome';
 
 type ConfirmationCardProps = {
   draft: Draft;
-  onConfirm: (values: object) => Promise<DraftResult>;
+  onConfirm: (values: DraftValues) => Promise<DraftResult>;
   onDiscard: () => void;
 };
 

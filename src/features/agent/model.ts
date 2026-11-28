@@ -319,7 +319,7 @@ export function toDraftForm(values: DraftValues): DraftForm {
 }
 
 /** What the card saves after the user edited the fields: the amount back as an expense. */
-export function editedDraftValues(form: DraftForm) {
+export function editedDraftValues(form: DraftForm): DraftValues {
   return { ...form, amount: -Math.abs(parseAmount(form.amount)) };
 }
 

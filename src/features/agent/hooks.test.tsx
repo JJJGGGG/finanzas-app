@@ -8,7 +8,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import type { ContextType } from 'react';
 import { ZodError } from 'zod';
 import { useVoiceAgent } from './hooks';
-import { buildMovementsSystemPrompt } from './model';
+import { buildMovementsSystemPrompt, type DraftValues } from './model';
 
 let mockOnRecorded: (audio: ArrayBuffer) => Promise<void>;
 const mockBenchmark = jest.fn(() => false);
@@ -149,7 +149,8 @@ describe('useVoiceAgent', () => {
 
     let result: any;
     await act(async () => {
-      result = await hook.result.current.confirmDraft({ ...values, amount });
+      // Bypasses DraftValues on purpose: the validation must reject amounts the type would forbid.
+      result = await hook.result.current.confirmDraft({ ...values, amount } as unknown as DraftValues);
     });
 
     expect(result).toEqual({ ok: false, fieldErrors: { amount: 'El monto debe ser un número válido' } });

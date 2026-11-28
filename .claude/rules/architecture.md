@@ -1,15 +1,16 @@
 # Architecture
 
-Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ only compose features.
+Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ compose features: they may call a feature's public hooks and pass the results to its components; no logic, no data access.
 
 ## Decisions
 - **Decision:** Code is organized feature-first ("screaming" architecture): each domain lives in `src/features/<domain>/` with model, repository, service, hooks, components and an `index.ts` public API.
   - **Why:** Business logic mixed into components and hooks was hard to test and got more cluttered with each change; grouping by domain keeps each change, and each Claude Code session, inside one folder. Top-level layer folders (models/, services/, repositories/) were rejected because they scatter one domain across the tree.
 - **Decision:** TanStack Query is the only way React reads and writes data.
   - **Why:** useEffect-based data hooks need manual loading/error state and manual refetch, with no caching; Drizzle `useLiveQuery` builds queries inside hooks, bypassing the repositories.
-  - **Implications:**
-    - UI gets data only through hooks.
-    - Mutations invalidate the query keys they affect.
+  - **Implications:** UI gets data only through hooks.
+- **Decision:** Queries never poll or refetch on their own (`staleTime: Infinity` in `src/hooks/QueryProvider.tsx`); every write invalidates the query keys it changes.
+  - **Why:** The data is local and changes only through the app's own mutations; the 1-second polling the app used before the refactor was removed on purpose.
+  - **Implications:** A write that skips the invalidation leaves screens stale with no error.
 - **Decision:** Features depend on each other in one direction, through `index.ts` only (or `model.ts` from pure code, see below), and each table has one owner feature.
   - **Why:** Event buses between features were rejected because they hide dependencies instead of removing cycles.
   - **Implications:** Boundaries are enforced by `eslint-plugin-boundaries` and file-level lint rules.
@@ -19,8 +20,10 @@ Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ o
 - **Decision:** A service that needs native engines loaded asynchronously is built by its feature's provider once the engines exist, not by `container.ts`.
   - **Why:** `container.ts` builds services synchronously at startup, before the models have downloaded and loaded.
   - **Implications:**
-    - Today this applies only to the agent: `features/agent/provider.tsx` builds the agent service after Whisper and the LLM load, and the screen shows "not ready" until then.
-    - Its other dependencies (movements, clock, settings) are still passed in as parameters, like any service.
+    - Today this applies only to the agent: `features/agent/provider.tsx` builds the agent service after Whisper and the LLM load, and the root layout's setup gate keeps the app on the setup screen until then.
+    - Its other dependencies (the clock, the language setting, the benchmark clip saver) are passed in as parameters, like any service. Saving a draft goes through the movements feature's `useRecordMovement` in `hooks.ts`, not through the agent service.
+- **Decision:** The root layout (`src/app/_layout.tsx`) is app bootstrap, so its `SetupGate` may do more than compose: hide the splash screen, run the database migrations and wait for the models to load.
+  - **Why:** It combines the migrations hook with the agent's model status, and no other folder may import both; it builds the setup steps and holds no business logic.
 
 ## Inside a feature
 - model.ts: domain types and pure functions. No React, no Drizzle, no expo-*, no I/O.
@@ -43,10 +46,10 @@ Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ o
 - A screen that shows several features composes their components in src/app/. Features never import each other's components.
 
 ## Shared code
-- src/domain/: shared kernel (money, periods, errors). Pure and small. Logic used by one feature belongs in that feature. Every folder may import it.
+- src/domain/: shared kernel (money, dates, language). Pure and small. Logic used by one feature belongs in that feature. Every folder may import it.
 - src/components/ui/: design system, domain-free.
-- src/hooks/: app-wide providers and queryKeys.ts. services.ts holds the context and useServices(); ServicesProvider.tsx is the one file that imports db/client and container.ts.
+- src/hooks/: app-wide providers, the database migrations hook and queryKeys.ts. services.ts holds the context and useServices(). ServicesProvider.tsx and use-database-migrations.ts are the two files that may import db/client; ServicesProvider.tsx is the only one that imports container.ts.
 - src/container.ts: composition root. createServices(db) builds every repository and service. Never imports db/client.
-- src/utils/: platform adapters only (audio, files, whisper, llama, settings storage).
+- src/utils/: platform adapters and their pure helpers (audio, clock, files, llama, settings storage, whisper).
 - src/db/, src/theme/, src/i18n/, src/config/: unchanged.
 - Screen-level flow tests live in __tests__/ at the repo root, because expo-router treats test files in src/app/ as routes. They go through the screen's route entry so they survive refactors underneath.

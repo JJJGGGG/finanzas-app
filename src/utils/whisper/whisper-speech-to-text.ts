@@ -2,6 +2,14 @@ import { WHISPER_MODEL_NAME } from '@/config/app-config';
 import type { Language } from '@/domain/language';
 import { buildTranscribeOptions } from './transcribe-options';
 
+export type Transcription = {
+  text: string;
+  language: Language;
+  model: string;
+  /** Time spent in Whisper, without recording. */
+  ms: number;
+};
+
 /** The part of whisper.rn's context this adapter calls. */
 type Transcriber = {
   transcribeData(
@@ -16,7 +24,7 @@ type Transcriber = {
  */
 export function createWhisperSpeechToText(context: Transcriber, now: () => number = Date.now) {
   return {
-    transcribe: async (audio: ArrayBuffer, language: Language) => {
+    transcribe: async (audio: ArrayBuffer, language: Language): Promise<Transcription> => {
       const startedAt = now();
       const { result } = await context.transcribeData(audio, buildTranscribeOptions(language)).promise;
       const ms = now() - startedAt;

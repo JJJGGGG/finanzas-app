@@ -13,10 +13,6 @@ export function fromIsoDate(iso: string): Date {
   return new Date(year, month - 1, day);
 }
 
-export function getTodayDate() {
-  return toIsoDate(new Date());
-}
-
 /** Formats an ISO date (YYYY-MM-DD) for display without timezone shifts. */
 export function formatDate(isoDate: string, language: Language, options?: Intl.DateTimeFormatOptions): string {
   const [y, m, d] = isoDate.split('-').map(Number);

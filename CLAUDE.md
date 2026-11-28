@@ -15,26 +15,25 @@ Stack: Expo SDK v57, expo-router, react-native-paper, Drizzle (SQLite), `whisper
 
 - `src/app/`: screens and routes (expo-router).
 - `src/features/`: one folder per domain (today movements and agent; planned: savings, recurring-expenses, planned-purchases, summary). Each holds model.ts, repository.ts, service.ts, hooks.ts, components/ and index.ts, its public API.
-- `src/domain/`: shared kernel: money, periods, errors. Pure, small, used by every feature.
-- `src/components/`: UI. `ui/` holds the shared design system components; the other folders are grouped by domain.
+- `src/domain/`: shared kernel: money, dates, language. Pure and small; every folder may import it.
+- `src/components/ui/`: the shared design system components. Domain-free: settings such as language and the mask come in as props.
 - `src/theme/`: design tokens and the Paper and navigation themes.
 - `src/i18n/`: UI copy (`es.ts` is the source, `en.ts` mirrors it).
 - `src/db/`: Drizzle client and schema; migrations are in `drizzle/`.
-- `src/hooks/`: app-wide providers and query keys.
-- `src/utils/`: helpers grouped by area (audio, dates, db, files, llama, money, settings, whisper).
+- `src/hooks/`: app-wide providers (settings, query client, services), the database migrations hook and query keys.
+- `src/utils/`: platform adapters and their pure helpers (audio, clock, files, llama, settings storage, whisper).
 - `src/config/`: app configuration (model names, database name).
-- `src/container.ts`: builds every repository and service (composition root).
+- `src/container.ts`: builds every repository and service (composition root), except the agent's (see `.claude/rules/architecture.md`).
 - `src/test/`: test fixtures and helpers.
 - `__tests__/`: screen-level flow tests (outside src/app/ so expo-router doesn't load them).
 - `evals/`: agent evaluation cases and runner.
-- Legacy, emptied during the refactor: domain folders in `src/components/` move into `src/features/`.
 
 ## Architecture
 
 Feature-first: `src/features/<domain>/` holds everything for one domain. Inside a feature, imports go one way: components/ → hooks.ts → service.ts → repository.ts → db/, and every file may import model.ts.
 Features use each other only through `index.ts` (or `model.ts` from pure code), in one direction:
 summary → savings, recurring-expenses, planned-purchases → movements; agent → movements.
-Routes in `src/app/` only compose feature components.
+Routes in `src/app/` compose features: they may call a feature's public hooks and pass the results to its components, with no logic and no data access.
 Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.md`.
 
 ## Before finishing any change

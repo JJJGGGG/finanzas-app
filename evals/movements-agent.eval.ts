@@ -5,12 +5,12 @@
  *   npm run eval:agent -- [--runs 3] [--only id1,id2] [--thinking] [--strip-think] [--no-think-after-stage] [--no-penalties] [--url http://127.0.0.1:8080]
  */
 import { runAgent } from '@/features/agent/service';
-import { visibleContent } from '@/features/agent/model';
 import {
   buildMovementsAgentTools,
   buildMovementsSystemPrompt,
   createMovementsToolFunctions,
   DraftValues,
+  visibleContent,
 } from '@/features/agent/model';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -52,7 +52,7 @@ for (const c of suite.cases) if (!c.input || !c.expect) throw new Error(`${c.id}
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-// Same estimate as the budget test in movements-agent-definition.test.ts.
+// Same estimate as the budget test in src/features/agent/model.test.ts.
 const estimateTokens = (chars: number) => Math.round(chars / 4);
 
 const median = (xs: number[]) => {
