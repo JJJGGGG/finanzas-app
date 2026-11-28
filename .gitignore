@@ -47,3 +47,6 @@ evals/models/
 # env files (environment-dependent settings; fixed config lives in src/config/app-config.ts)
 .env
 .baseline/
+
+# personal Claude Code settings (shared ones are in .claude/settings.json)
+.claude/settings.local.json
