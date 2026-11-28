@@ -103,7 +103,7 @@ describe('voice agent screen', () => {
     await fireEvent.press(screen.getByLabelText('Comida'));
     await fireEvent.press(screen.getByLabelText('Guardar'));
 
-    expect(await screen.findByText('El monto debe ser un número válido')).toBeTruthy();
+    expect(await screen.findByText('Ingresa un monto.')).toBeTruthy();
     expect(screen.getByText('Revisa los campos marcados.')).toBeTruthy();
     expect(screen.getByText('Revisa antes de guardar')).toBeTruthy();
     expect(await services.movements.list()).toEqual([]);

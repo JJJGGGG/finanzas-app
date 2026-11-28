@@ -288,11 +288,25 @@ describe('drafts', () => {
 
   it('editedDraftValues saves the edited values with the staged type', () => {
     const form = { name: 'Farmacia', amount: '8000', category: 'Salud', date: '2026-11-20' };
-    expect(editedDraftValues(values, form)).toEqual({ name: 'Farmacia', amount: 8000, type: 'expense', category: 'Salud', date: '2026-11-20' });
+    expect(editedDraftValues(values, form)).toEqual({
+      ok: true,
+      values: { name: 'Farmacia', amount: 8000, type: 'expense', category: 'Salud', date: '2026-11-20' },
+    });
   });
 
-  it.each([[''], ['0'], ['8.000'], ['-8000']])('editedDraftValues keeps amount %p invalid, for validation to reject', (amount) => {
-    expect(editedDraftValues(values, { ...toDraftForm(values), amount }).amount).toBeNaN();
+  it.each([
+    ['', 'empty'],
+    ['0', 'zero'],
+    ['8.000', 'invalid'],
+    ['-8000', 'invalid'],
+  ])('editedDraftValues reports amount %p as %s', (amount, amountError) => {
+    const form = { ...toDraftForm(values), category: 'Comida', amount };
+    expect(editedDraftValues(values, form)).toEqual({ ok: false, amountError, fieldErrors: {} });
+  });
+
+  it('editedDraftValues reports the other invalid fields along with the amount', () => {
+    const result = editedDraftValues(values, { ...toDraftForm(values), name: 'P', category: 'Comida', amount: '' });
+    expect(result).toEqual({ ok: false, amountError: 'empty', fieldErrors: { name: expect.any(String) } });
   });
 
   it.each([

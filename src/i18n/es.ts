@@ -46,6 +46,11 @@ export const es = {
     editHint: 'Toca para editar',
     editAmountHint: 'Toca para editar el monto',
     checkFields: 'Revisa los campos marcados.',
+    amountErrors: {
+      empty: 'Ingresa un monto.',
+      zero: 'El monto debe ser mayor que 0.',
+      invalid: 'Ingresa un monto válido.',
+    },
     discard: 'Descartar',
     save: 'Guardar',
     saved: (name: string) => `Guardado: ${name}`,

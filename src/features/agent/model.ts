@@ -1,5 +1,5 @@
 import type { Language } from '@/domain/language';
-import { type AmountResult, parseAmount } from '@/domain/money';
+import { type AmountError, type AmountResult, parseAmount } from '@/domain/money';
 import { type MovementType, NewMovementSchema } from '@/features/movements/model';
 import { ZodError } from 'zod';
 
@@ -315,16 +315,19 @@ export function isDraftOpen(draft: Draft | null): boolean {
   return draft?.status === 'review' || draft?.status === 'saving';
 }
 
+/** The first message per invalid draft field. */
+function draftFieldErrors(err: ZodError): Partial<Record<DraftField, string>> {
+  const fieldErrors: Partial<Record<DraftField, string>> = {};
+  for (const issue of err.issues) {
+    const field = issue.path[0];
+    if (isDraftField(field)) fieldErrors[field] ??= issue.message;
+  }
+  return fieldErrors;
+}
+
 /** Why saving failed, for the card: the first message per invalid field, or the error text. */
 export function draftFailure(err: unknown): DraftResult {
-  if (err instanceof ZodError) {
-    const fieldErrors: Partial<Record<DraftField, string>> = {};
-    for (const issue of err.issues) {
-      const field = issue.path[0];
-      if (isDraftField(field)) fieldErrors[field] ??= issue.message;
-    }
-    return { ok: false, fieldErrors };
-  }
+  if (err instanceof ZodError) return { ok: false, fieldErrors: draftFieldErrors(err) };
   return { ok: false, message: err instanceof Error ? err.message : String(err) };
 }
 
@@ -335,10 +338,22 @@ export function toDraftForm(values: DraftValues): DraftForm {
   return { name: values.name, amount: String(values.amount), category: values.category, date: values.date };
 }
 
-/** What the card saves after the user edited the fields: the staged type with the edited values, amount NaN when it isn't valid. */
-export function editedDraftValues(values: DraftValues, form: DraftForm): DraftValues {
+/**
+ * The edited values to save, or why the edited amount can't be saved, with the other fields' errors
+ * so the card marks every invalid field at once.
+ */
+export type EditedDraft =
+  | { ok: true; values: DraftValues }
+  | { ok: false; amountError: AmountError; fieldErrors: Partial<Record<DraftField, string>> };
+
+const EditedFieldsSchema = NewMovementSchema.pick({ name: true, category: true, date: true });
+
+/** What the card saves after the user edited the fields: the staged type with the edited values. */
+export function editedDraftValues(values: DraftValues, form: DraftForm): EditedDraft {
   const amount = parseAmount(form.amount);
-  return { ...form, type: values.type, amount: amount.ok ? amount.value : NaN };
+  if (amount.ok) return { ok: true, values: { ...form, type: values.type, amount: amount.value } };
+  const fields = EditedFieldsSchema.safeParse(form);
+  return { ok: false, amountError: amount.error, fieldErrors: fields.success ? {} : draftFieldErrors(fields.error) };
 }
 
 /** What the amount field keeps of what was typed or pasted: its digits ("$ 4.500" → "4500"). */

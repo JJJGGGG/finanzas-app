@@ -33,14 +33,22 @@ function useDraftForm(draft: Draft, onConfirm: ConfirmationCardProps['onConfirm'
     setErrors((e) => ({ ...e, [field]: undefined }));
   };
 
-  async function save() {
-    setMessage(null);
-    const result = await onConfirm(editing ? editedDraftValues(draft.values, form) : reviewedDraftValues(draft.values, form));
+  async function submit(values: DraftValues) {
+    const result = await onConfirm(values);
     if (!result.ok) {
       setErrors(result.fieldErrors ?? {});
       setMessage(result.message ?? t.confirmation.checkFields);
       setEditing(true);
     }
+  }
+
+  async function save() {
+    setMessage(null);
+    if (!editing) return submit(reviewedDraftValues(draft.values, form));
+    const edited = editedDraftValues(draft.values, form);
+    if (edited.ok) return submit(edited.values);
+    setErrors({ ...edited.fieldErrors, amount: t.confirmation.amountErrors[edited.amountError] });
+    setMessage(t.confirmation.checkFields);
   }
 
   return { editing, startEditing: () => setEditing(true), form, errors, message, set, save };
