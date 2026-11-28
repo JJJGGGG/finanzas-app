@@ -1,17 +1,19 @@
 import { SettingsProviders } from '@/test/providers';
-import { saveMaskAmountsSetting } from '@/utils/settings/mask-setting';
 import { render, screen } from '@testing-library/react-native';
 import Storage from 'expo-sqlite/kv-store';
 import { MoneyText } from './money-text';
 
 const nbsp = /\s/g;
 
-async function renderMoney(props: Parameters<typeof MoneyText>[0]) {
-  return render(<MoneyText {...props} />, { wrapper: SettingsProviders });
+type Props = Parameters<typeof MoneyText>[0];
+
+async function renderMoney(props: Pick<Props, 'amount'> & Partial<Props>) {
+  return render(<MoneyText language="es" masked={false} {...props} />, { wrapper: SettingsProviders });
 }
 
 beforeEach(async () => {
   await (Storage as any).clear();
+  await Storage.setItem('language', 'es');
 });
 
 describe('MoneyText', () => {
@@ -34,19 +36,18 @@ describe('MoneyText', () => {
     expect(screen.getByLabelText('$0')).toBeTruthy();
   });
 
-  it('hides the amount when the mask is on', async () => {
-    await saveMaskAmountsSetting(true);
-    await renderMoney({ amount: -4500 });
+  it('hides the amount when masked', async () => {
+    await renderMoney({ amount: -4500, masked: true });
 
     expect(screen.getByLabelText('Monto oculto')).toBeTruthy();
     expect(screen.queryByText(/4\.500/)).toBeNull();
   });
 
-  it('forceVisible shows the amount even when masked', async () => {
-    await saveMaskAmountsSetting(true);
-    await renderMoney({ amount: -4500, forceVisible: true });
+  it('formats the amount for the language it is given', async () => {
+    await Storage.setItem('language', 'en');
+    await renderMoney({ amount: -4500, language: 'en' });
 
-    expect(screen.getByLabelText('Gasto de $4.500')).toBeTruthy();
+    expect(screen.getByLabelText(/^Expense of CLP\s?4,500$/)).toBeTruthy();
   });
 });
 

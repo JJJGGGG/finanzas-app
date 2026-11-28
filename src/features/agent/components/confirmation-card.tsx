@@ -1,8 +1,8 @@
-import { MoneyText } from '@/components/money/money-text';
 import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { InlineBanner } from '@/components/ui/inline-banner';
+import { MoneyText } from '@/components/ui/money-text';
 import { formatDate, fromIsoDate, toIsoDate } from '@/domain/dates';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
 import { useT } from '@/i18n';
@@ -83,7 +83,8 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
             accessibilityHint={t.confirmation.editAmountHint}
             onPress={startEditing}
             style={styles.amount}>
-            <MoneyText amount={draft.values.amount} size="display" forceVisible />
+            {/* Never masked: the user is reviewing an amount they just dictated. */}
+            <MoneyText amount={draft.values.amount} language={language} masked={false} size="display" />
           </Pressable>
           <View>
             <ReviewRow label={t.confirmation.fields.name} value={draft.values.name} onEdit={startEditing} />

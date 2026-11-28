@@ -1,4 +1,4 @@
-import { Language, LOCALES } from '@/domain/language';
+import { Language, LOCALES } from './language';
 
 // Assumption: amounts are Chilean pesos with no decimals (schema parses "1.000" as 1000).
 export const CURRENCY = 'CLP';

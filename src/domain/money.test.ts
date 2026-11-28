@@ -1,4 +1,4 @@
-import { formatMoney, moneyDirection, parseAmount } from './format-money';
+import { formatMoney, formatNumber, moneyDirection, parseAmount } from './money';
 
 // Intl inserts non-breaking spaces in some locales; normalize for comparisons.
 const plain = (s: string) => s.replace(/\s/g, ' ');
@@ -28,6 +28,17 @@ describe('formatMoney', () => {
 
   it('uses the English locale for en', () => {
     expect(plain(formatMoney(4500, 'en'))).toMatch(/4,500/);
+  });
+});
+
+describe('formatNumber', () => {
+  it('groups thousands for the language with no currency symbol', () => {
+    expect(plain(formatNumber(4500, 'es'))).toBe('4.500');
+    expect(plain(formatNumber(4500, 'en'))).toBe('4,500');
+  });
+
+  it('rounds away decimals', () => {
+    expect(plain(formatNumber(1234.6, 'es'))).toBe('1.235');
   });
 });
 

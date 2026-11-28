@@ -1,10 +1,12 @@
-import { MoneyText } from '@/components/money/money-text';
 import { AppText } from '@/components/ui/app-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
+import { MoneyText } from '@/components/ui/money-text';
 import { TAB_BAR_HEIGHT } from '@/components/ui/screen';
 import { formatDate } from '@/domain/dates';
+import type { Language } from '@/domain/language';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
+import { useMaskSetting } from '@/hooks/use-mask-setting';
 import { categoryLabel, useT } from '@/i18n';
 import { color, space } from '@/theme';
 import { useState } from 'react';
@@ -20,7 +22,9 @@ type MovementListProps = {
 /** Above this font scale the amount stacks below the name. */
 const STACK_FONT_SCALE = 1.5;
 
-function MovementRow({ item, stacked }: { item: Movement; stacked: boolean }) {
+type MovementRowProps = { item: Movement; stacked: boolean; language: Language; masked: boolean };
+
+function MovementRow({ item, stacked, language, masked }: MovementRowProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const t = useT();
 
@@ -33,7 +37,7 @@ function MovementRow({ item, stacked }: { item: Movement; stacked: boolean }) {
             {categoryLabel(t, item.category)}
           </AppText>
         </View>
-        <MoneyText amount={item.amount} />
+        <MoneyText amount={item.amount} language={language} masked={masked} />
       </View>
       {/* Editar / Eliminar are not wired yet, same as before the redesign. */}
       <Menu
@@ -51,6 +55,7 @@ function MovementRow({ item, stacked }: { item: Movement; stacked: boolean }) {
 
 export function MovementList({ movements }: MovementListProps) {
   const { language } = useLanguageSetting();
+  const { masked } = useMaskSetting();
   const t = useT();
   const { fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -82,7 +87,7 @@ export function MovementList({ movements }: MovementListProps) {
           </AppText>
         </View>
       )}
-      renderItem={({ item }) => <MovementRow item={item} stacked={stacked} />}
+      renderItem={({ item }) => <MovementRow item={item} stacked={stacked} language={language} masked={masked} />}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
     />
   );

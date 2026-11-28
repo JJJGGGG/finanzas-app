@@ -1,32 +1,29 @@
-import { useLanguageSetting } from '@/hooks/use-language-setting';
-import { useMaskSetting } from '@/hooks/use-mask-setting';
+import type { Language } from '@/domain/language';
+import { formatMoney, moneyDirection } from '@/domain/money';
 import { useT } from '@/i18n';
 import { color, space, type } from '@/theme';
-import { formatMoney, moneyDirection } from '@/utils/money/format-money';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { StyleSheet, Text, View } from 'react-native';
 
 type MoneyTextProps = {
   amount: number;
+  language: Language;
+  /** Hides the amount behind dots (the mask setting). */
+  masked: boolean;
   size?: 'amount' | 'display';
-  /** Ignore the global mask (e.g. reviewing a draft the user just dictated). */
-  forceVisible?: boolean;
 };
 
 const SIGN = { income: '+', expense: '−', neutral: '' } as const;
 const ICON = { income: 'arrow-up-left', expense: 'arrow-down-right' } as const;
 
-export function MoneyText({ amount, size = 'amount', forceVisible }: MoneyTextProps) {
-  const { language } = useLanguageSetting();
-  const { masked } = useMaskSetting();
+export function MoneyText({ amount, language, masked, size = 'amount' }: MoneyTextProps) {
   const t = useT();
   const SPOKEN = { income: t.money.income, expense: t.money.expense, neutral: '' };
-  const hidden = masked && !forceVisible;
   const direction = moneyDirection(amount);
   const formatted = formatMoney(amount, language);
   const textStyle = type[size];
 
-  if (hidden) {
+  if (masked) {
     return (
       <Text accessibilityLabel={t.money.hidden} style={[textStyle, { color: color.money.neutral }]}>
         ••••

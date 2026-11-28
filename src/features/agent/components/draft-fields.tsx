@@ -1,9 +1,9 @@
 import { AppText } from '@/components/ui/app-text';
+import { formatNumber, parseAmount } from '@/domain/money';
 import { ALLOWED_CATEGORIES } from '@/features/movements';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
 import { categoryLabel, useT } from '@/i18n';
 import { color, compactMaxFontScale, minTouchTarget, radius, space, type } from '@/theme';
-import { formatNumber, parseAmount } from '@/utils/money/format-money';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

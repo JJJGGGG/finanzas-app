@@ -1,6 +1,6 @@
 import type { Language } from '@/domain/language';
+import { parseAmount } from '@/domain/money';
 import { NewMovementSchema } from '@/features/movements/model';
-import { parseAmount } from '@/utils/money/format-money';
 import { ZodError } from 'zod';
 
 // The voice agent's pure parts: types, the movements prompt and tool, and the decisions
