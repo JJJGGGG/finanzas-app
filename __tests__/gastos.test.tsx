@@ -12,6 +12,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import Storage from 'expo-sqlite/kv-store';
 import type { ReactNode } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
@@ -46,10 +47,12 @@ function Wrapper({ children }: { children: ReactNode }) {
 const renderScreen = () => render(<Gastos />, { wrapper: Wrapper });
 
 describe('Expenses screen', () => {
-  it('shows a spinner while the movements load', async () => {
+  it('shows and announces a spinner while the movements load', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     jest.spyOn(services.movements, 'list').mockReturnValue(new Promise<Movement[]>(() => {}));
     await renderScreen();
     expect(screen.getByLabelText('Cargando gastos')).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith('Cargando gastos');
   });
 
   it('shows the empty state when there are no movements', async () => {
@@ -59,12 +62,20 @@ describe('Expenses screen', () => {
   });
 
   it('shows an error with a retry that loads the movements again', async () => {
-    const list = jest.spyOn(services.movements, 'list').mockRejectedValueOnce(new Error('db locked'));
+    let resolveRetry: (movements: Movement[]) => void = () => {};
+    const retry = new Promise<Movement[]>((resolve) => {
+      resolveRetry = resolve;
+    });
+    const list = jest.spyOn(services.movements, 'list').mockRejectedValueOnce(new Error('db locked')).mockReturnValueOnce(retry);
     await renderScreen();
 
     expect(await screen.findByText('No se pudieron cargar los gastos.')).toBeTruthy();
     await fireEvent.press(screen.getByText('Reintentar'));
 
+    expect(await screen.findByLabelText('Cargando gastos')).toBeTruthy();
+    expect(screen.queryByText('No se pudieron cargar los gastos.')).toBeNull();
+
+    await act(async () => resolveRetry([]));
     expect(await screen.findByText('Aún no hay gastos')).toBeTruthy();
     expect(list).toHaveBeenCalledTimes(2);
   });

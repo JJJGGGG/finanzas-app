@@ -1,9 +1,23 @@
 import { InlineBanner } from '@/components/ui/inline-banner';
 import { useT } from '@/i18n';
 import { color, space } from '@/theme';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { AccessibilityInfo, ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useMovements } from '../hooks';
 import { MovementList } from './movement-list';
+
+function LoadingState({ label }: { label: string }) {
+  // The spinner has no text a live region could read, so the loading state is announced once.
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(label);
+  }, [label]);
+
+  return (
+    <View style={styles.center}>
+      <ActivityIndicator size="large" color={color.text.accent} accessibilityLabel={label} />
+    </View>
+  );
+}
 
 /**
  * The movement list with its loading and error states. If the first load fails there is nothing
@@ -11,20 +25,15 @@ import { MovementList } from './movement-list';
  */
 export function MovementsView() {
   const t = useT();
-  const { data, isLoading, isLoadingError, isRefetchError, isFetching, refetch } = useMovements();
+  const { data, isLoading, isLoadingError, isRefetchError, refetch } = useMovements();
   const errorBanner = (
     <View style={styles.banner}>
-      <InlineBanner tone="danger" message={t.movements.loadError} actionLabel={t.movements.retry} onAction={() => refetch()} />
+      <InlineBanner tone="danger" message={t.movements.loadError} actionLabel={t.movements.retry} onAction={() => void refetch()} />
     </View>
   );
 
-  if (isLoading || (isLoadingError && isFetching)) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={color.text.accent} accessibilityLabel={t.movements.loading} />
-      </View>
-    );
-  }
+  // A retry with no data loaded resets the query to pending, so isLoading covers it too.
+  if (isLoading) return <LoadingState label={t.movements.loading} />;
 
   if (isLoadingError) return errorBanner;
 
