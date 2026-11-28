@@ -4,7 +4,7 @@
 // and the model is scripted. Saving goes through the real movement service and an in-memory db.
 // Whisper and the model are fake engines given to the agent provider; only the microphone
 // (a native recorder hook) and the dev flag are module mocks.
-import VoiceAgentApp from '@/app/agent-chat-modal';
+import VoiceAgentApp from '@/app/(app)/agent-chat-modal';
 import { createServices, type Services } from '@/container';
 import { createTestDb } from '@/test/testDb';
 import { addNewExpenseTurn, scriptedLLM } from '@/test/fake-llm';
