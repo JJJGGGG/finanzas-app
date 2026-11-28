@@ -1,20 +1,17 @@
 import { Language, LANGUAGES } from '@/domain/language';
-import Storage from 'expo-sqlite/kv-store';
+import { createSetting } from './create-setting';
 
-export const DEFAULT_LANGUAGE: Language = "es";
-
-const LANGUAGE_KEY = "language";
+export const DEFAULT_LANGUAGE: Language = 'es';
 
 function isLanguage(value: string | null): value is Language {
   return LANGUAGES.includes(value as Language);
 }
 
-export function getLanguageSetting(): Language {
-  const storedLanguage = Storage.getItemSync(LANGUAGE_KEY);
+const languageSetting = createSetting<Language>(
+  'language',
+  (stored) => (isLanguage(stored) ? stored : DEFAULT_LANGUAGE),
+  (language) => language,
+);
 
-  return isLanguage(storedLanguage) ? storedLanguage : DEFAULT_LANGUAGE;
-}
-
-export async function saveLanguageSetting(language: Language) {
-  await Storage.setItem(LANGUAGE_KEY, language);
-}
+export const getLanguageSetting = languageSetting.get;
+export const saveLanguageSetting = languageSetting.save;
