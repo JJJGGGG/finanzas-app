@@ -35,10 +35,6 @@ function makeDef(overrides: Partial<AgentDefinition<typeof tools>> = {}) {
   return { def, echo };
 }
 
-beforeEach(() => {
-  jest.spyOn(console, 'warn').mockImplementation(() => {});
-});
-
 describe('runAgent', () => {
   it('returns the text when the model answers without tools', async () => {
     const { def } = makeDef();
