@@ -45,7 +45,7 @@ describe('NewMovementSchema', () => {
     expect(NewMovementSchema.parse({ ...valid, amount: '-4.500' }).amount).toBe(-4500);
   });
 
-  // Unlike parseAmount, the schema strips only dots, not '$' or spaces.
+  // Unlike parseLooseAmount, the schema strips only dots, not '$' or spaces.
   it.each(['$4.500', '4 500', '4,500'])('rejects amount %p with a currency sign, spaces or a comma', (amount) => {
     expect(NewMovementSchema.safeParse({ ...valid, amount }).success).toBe(false);
   });

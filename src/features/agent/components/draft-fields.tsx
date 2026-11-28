@@ -1,5 +1,5 @@
 import { AppText } from '@/components/ui/app-text';
-import { formatNumber, parseAmount } from '@/domain/money';
+import { formatNumber, parseLooseAmount } from '@/domain/money';
 import { ALLOWED_CATEGORIES } from '@/features/movements';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
 import { categoryLabel, useT } from '@/i18n';
@@ -82,7 +82,7 @@ type DraftEditFormProps = {
 export function DraftEditForm({ form, errors, onChange, children }: DraftEditFormProps) {
   const t = useT();
   const { language } = useLanguageSetting();
-  const amountPreview = parseAmount(form.amount);
+  const amountPreview = parseLooseAmount(form.amount);
   return (
     <View style={styles.form}>
       <View>

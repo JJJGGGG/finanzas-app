@@ -1,4 +1,4 @@
-import { formatMoney, formatNumber, moneyDirection, parseAmount } from './money';
+import { formatMoney, formatNumber, moneyDirection, parseAmount, parseLooseAmount } from './money';
 
 // Intl inserts non-breaking spaces in some locales; normalize for comparisons.
 const plain = (s: string) => s.replace(/\s/g, ' ');
@@ -42,7 +42,7 @@ describe('formatNumber', () => {
   });
 });
 
-describe('parseAmount', () => {
+describe('parseLooseAmount', () => {
   it.each([
     ['4.500', 4500],
     ['$ 4.500', 4500],
@@ -51,10 +51,37 @@ describe('parseAmount', () => {
     [4500, 4500],
     [-4500, -4500],
   ])('%p -> %p', (input, expected) => {
-    expect(parseAmount(input)).toBe(expected);
+    expect(parseLooseAmount(input)).toBe(expected);
   });
 
   it.each([[''], ['abc'], [undefined], [null], [{}], ['  ']])('%p -> NaN', (input) => {
-    expect(parseAmount(input)).toBeNaN();
+    expect(parseLooseAmount(input)).toBeNaN();
   });
+});
+
+describe('parseAmount', () => {
+  it.each([
+    ['4500', 4500],
+    ['1', 1],
+    [' 4500 ', 4500],
+    ['007', 7],
+    ['4500000000', 4500000000],
+  ])('%p -> %p', (input, value) => {
+    expect(parseAmount(input)).toEqual({ ok: true, value });
+  });
+
+  it.each([[''], ['   ']])('%p -> empty', (input) => {
+    expect(parseAmount(input)).toEqual({ ok: false, error: 'empty' });
+  });
+
+  it.each([['0'], ['000']])('%p -> zero', (input) => {
+    expect(parseAmount(input)).toEqual({ ok: false, error: 'zero' });
+  });
+
+  it.each([['4.500'], ['4,5'], ['45.50'], ['-4500'], ['$4500'], ['4 500'], ['abc'], ['1e3'], ['0x10'], ['99999999999999999999']])(
+    '%p -> invalid',
+    (input) => {
+      expect(parseAmount(input)).toEqual({ ok: false, error: 'invalid' });
+    },
+  );
 });

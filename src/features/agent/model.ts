@@ -1,5 +1,5 @@
 import type { Language } from '@/domain/language';
-import { parseAmount } from '@/domain/money';
+import { parseLooseAmount } from '@/domain/money';
 import { NewMovementSchema } from '@/features/movements/model';
 import { ZodError } from 'zod';
 
@@ -248,7 +248,7 @@ export function createMovementsToolFunctions({ stageDraft, getToday, language }:
       // model's positive value can't overwrite the sign.
       const { data, success, error } = DraftInputSchema.safeParse({
         ...params,
-        amount: -Math.abs(parseAmount(params?.amount)),
+        amount: -Math.abs(parseLooseAmount(params?.amount)),
       });
 
       // A short error per field, so the model can fix the arguments or tell the user.
@@ -320,7 +320,7 @@ export function toDraftForm(values: DraftValues): DraftForm {
 
 /** What the card saves after the user edited the fields: the amount back as an expense. */
 export function editedDraftValues(form: DraftForm): DraftValues {
-  return { ...form, amount: -Math.abs(parseAmount(form.amount)) };
+  return { ...form, amount: -Math.abs(parseLooseAmount(form.amount)) };
 }
 
 /** What the card saves without the edit form: the staged values plus the category and date picked on the card. */
