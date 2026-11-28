@@ -25,6 +25,7 @@ Stack: Expo SDK v57, expo-router, react-native-paper, Drizzle (SQLite), `whisper
 - `src/config/`: app configuration (model names, database name).
 - `src/container.ts`: builds every repository and service (composition root).
 - `src/test/`: test fixtures and helpers.
+- `__tests__/`: screen-level flow tests (outside src/app/ so expo-router doesn't load them).
 - `evals/`: agent evaluation cases and runner.
 - Legacy, emptied during the refactor: domain folders in `src/components/` and `src/hooks/agent/` move into `src/features/`.
 

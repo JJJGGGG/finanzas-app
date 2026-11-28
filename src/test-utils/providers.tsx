@@ -16,7 +16,9 @@ export function agentWrapper(
       <QueryClientProvider client={queryClient}>
         <LanguageSettingProvider>
           <ServicesContext.Provider value={services}>
-            <AgentContext.Provider value={value}>{children}</AgentContext.Provider>
+            <AgentContext.Provider value={value}>
+              <MaskSettingProvider>{children}</MaskSettingProvider>
+            </AgentContext.Provider>
           </ServicesContext.Provider>
         </LanguageSettingProvider>
       </QueryClientProvider>

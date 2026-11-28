@@ -1,7 +1,7 @@
 import type { Services } from '@/container';
 import { parseNewMovement } from '@/features/movements/model';
 import { queryKeys } from '@/hooks/queryKeys';
-import { scriptedLLM } from '@/test-utils/fake-llm';
+import { addNewExpenseTurn, scriptedLLM } from '@/test-utils/fake-llm';
 import { agentWrapper } from '@/test-utils/providers';
 import { QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
@@ -17,13 +17,12 @@ const services = { movements: { list: async () => [], record: register } } as un
 const values = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
 // What the agent stages: no category, today's date.
 const staged = { name: 'Almuerzo', amount: -4500, category: '', date: '2026-11-25' };
-const addCall = (args: object) => ({
-  toolCalls: [{ id: 'c', name: 'addNewExpense', arguments: JSON.stringify(args) }],
-});
+
+let queryClient: QueryClient;
 
 async function setup(turns: Parameters<typeof scriptedLLM>[0]) {
   const llm = scriptedLLM(turns);
-  const queryClient = new QueryClient();
+  queryClient = new QueryClient();
   const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
   const hook = await renderHook(() => useMovementsAgent(), { wrapper: agentWrapper(llm.askLLM, queryClient, services) });
   return { ...llm, hook, invalidate };
@@ -32,6 +31,9 @@ async function setup(turns: Parameters<typeof scriptedLLM>[0]) {
 beforeEach(() => {
   register.mockReset();
 });
+
+// Cached queries hold gc timers that keep a single-file Jest run from exiting.
+afterEach(() => queryClient?.clear());
 
 describe('useMovementsAgent', () => {
   it('uses the movements prompt without a date and only addNewExpense', async () => {
@@ -44,7 +46,7 @@ describe('useMovementsAgent', () => {
   });
 
   it('stages a draft (no category, today) without writing to the DB, and ends with the fixed reply', async () => {
-    const { hook, requests } = await setup([addCall({ name: 'Almuerzo', amount: '4.500' })]);
+    const { hook, requests } = await setup([addNewExpenseTurn({ name: 'Almuerzo', amount: '4.500' })]);
 
     let reply = '';
     await act(async () => {
@@ -59,7 +61,7 @@ describe('useMovementsAgent', () => {
 
   it('never sends the draft as context, and marks it open until saved', async () => {
     register.mockResolvedValue({ id: 1, ...values });
-    const { hook, requests } = await setup([addCall({ name: 'Almuerzo', amount: '4500' }), { text: 'ok' }]);
+    const { hook, requests } = await setup([addNewExpenseTurn({ name: 'Almuerzo', amount: '4500' }), { text: 'ok' }]);
 
     expect(hook.result.current.draftOpen).toBe(false);
     await act(() => hook.result.current.askAgent('gasté 4500 en almuerzo'));
@@ -76,7 +78,7 @@ describe('useMovementsAgent', () => {
 
   it('confirmDraft saves and refreshes the movement list', async () => {
     register.mockResolvedValue({ id: 7, ...values });
-    const { hook, invalidate } = await setup([addCall(values)]);
+    const { hook, invalidate } = await setup([addNewExpenseTurn(values)]);
     await act(() => hook.result.current.askAgent('x'));
 
     let result: any;
@@ -98,7 +100,7 @@ describe('useMovementsAgent', () => {
         { code: 'custom', path: ['date'], message: 'Fecha inválida', input: 'x' },
       ] as any),
     );
-    const { hook } = await setup([addCall(values)]);
+    const { hook } = await setup([addNewExpenseTurn(values)]);
     await act(() => hook.result.current.askAgent('x'));
 
     let result: any;
@@ -113,7 +115,7 @@ describe('useMovementsAgent', () => {
   // record runs the real validation and "saves" only what passes it (service.test.ts checks nothing is stored).
   it.each(['', '.', '  ', null])('confirmDraft never saves an empty amount %p', async (amount) => {
     register.mockImplementation(async (input: unknown) => ({ id: 1, ...parseNewMovement(input) }));
-    const { hook } = await setup([addCall(values)]);
+    const { hook } = await setup([addNewExpenseTurn(values)]);
     await act(() => hook.result.current.askAgent('x'));
 
     let result: any;
@@ -127,7 +129,7 @@ describe('useMovementsAgent', () => {
 
   it('confirmDraft returns a message for other errors', async () => {
     register.mockRejectedValue(new Error('disk full'));
-    const { hook } = await setup([addCall(values)]);
+    const { hook } = await setup([addNewExpenseTurn(values)]);
     await act(() => hook.result.current.askAgent('x'));
 
     let result: any;
@@ -139,7 +141,7 @@ describe('useMovementsAgent', () => {
   });
 
   it('gives each staged draft a new id, even with the same values', async () => {
-    const { hook } = await setup([addCall({ name: 'Almuerzo', amount: '4500' }), addCall({ name: 'Almuerzo', amount: '4500' })]);
+    const { hook } = await setup([addNewExpenseTurn({ name: 'Almuerzo', amount: '4500' }), addNewExpenseTurn({ name: 'Almuerzo', amount: '4500' })]);
     await act(() => hook.result.current.askAgent('gasté 4500 en almuerzo'));
     await act(async () => hook.result.current.discardDraft());
     await act(() => hook.result.current.askAgent('gasté 4500 en almuerzo'));
@@ -148,7 +150,7 @@ describe('useMovementsAgent', () => {
   });
 
   it('discardDraft marks the draft discarded', async () => {
-    const { hook } = await setup([addCall(values)]);
+    const { hook } = await setup([addNewExpenseTurn(values)]);
     await act(() => hook.result.current.askAgent('x'));
 
     await act(async () => hook.result.current.discardDraft());

@@ -44,3 +44,4 @@ Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ o
 - src/container.ts: composition root. createServices(db) builds every repository and service. Never imports db/client.
 - src/utils/: platform adapters only (audio, files, whisper, llama, settings storage).
 - src/db/, src/theme/, src/i18n/, src/config/: unchanged.
+- Screen-level flow tests live in __tests__/ at the repo root, because expo-router treats test files in src/app/ as routes. They go through the screen's route entry so they survive refactors underneath.

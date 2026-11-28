@@ -29,3 +29,8 @@ export function scriptedLLM(turns: ScriptedTurn[]) {
 
   return { askLLM, requests };
 }
+
+/** A scripted turn where the model calls addNewExpense with these arguments. */
+export function addNewExpenseTurn(args: object, id = 'c'): ScriptedTurn {
+  return { toolCalls: [{ id, name: 'addNewExpense', arguments: JSON.stringify(args) }] };
+}
