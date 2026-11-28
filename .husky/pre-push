@@ -1,0 +1,5 @@
+# Same checks as CI (.github/workflows/ci.yml). Bypass in an emergency with
+# `git push --no-verify`; CI still runs them on the pull request.
+npm run lint
+npx tsc --noEmit
+npm test -- --silent

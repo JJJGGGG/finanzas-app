@@ -36,6 +36,10 @@ summary → savings, recurring-expenses, planned-purchases → movements; agent 
 Routes in `src/app/` compose features: they may call a feature's public hooks and pass the results to its components, with no logic and no data access.
 Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.md`.
 
+## Git and GitHub
+
+- Never push to main or release directly; never change GitHub repository settings, propose them instead.
+
 ## Before finishing any change
 
 - `npm run lint` and `npm test` pass, with no new warnings in files you touched.
@@ -44,4 +48,5 @@ Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.
 ## Docs and decisions
 
 - `docs/` holds longer documentation (design rationale, plans, technical debt).
+- Branch flow, branch naming and checks: `docs/contributing.md`.
 - Project decisions live in `.claude/rules/` and follow the format in `.claude/rules/recording-decisions.md`. Rules load automatically, always or by path.
