@@ -21,10 +21,20 @@ export function stripThousandsDots(value: unknown): unknown {
   return typeof value === 'string' ? value.replace(/\./g, '') : value;
 }
 
+/** Turns null and blank text into undefined, so z.coerce.number rejects them instead of coercing them to 0. */
+export function blankToUndefined(value: unknown): unknown {
+  if (value === null) return undefined;
+  if (typeof value === 'string' && value.trim() === '') return undefined;
+  return value;
+}
+
 export const NewMovementSchema = z.object({
   name: z.string().min(2),
   category: z.enum(ALLOWED_CATEGORIES),
-  amount: z.preprocess(stripThousandsDots, z.coerce.number({ error: 'El monto debe ser un número válido' })),
+  amount: z.preprocess(
+    (value) => blankToUndefined(stripThousandsDots(value)),
+    z.coerce.number({ error: 'El monto debe ser un número válido' }),
+  ),
   date: z.iso.date(),
 });
 

@@ -29,6 +29,12 @@ describe('record', () => {
     expect(await movements.list()).toEqual([]);
   });
 
+  it.each(['', '.', '  ', null])('rejects an empty amount %p and saves nothing', async (amount) => {
+    const { service, movements } = setup();
+    await expect(service.record({ ...expense, amount })).rejects.toBeInstanceOf(ZodError);
+    expect(await movements.list()).toEqual([]);
+  });
+
   it('ignores extra fields such as a model-provided id', async () => {
     const { service } = setup();
     const saved = await service.record({ ...expense, id: 999 });

@@ -1,6 +1,7 @@
 import { ZodError } from 'zod';
 import {
   ALLOWED_CATEGORIES,
+  blankToUndefined,
   groupByDate,
   type Movement,
   NewMovementSchema,
@@ -18,6 +19,16 @@ describe('stripThousandsDots', () => {
   it('passes other values through', () => {
     expect(stripThousandsDots(4500.5)).toBe(4500.5);
     expect(stripThousandsDots(null)).toBeNull();
+  });
+});
+
+describe('blankToUndefined', () => {
+  it.each([null, '', '   ', '\t'])('turns %p into undefined', (value) => {
+    expect(blankToUndefined(value)).toBeUndefined();
+  });
+
+  it.each(['4500', ' 4500 ', 0, -4500, undefined])('passes %p through', (value) => {
+    expect(blankToUndefined(value)).toBe(value);
   });
 });
 
@@ -39,9 +50,21 @@ describe('NewMovementSchema', () => {
     expect(NewMovementSchema.safeParse({ ...valid, amount }).success).toBe(false);
   });
 
-  // z.coerce.number turns these into 0 instead of rejecting them (see docs/tech-debt.md).
-  it.each(['', '.', '  ', null])('coerces amount %p to 0', (amount) => {
-    expect(NewMovementSchema.parse({ ...valid, amount }).amount).toBe(0);
+  it.each(['', '.', '  ', '\t', null])('rejects empty amount %p with the amount message', (amount) => {
+    const result = NewMovementSchema.safeParse({ ...valid, amount });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues).toEqual([
+      expect.objectContaining({ path: ['amount'], message: 'El monto debe ser un número válido' }),
+    ]);
+  });
+
+  it('still accepts an amount of 0', () => {
+    expect(NewMovementSchema.parse({ ...valid, amount: 0 }).amount).toBe(0);
+    expect(NewMovementSchema.parse({ ...valid, amount: '0' }).amount).toBe(0);
+  });
+
+  it('accepts a text amount padded with spaces', () => {
+    expect(NewMovementSchema.parse({ ...valid, amount: ' 4500 ' }).amount).toBe(4500);
   });
 
   it('keeps decimals of a numeric amount', () => {

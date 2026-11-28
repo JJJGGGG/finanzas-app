@@ -1,4 +1,5 @@
 import type { Services } from '@/container';
+import { parseNewMovement } from '@/features/movements/model';
 import { queryKeys } from '@/hooks/queryKeys';
 import { scriptedLLM } from '@/test-utils/fake-llm';
 import { agentWrapper } from '@/test-utils/providers';
@@ -106,6 +107,21 @@ describe('useMovementsAgent', () => {
     });
 
     expect(result).toEqual({ ok: false, fieldErrors: { name: 'Nombre muy corto', date: 'Fecha inválida' } });
+    expect(hook.result.current.draft?.status).toBe('review');
+  });
+
+  // record runs the real validation and "saves" only what passes it (service.test.ts checks nothing is stored).
+  it.each(['', '.', '  ', null])('confirmDraft never saves an empty amount %p', async (amount) => {
+    register.mockImplementation(async (input: unknown) => ({ id: 1, ...parseNewMovement(input) }));
+    const { hook } = await setup([addCall(values)]);
+    await act(() => hook.result.current.askAgent('x'));
+
+    let result: any;
+    await act(async () => {
+      result = await hook.result.current.confirmDraft({ ...values, amount });
+    });
+
+    expect(result).toEqual({ ok: false, fieldErrors: { amount: 'El monto debe ser un número válido' } });
     expect(hook.result.current.draft?.status).toBe('review');
   });
 
