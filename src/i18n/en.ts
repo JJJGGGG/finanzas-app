@@ -48,10 +48,16 @@ export const en: Messages = {
     editHint: 'Tap to edit',
     editAmountHint: 'Tap to edit the amount',
     checkFields: 'Check the highlighted fields.',
+    saveFailed: "Couldn't save. Try again.",
     amountErrors: {
       empty: 'Enter an amount.',
       zero: 'The amount must be more than 0.',
       invalid: 'Enter a valid amount.',
+    },
+    fieldErrors: {
+      name: { tooShort: 'The name must have at least 2 characters.' },
+      category: { invalid: 'Pick a category.' },
+      date: { invalid: 'Pick a valid date.' },
     },
     discard: 'Discard',
     save: 'Save',
@@ -97,5 +103,7 @@ export const en: Messages = {
     voiceModel: 'Voice model',
     agentModel: 'Assistant model',
     status: { pending: 'Waiting', active: 'In progress', done: 'Done', error: 'Error' },
+    failed: "Couldn't set up the assistant. Close and reopen the app.",
+    dbFailed: "Couldn't prepare the database. Close and reopen the app.",
   },
 };

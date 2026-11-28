@@ -39,7 +39,9 @@ function useDraft() {
       return { ok: true };
     } catch (err) {
       setDraft((d) => d && { ...d, status: 'review' });
-      return draftFailure(err);
+      const failure = draftFailure(err);
+      if (failure.reason === 'saveFailed') console.error('Failed to save the draft:', err);
+      return failure;
     }
   }
 

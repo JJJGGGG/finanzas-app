@@ -14,10 +14,15 @@ import { createAgentService, type LanguageModel, type SpeechToText } from './ser
 /** A loaded native model: the adapter the service uses, and how to free the native context. */
 export type LoadedModel<T> = { engine: T; release: () => void };
 
-/** Loads a native model once on mount and releases it on unmount. `load` must be a stable function. */
-export function useNativeModel<T>(load: (onProgress: (progress: number) => void) => Promise<LoadedModel<T>>) {
+type LoadModel<T> = (onProgress: (progress: number) => void) => Promise<LoadedModel<T>>;
+
+/**
+ * Loads a native model once on mount and releases it on unmount. `load` must be a stable function.
+ * A failure is logged with the step's name; the status only says it failed, so no native text reaches the UI.
+ */
+export function useNativeModel<T>(step: string, load: LoadModel<T>) {
   const [loaded, setLoaded] = useState<LoadedModel<T> | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(0);
 
   useEffect(() => {
@@ -30,16 +35,16 @@ export function useNativeModel<T>(load: (onProgress: (progress: number) => void)
         else setLoaded(m);
       })
       .catch((err) => {
-        console.error('Failed to load a model:', err);
-        setError(err?.message || 'Initialization failed.');
+        console.error(`Failed to load ${step}:`, err);
+        setFailed(true);
       });
     return () => {
       unmounted = true;
       model?.release();
     };
-  }, [load]);
+  }, [step, load]);
 
-  const status: ModelStatus = { isReady: loaded !== null, error, downloadProgress };
+  const status: ModelStatus = { isReady: loaded !== null, failed, downloadProgress };
   return { engine: loaded?.engine ?? null, status };
 }
 
@@ -77,8 +82,8 @@ export function AgentServiceProvider({ speechToText, languageModel, models, chil
 
 /** Downloads and loads Whisper and the LLM on app start, and releases them on unmount. */
 export function AgentProvider({ children }: { children: ReactNode }) {
-  const speech = useNativeModel(loadSpeechToText);
-  const language = useNativeModel(loadLanguageModel);
+  const speech = useNativeModel('Whisper', loadSpeechToText);
+  const language = useNativeModel('Qwen', loadLanguageModel);
   return (
     <AgentServiceProvider
       speechToText={speech.engine}

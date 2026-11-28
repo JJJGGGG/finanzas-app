@@ -1,6 +1,6 @@
 import type { Language } from '@/domain/language';
-import { type AmountError, type AmountResult, parseAmount } from '@/domain/money';
-import { type MovementType, NewMovementSchema } from '@/features/movements/model';
+import { type AmountResult, parseAmount } from '@/domain/money';
+import { type MovementFieldErrors, movementFieldErrors, type MovementType, NewMovementSchema } from '@/features/movements/model';
 import { ZodError } from 'zod';
 
 // The voice agent's pure parts: types, the movements prompt and tool, and the decisions
@@ -289,11 +289,6 @@ export function createMovementsToolFunctions({ stageDraft, getToday, language }:
 /** What the voice screen is doing; `listening` comes from the recorder, the rest from the agent. */
 export type AgentPhase = 'idle' | 'listening' | 'transcribing' | 'processing' | 'error';
 
-export const DRAFT_FIELDS = ['name', 'amount', 'category', 'date'] as const;
-export type DraftField = (typeof DRAFT_FIELDS)[number];
-
-const isDraftField = (field: unknown): field is DraftField => DRAFT_FIELDS.includes(field as DraftField);
-
 export type Draft = {
   // New for each staged draft, so the card resets even when the values repeat.
   id: number;
@@ -301,9 +296,9 @@ export type Draft = {
   values: DraftValues;
 };
 
-export type DraftResult =
-  | { ok: true }
-  | { ok: false; fieldErrors?: Partial<Record<DraftField, string>>; message?: string };
+/** A failed save is either invalid fields, which the card marks, or anything else, which only gets a generic message. */
+export type DraftFailure = { ok: false; reason: 'invalid'; fieldErrors: MovementFieldErrors } | { ok: false; reason: 'saveFailed' };
+export type DraftResult = { ok: true } | DraftFailure;
 
 /** A new draft to review, replacing the previous one. */
 export function nextDraft(previous: Draft | null, values: DraftValues): Draft {
@@ -315,20 +310,10 @@ export function isDraftOpen(draft: Draft | null): boolean {
   return draft?.status === 'review' || draft?.status === 'saving';
 }
 
-/** The first message per invalid draft field. */
-function draftFieldErrors(err: ZodError): Partial<Record<DraftField, string>> {
-  const fieldErrors: Partial<Record<DraftField, string>> = {};
-  for (const issue of err.issues) {
-    const field = issue.path[0];
-    if (isDraftField(field)) fieldErrors[field] ??= issue.message;
-  }
-  return fieldErrors;
-}
-
-/** Why saving failed, for the card: the first message per invalid field, or the error text. */
-export function draftFailure(err: unknown): DraftResult {
-  if (err instanceof ZodError) return { ok: false, fieldErrors: draftFieldErrors(err) };
-  return { ok: false, message: err instanceof Error ? err.message : String(err) };
+/** Why saving failed, for the card: an error code per invalid field, or a failure whose text the user never sees. */
+export function draftFailure(err: unknown): DraftFailure {
+  if (err instanceof ZodError) return { ok: false, reason: 'invalid', fieldErrors: movementFieldErrors(err) };
+  return { ok: false, reason: 'saveFailed' };
 }
 
 /** The ConfirmationCard's editable values, as the inputs hold them. */
@@ -342,9 +327,7 @@ export function toDraftForm(values: DraftValues): DraftForm {
  * The edited values to save, or why the edited amount can't be saved, with the other fields' errors
  * so the card marks every invalid field at once.
  */
-export type EditedDraft =
-  | { ok: true; values: DraftValues }
-  | { ok: false; amountError: AmountError; fieldErrors: Partial<Record<DraftField, string>> };
+export type EditedDraft = { ok: true; values: DraftValues } | { ok: false; fieldErrors: MovementFieldErrors };
 
 const EditedFieldsSchema = NewMovementSchema.pick({ name: true, category: true, date: true });
 
@@ -353,7 +336,7 @@ export function editedDraftValues(values: DraftValues, form: DraftForm): EditedD
   const amount = parseAmount(form.amount);
   if (amount.ok) return { ok: true, values: { ...form, type: values.type, amount: amount.value } };
   const fields = EditedFieldsSchema.safeParse(form);
-  return { ok: false, amountError: amount.error, fieldErrors: fields.success ? {} : draftFieldErrors(fields.error) };
+  return { ok: false, fieldErrors: { ...(fields.success ? {} : movementFieldErrors(fields.error)), amount: amount.error } };
 }
 
 /** What the amount field keeps of what was typed or pasted: its digits ("$ 4.500" → "4500"). */

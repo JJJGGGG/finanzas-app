@@ -46,10 +46,16 @@ export const es = {
     editHint: 'Toca para editar',
     editAmountHint: 'Toca para editar el monto',
     checkFields: 'Revisa los campos marcados.',
+    saveFailed: 'No se pudo guardar. Intenta de nuevo.',
     amountErrors: {
       empty: 'Ingresa un monto.',
       zero: 'El monto debe ser mayor que 0.',
       invalid: 'Ingresa un monto válido.',
+    },
+    fieldErrors: {
+      name: { tooShort: 'El nombre debe tener al menos 2 caracteres.' },
+      category: { invalid: 'Elige una categoría.' },
+      date: { invalid: 'Elige una fecha válida.' },
     },
     discard: 'Descartar',
     save: 'Guardar',
@@ -95,5 +101,7 @@ export const es = {
     voiceModel: 'Modelo de voz',
     agentModel: 'Modelo del asistente',
     status: { pending: 'En espera', active: 'En curso', done: 'Listo', error: 'Error' },
+    failed: 'No se pudo preparar el asistente. Cierra y vuelve a abrir la app.',
+    dbFailed: 'No se pudo preparar la base de datos. Cierra y vuelve a abrir la app.',
   },
 };

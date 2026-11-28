@@ -1,5 +1,12 @@
 import { ZodError } from 'zod';
-import { ALLOWED_CATEGORIES, groupByDate, type Movement, NewMovementSchema, parseNewMovement } from './model';
+import {
+  ALLOWED_CATEGORIES,
+  groupByDate,
+  type Movement,
+  movementFieldErrors,
+  NewMovementSchema,
+  parseNewMovement,
+} from './model';
 
 const valid = { name: 'Almuerzo', amount: 4500, type: 'expense' as const, category: 'Comida', date: '2026-11-25' };
 
@@ -9,29 +16,14 @@ describe('NewMovementSchema', () => {
   });
 
   // Text is parsed before saving (parseAmount, normalizeModelAmount), so the schema takes numbers only.
-  it.each([
-    '4500',
-    '4.500',
-    '',
-    0,
-    -0,
-    -4500,
-    -4500.5,
-    NaN,
-    Infinity,
-    null,
-    undefined,
-    true,
-    false,
-    [],
-    [''],
-  ])('rejects amount %p with the amount message', (amount) => {
-    const result = NewMovementSchema.safeParse({ ...valid, amount });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues).toEqual([
-      expect.objectContaining({ path: ['amount'], message: 'El monto debe ser un número válido' }),
-    ]);
-  });
+  it.each(['4500', '4.500', '', 0, -0, -4500, -4500.5, NaN, Infinity, null, undefined, true, false, [], ['']])(
+    'rejects amount %p',
+    (amount) => {
+      const result = NewMovementSchema.safeParse({ ...valid, amount });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map((issue) => issue.path)).toContainEqual(['amount']);
+    },
+  );
 
   it('rejects names shorter than 2 characters', () => {
     expect(NewMovementSchema.safeParse({ ...valid, name: 'P' }).success).toBe(false);
@@ -59,6 +51,35 @@ describe('NewMovementSchema', () => {
 
   it.each(['25-11-2026', '2026-13-01', 'ayer', ''])('rejects non-ISO date %p', (date) => {
     expect(NewMovementSchema.safeParse({ ...valid, date }).success).toBe(false);
+  });
+});
+
+describe('movementFieldErrors', () => {
+  const errorsFor = (input: object) => {
+    const result = NewMovementSchema.safeParse({ ...valid, ...input });
+    if (result.success) throw new Error('expected invalid input');
+    return movementFieldErrors(result.error);
+  };
+
+  it.each([
+    [{ name: 'P' }, { name: 'tooShort' }],
+    [{ category: 'Nada' }, { category: 'invalid' }],
+    [{ date: 'ayer' }, { date: 'invalid' }],
+    [{ amount: 0 }, { amount: 'zero' }],
+    [{ amount: -4500 }, { amount: 'zero' }],
+    [{ amount: 4500.5 }, { amount: 'invalid' }],
+    [{ amount: NaN }, { amount: 'invalid' }],
+    [{ amount: '4500' }, { amount: 'invalid' }],
+  ])('maps %p to %p', (input, codes) => {
+    expect(errorsFor(input)).toEqual(codes);
+  });
+
+  it('reports every invalid field at once', () => {
+    expect(errorsFor({ name: 'P', amount: 0, date: '' })).toEqual({ name: 'tooShort', amount: 'zero', date: 'invalid' });
+  });
+
+  it('drops issues on fields the user cannot edit', () => {
+    expect(errorsFor({ type: 'gasto' })).toEqual({});
   });
 });
 

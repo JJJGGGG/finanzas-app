@@ -1,9 +1,9 @@
 import { isSetupDone, SetupProgress, type SetupStep } from '@/components/ui/setup-progress';
-import { useT } from '@/i18n';
+import { type Messages, useT } from '@/i18n';
 import type { ReactNode } from 'react';
 
-type MigrationsStatus = { success: boolean; error?: unknown };
-type ModelStatus = { isReady: boolean; error?: unknown; downloadProgress: number };
+type MigrationsStatus = { success: boolean; failed: boolean };
+type ModelStatus = { isReady: boolean; failed: boolean; downloadProgress: number };
 
 type SetupGateProps = {
   migrations: MigrationsStatus;
@@ -12,16 +12,24 @@ type SetupGateProps = {
   children: ReactNode;
 };
 
+/** One generic message for the failure, if any; the database comes first because the app can't run without it. */
+function failureMessage(t: Messages, { migrations, speech, language }: Omit<SetupGateProps, 'children'>): string | null {
+  if (migrations.failed) return t.setup.dbFailed;
+  if (speech.failed || language.failed) return t.setup.failed;
+  return null;
+}
+
 /** Shows the setup progress until the database is migrated and both models are loaded. */
-export function SetupGate({ migrations, speech, language, children }: SetupGateProps) {
+export function SetupGate({ children, ...status }: SetupGateProps) {
+  const { migrations, speech, language } = status;
   const t = useT();
 
   const steps: SetupStep[] = [
-    { label: t.setup.database, isReady: migrations.success, error: migrations.error },
-    { label: t.setup.voiceModel, isReady: speech.isReady, error: speech.error, progress: speech.downloadProgress },
-    { label: t.setup.agentModel, isReady: language.isReady, error: language.error, progress: language.downloadProgress },
+    { label: t.setup.database, isReady: migrations.success, failed: migrations.failed },
+    { label: t.setup.voiceModel, isReady: speech.isReady, failed: speech.failed, progress: speech.downloadProgress },
+    { label: t.setup.agentModel, isReady: language.isReady, failed: language.failed, progress: language.downloadProgress },
   ];
 
   if (isSetupDone(steps)) return children;
-  return <SetupProgress steps={steps} />;
+  return <SetupProgress steps={steps} failureMessage={failureMessage(t, status)} />;
 }

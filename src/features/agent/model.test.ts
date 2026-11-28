@@ -262,24 +262,15 @@ describe('drafts', () => {
     expect(isDraftOpen(null)).toBe(false);
   });
 
-  it('draftFailure keeps the first message per field from a ZodError', () => {
+  it('draftFailure returns an error code per invalid field of a ZodError', () => {
     const err = new ZodError([
-      { code: 'custom', path: ['name'], message: 'Nombre muy corto', input: 'Pan' },
-      { code: 'custom', path: ['name'], message: 'segundo', input: 'Pan' },
-      { code: 'custom', path: ['date'], message: 'Fecha inválida', input: 'x' },
+      { code: 'custom', path: ['name'], message: 'x', input: 'P' },
+      { code: 'custom', path: ['date'], message: 'y', input: 'ayer' },
+      { code: 'custom', path: ['id'], message: 'z', input: 1 },
+      { code: 'custom', path: [0], message: 'w', input: 1 },
     ] as any);
 
-    expect(draftFailure(err)).toEqual({ ok: false, fieldErrors: { name: 'Nombre muy corto', date: 'Fecha inválida' } });
-  });
-
-  it('draftFailure ignores issues on paths that are not draft fields', () => {
-    const err = new ZodError([
-      { code: 'custom', path: ['id'], message: 'x', input: 1 },
-      { code: 'custom', path: [0], message: 'y', input: 1 },
-      { code: 'custom', path: ['amount'], message: 'Monto inválido', input: 'x' },
-    ] as any);
-
-    expect(draftFailure(err)).toEqual({ ok: false, fieldErrors: { amount: 'Monto inválido' } });
+    expect(draftFailure(err)).toEqual({ ok: false, reason: 'invalid', fieldErrors: { name: 'tooShort', date: 'invalid' } });
   });
 
   it('toDraftForm shows the amount as digits', () => {
@@ -301,12 +292,12 @@ describe('drafts', () => {
     ['-8000', 'invalid'],
   ])('editedDraftValues reports amount %p as %s', (amount, amountError) => {
     const form = { ...toDraftForm(values), category: 'Comida', amount };
-    expect(editedDraftValues(values, form)).toEqual({ ok: false, amountError, fieldErrors: {} });
+    expect(editedDraftValues(values, form)).toEqual({ ok: false, fieldErrors: { amount: amountError } });
   });
 
   it('editedDraftValues reports the other invalid fields along with the amount', () => {
     const result = editedDraftValues(values, { ...toDraftForm(values), name: 'P', category: 'Comida', amount: '' });
-    expect(result).toEqual({ ok: false, amountError: 'empty', fieldErrors: { name: expect.any(String) } });
+    expect(result).toEqual({ ok: false, fieldErrors: { name: 'tooShort', amount: 'empty' } });
   });
 
   it.each([
@@ -325,9 +316,8 @@ describe('drafts', () => {
     expect(reviewedDraftValues(values, form)).toEqual({ ...values, category: 'Comida', date: '2026-11-20' });
   });
 
-  it('draftFailure returns the message of any other error', () => {
-    expect(draftFailure(new Error('disk full'))).toEqual({ ok: false, message: 'disk full' });
-    expect(draftFailure('boom')).toEqual({ ok: false, message: 'boom' });
+  it.each([new Error('disk full'), 'boom'])('draftFailure reports %p as a save failure without its text', (err) => {
+    expect(draftFailure(err)).toEqual({ ok: false, reason: 'saveFailed' });
   });
 });
 

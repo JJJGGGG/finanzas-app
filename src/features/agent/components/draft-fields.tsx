@@ -1,16 +1,26 @@
 import { AppText } from '@/components/ui/app-text';
 import { formatNumber, parseAmount } from '@/domain/money';
-import { ALLOWED_CATEGORIES } from '@/features/movements';
+import { ALLOWED_CATEGORIES, type MovementFieldErrors } from '@/features/movements';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
-import { categoryLabel, useT } from '@/i18n';
+import { categoryLabel, type Messages, useT } from '@/i18n';
 import { color, compactMaxFontScale, minTouchTarget, radius, space, type } from '@/theme';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { HelperText, TextInput } from 'react-native-paper';
-import { amountFieldText, type DraftField, type DraftForm } from '../model';
+import { amountFieldText, type DraftForm } from '../model';
 
-export type FieldErrors = Partial<Record<DraftField, string>>;
+type FieldErrors = Partial<Record<keyof MovementFieldErrors, string>>;
+
+/** The message to show under each invalid field, in the current language. */
+export function fieldErrorTexts(t: Messages, errors: MovementFieldErrors): FieldErrors {
+  return {
+    name: errors.name && t.confirmation.fieldErrors.name[errors.name],
+    amount: errors.amount && t.confirmation.amountErrors[errors.amount],
+    category: errors.category && t.confirmation.fieldErrors.category[errors.category],
+    date: errors.date && t.confirmation.fieldErrors.date[errors.date],
+  };
+}
 
 function CategoryChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
@@ -51,9 +61,11 @@ export function CategoryPicker({ value, error, onChange }: CategoryPickerProps) 
   );
 }
 
-export function ReviewRow({ label, value, onEdit }: { label: string; value: string; onEdit: () => void }) {
+type ReviewRowProps = { label: string; value: string; error?: string; onEdit: () => void };
+
+export function ReviewRow({ label, value, error, onEdit }: ReviewRowProps) {
   const t = useT();
-  return (
+  const row = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label}: ${value}`}
@@ -68,6 +80,13 @@ export function ReviewRow({ label, value, onEdit }: { label: string; value: stri
       </AppText>
       <MaterialCommunityIcons name="pencil-outline" size={18} color={color.text.secondary} />
     </Pressable>
+  );
+  if (!error) return row;
+  return (
+    <View>
+      {row}
+      <HelperText type="error">{error}</HelperText>
+    </View>
   );
 }
 

@@ -21,9 +21,9 @@ function deferredModel() {
 describe('useNativeModel', () => {
   it('reports the download progress, then the engine once loaded', async () => {
     const model = deferredModel();
-    const hook = await renderHook(() => useNativeModel(model.load));
+    const hook = await renderHook(() => useNativeModel('Whisper', model.load));
 
-    expect(hook.result.current.status).toEqual({ isReady: false, error: null, downloadProgress: 40 });
+    expect(hook.result.current.status).toEqual({ isReady: false, failed: false, downloadProgress: 40 });
     expect(hook.result.current.engine).toBeNull();
 
     await act(async () => model.resolve());
@@ -31,20 +31,22 @@ describe('useNativeModel', () => {
     expect(hook.result.current.engine).toEqual({ name: 'engine' });
   });
 
-  it('reports a load failure', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
+  it('reports a load failure without its text and logs it with the step name', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
     const model = deferredModel();
-    const hook = await renderHook(() => useNativeModel(model.load));
+    const hook = await renderHook(() => useNativeModel('Whisper', model.load));
+    const err = new Error('no space left');
 
-    await act(async () => model.reject(new Error('no space left')));
+    await act(async () => model.reject(err));
 
-    expect(hook.result.current.status).toEqual({ isReady: false, error: 'no space left', downloadProgress: 40 });
+    expect(hook.result.current.status).toEqual({ isReady: false, failed: true, downloadProgress: 40 });
+    expect(log).toHaveBeenCalledWith('Failed to load Whisper:', err);
     jest.restoreAllMocks();
   });
 
   it('releases the model on unmount', async () => {
     const model = deferredModel();
-    const hook = await renderHook(() => useNativeModel(model.load));
+    const hook = await renderHook(() => useNativeModel('Whisper', model.load));
     await act(async () => model.resolve());
 
     await act(async () => hook.unmount());
@@ -54,7 +56,7 @@ describe('useNativeModel', () => {
 
   it('releases a model that finishes loading after unmount', async () => {
     const model = deferredModel();
-    const hook = await renderHook(() => useNativeModel(model.load));
+    const hook = await renderHook(() => useNativeModel('Whisper', model.load));
 
     await act(async () => hook.unmount());
     expect(model.release).not.toHaveBeenCalled();
