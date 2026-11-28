@@ -1,5 +1,5 @@
 import { AgentLauncher } from '@/features/agent';
-import { TAB_BAR_HEIGHT } from '@/components/ui/screen';
+import { useRecordBarInset } from '@/components/ui/screen';
 import { useT } from '@/i18n';
 import { color } from '@/theme';
 import { Tabs, useRouter } from 'expo-router';
@@ -9,13 +9,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 export default function TabLayout() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const recordBarInset = useRecordBarInset();
   const t = useT();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarStyle: [styles.tabBar, { height: TAB_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom }],
+        tabBarStyle: [styles.tabBar, { height: recordBarInset, paddingBottom: insets.bottom }],
       }}
     >
       <Tabs.Screen

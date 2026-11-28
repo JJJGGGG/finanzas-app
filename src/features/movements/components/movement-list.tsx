@@ -2,7 +2,7 @@ import { AppText } from '@/components/ui/app-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { MoneyText } from '@/components/ui/money-text';
-import { TAB_BAR_HEIGHT } from '@/components/ui/screen';
+import { useRecordBarInset } from '@/components/ui/screen';
 import { formatDate } from '@/domain/dates';
 import type { Language } from '@/domain/language';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
@@ -12,7 +12,6 @@ import { color, space } from '@/theme';
 import { useState } from 'react';
 import { SectionList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Menu } from 'react-native-paper';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { groupByDate, type Movement } from '../model';
 
 type MovementListProps = {
@@ -58,7 +57,7 @@ export function MovementList({ movements }: MovementListProps) {
   const { masked } = useMaskSetting();
   const t = useT();
   const { fontScale } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
+  const recordBarInset = useRecordBarInset();
   const stacked = fontScale >= STACK_FONT_SCALE;
 
   // Movements arrive ordered by date desc, so grouping keeps that order.
@@ -79,7 +78,7 @@ export function MovementList({ movements }: MovementListProps) {
       sections={sections}
       keyExtractor={(item) => String(item.id)}
       stickySectionHeadersEnabled
-      contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + space[4] }}
+      contentContainerStyle={{ paddingBottom: recordBarInset + space[4] }}
       renderSectionHeader={({ section }) => (
         <View style={styles.sectionHeader}>
           <AppText variant="label" tone="secondary" accessibilityRole="header">

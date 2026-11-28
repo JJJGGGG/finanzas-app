@@ -20,7 +20,7 @@ export const es = {
     launcherLabel: 'Registrar un gasto por voz',
     launcherHint: 'Abre el asistente de voz',
     introTitle: '¿Qué gasto quieres registrar?',
-    introBody: 'Mantén presionado el micrófono y di, por ejemplo: «Almuerzo, doce mil pesos, hoy».',
+    introBody: 'Mantén presionado el micrófono y di, por ejemplo: «Almuerzo, doce mil pesos».',
     retry: 'Reintentar',
     errorPermission: 'No hay permiso para usar el micrófono. Actívalo en los ajustes del sistema.',
     errorGeneric: 'No se pudo procesar lo que dijiste. Inténtalo de nuevo.',
