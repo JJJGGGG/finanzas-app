@@ -1,4 +1,4 @@
-import { DrawerFooter } from '@/components/ui/drawer-footer';
+import { DrawerFooter } from './drawer-footer';
 import { TAB_BAR_HEIGHT } from '@/components/ui/screen';
 import { SettingsProviders } from '@/test/providers';
 import { render, screen } from '@testing-library/react-native';

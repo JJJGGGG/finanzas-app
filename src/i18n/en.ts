@@ -22,7 +22,7 @@ export const en: Messages = {
     launcherLabel: 'Record an expense by voice',
     launcherHint: 'Opens the voice assistant',
     introTitle: 'What expense do you want to record?',
-    introBody: 'Press and hold the microphone and say, for example: “Lunch, twelve thousand pesos, today”.',
+    introBody: 'Press and hold the microphone and say, for example: “Lunch, twelve thousand pesos”.',
     retry: 'Retry',
     errorPermission: 'No permission to use the microphone. Turn it on in the system settings.',
     errorGeneric: "Couldn't process what you said. Please try again.",
