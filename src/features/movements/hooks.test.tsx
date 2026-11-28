@@ -6,15 +6,32 @@ import type { ReactNode } from 'react';
 import { ZodError } from 'zod';
 import { useMovements, useRecordMovement } from './hooks';
 import type { Movement } from './model';
+import type { MovementRepository } from './repository';
 import { createFakeMovementRepository } from './repository.fake';
 import { createMovementService } from './service';
 
 const expense = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
 
-function setup(initial: Movement[] = []) {
-  const services = { movements: createMovementService({ movements: createFakeMovementRepository(initial) }) };
-  // No gc timer, so Jest can exit after the run
-  const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } });
+/** A repository whose list stays pending until the test resolves it, so "before the first load" is deterministic. */
+function withPendingList() {
+  let resolveList: (movements: Movement[]) => void = () => {};
+  const pending = new Promise<Movement[]>((resolve) => {
+    resolveList = resolve;
+  });
+  const repository: MovementRepository = { ...createFakeMovementRepository(), list: () => pending };
+  return { repository, resolveList };
+}
+
+let queryClient: QueryClient;
+
+// An uncleared QueryClient keeps timers alive and Jest never exits.
+afterEach(() => {
+  queryClient.clear();
+});
+
+function setup(repository: MovementRepository = createFakeMovementRepository()) {
+  const services = { movements: createMovementService({ movements: repository }) };
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
@@ -26,19 +43,25 @@ function setup(initial: Movement[] = []) {
 
 describe('useMovements', () => {
   it('returns [] until the first load resolves, then the movements', async () => {
-    const { wrapper } = setup([{ id: 1, ...expense }]);
+    const { repository, resolveList } = withPendingList();
+    const { wrapper } = setup(repository);
     const { result } = await renderHook(() => useMovements(), { wrapper });
     expect(result.current.data).toEqual([]);
+
+    await act(async () => resolveList([{ id: 1, ...expense }]));
     await waitFor(() => expect(result.current.data).toEqual([{ id: 1, ...expense }]));
   });
 
   it('is loading until the first load resolves', async () => {
-    const { wrapper } = setup([{ id: 1, ...expense }]);
+    const { repository, resolveList } = withPendingList();
+    const { wrapper } = setup(repository);
     const { result } = await renderHook(() => useMovements(), { wrapper });
     expect(result.current.isLoading).toBe(true);
     expect(result.current.isPending).toBe(true);
+
+    await act(async () => resolveList([]));
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.isPending).toBe(false);
+    await waitFor(() => expect(result.current.isPending).toBe(false));
   });
 });
 

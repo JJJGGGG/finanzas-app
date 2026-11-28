@@ -175,8 +175,10 @@ describe('agent writes need confirmation', () => {
   });
 
   // Staging is the only side effect available: the module has no way to write.
+  // Its only movements import is the pure model: not the index (which exports useRecordMovement),
+  // not the repository, service or hooks, and nothing from db/.
   it('the definition module never imports the DB layer', () => {
     const src = require('fs').readFileSync(require.resolve('./movements-agent-definition.ts'), 'utf8');
-    expect(src).not.toMatch(/movement-repository|@\/db\/client|registerMovement/);
+    expect(src).not.toMatch(/features\/movements(['"]|\/(?!model['"]))|@\/db\//);
   });
 });

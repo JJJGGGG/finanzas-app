@@ -3,7 +3,7 @@ name: data-storage
 description: Where data lives — application data in Drizzle, user settings in expo-sqlite/kv-store.
 paths:
   - "src/db/**"
-  - "src/utils/db/**"
+  - "src/features/*/repository*.ts"
   - "src/utils/settings/**"
   - "src/hooks/**"
   - "drizzle/**"

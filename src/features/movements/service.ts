@@ -8,10 +8,11 @@ export function createMovementService({ movements }: Deps) {
     /** Every movement, newest date first. */
     list: (): Promise<Movement[]> => movements.list(),
 
-    /** Saves a movement from user or agent input. Throws a ZodError, and saves nothing, when a field is invalid. */
-    async record(input: unknown): Promise<Movement> {
-      return movements.insert(parseNewMovement(input));
-    },
+    /**
+     * Saves a movement from user or agent input. Rejects with a ZodError, and saves nothing, when a field is invalid
+     * (async, so it rejects instead of throwing synchronously).
+     */
+    record: async (input: unknown): Promise<Movement> => movements.insert(parseNewMovement(input)),
   };
 }
 

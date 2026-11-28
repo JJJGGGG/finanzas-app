@@ -4,7 +4,6 @@ const expoConfig = require('eslint-config-expo/flat');
 const boundaries = require('eslint-plugin-boundaries');
 
 // Import patterns for no-restricted-imports, each in relative and `@/` alias form.
-// '**/db/*' also matches src/utils/db/*, on purpose: it's the legacy movement repository.
 const dbAccess = ['drizzle-orm', 'drizzle-orm/*', '**/db/*', '@/db/*'];
 const reactAndNative = [
   'react',
@@ -75,11 +74,8 @@ const policy = (from, allow) => ({ from, allow: { to: allow } });
 
 // Who may import whom. Anything not listed is an error.
 const policies = [
-  // Phase 5 removes 'legacy' and 'db' from app
-  policy(ofType('app'), [
-    ...ofType('feature', 'ui', 'providers', 'domain', 'utils', ...supportTypes),
-    ...ofType('legacy', 'db'),
-  ]),
+  // Phase 5 removes 'legacy' from app
+  policy(ofType('app'), [...ofType('feature', 'ui', 'providers', 'domain', 'utils', ...supportTypes), ...ofType('legacy')]),
   policy(ofType('legacy'), [
     ...ofType('feature', 'ui', 'providers', 'domain', 'utils', ...supportTypes),
     ...ofType('legacy', 'db', 'container', 'test'),
@@ -97,7 +93,7 @@ const policies = [
   policy(ofType('providers'), ofType('container', 'db', ...supportTypes, 'utils')),
   policy(ofType('container'), ofType('feature', 'db', 'domain', 'utils')),
   policy(ofType('db'), ofType(...supportTypes)),
-  policy(ofType('utils'), ofType(...supportTypes, 'domain', 'db')), // Phase 5 removes 'db'
+  policy(ofType('utils'), ofType(...supportTypes, 'domain')),
   policy(ofType('test'), ofType('db', 'domain', 'providers', 'feature', 'legacy')), // Phase 5 removes 'legacy'
   policy(ofType('support'), ofType('support')), // theme and config stay strict: no i18n
   policy(ofType('i18n'), ofType(...supportTypes, 'providers', 'utils')),

@@ -15,6 +15,8 @@ When an Expo API fails, read the Expo v57 docs (see `.claude/rules/expo.md`).
 
 ## 1. Current state
 
+> The audit and plan sections (1, 6 and 7) predate the Phase 3 refactor (`src/features/movements/`), so their file paths and names may be outdated.
+
 **Styling approach:** each file uses `StyleSheet.create` with literal values. react-native-paper 5 supplies DataTable, Menu and IconButton through `PaperProvider theme={MD2LightTheme}` (`src/app/_layout.tsx:18`). There are no shared tokens, theme hook or dark mode. The system will keep StyleSheet plus Paper and add no new library.
 
 **Main inconsistencies:**
@@ -143,7 +145,7 @@ Shadow rendering differs between the platforms:
 ### Money semantics
 - **MoneyText:** every amount renders through a `MoneyText` that uses `formatMoney` (Intl.NumberFormat).
   - The locale comes from the language setting.
-  - Currency is CLP with 0 decimals. This is an assumption based on the dot-thousands parsing in `src/db/schema.ts`; confirm it before implementing.
+  - Currency is CLP with 0 decimals. This is an assumption based on the dot-thousands parsing (`stripThousandsDots` in `src/features/movements/model.ts`); confirm it before implementing.
 - **Direction is never shown by color alone:**
 
   | Direction | Sign | Icon | Color | Spoken label |
@@ -180,9 +182,9 @@ Each state change is announced to screen readers (live region or announce).
    - Name, category chip and a formatted date as rows that can each be edited.
 3. **Correcting fields:**
    - Tapping a row edits it inline (TextField, CategoryChip group with ALLOWED_CATEGORIES, date field).
-   - Errors from `MovementInsertSchema` show under the field they belong to, in `status.danger`.
+   - Errors from `NewMovementSchema` show under the field they belong to, in `status.danger`.
 4. **Actions:**
-   - "Guardar" (primary): calls `registerMovement`.
+   - "Guardar" (primary): calls `useRecordMovement` (`movements.record`).
    - "Descartar" (tertiary).
    - The user can also correct the draft by speaking again.
 5. **After saving:** the card collapses to a `status.success` "Guardado" state with a check icon, and the spendings list refreshes.
