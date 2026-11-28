@@ -37,15 +37,12 @@ const noTestHelpers = ban(testHelpers, TEST_HELPERS_ONLY_IN_TESTS);
 const tests = ['**/*.test.ts', '**/*.test.tsx'];
 
 // Folders by type. First match wins, so specific paths come first.
-// 'legacy' = not migrated yet: may import anything. Empty by Phase 5.
 const elements = [
   { type: 'app', pattern: 'src/app' },
   { type: 'feature', pattern: 'src/features/*', capture: ['feature'] },
   { type: 'domain', pattern: 'src/domain' },
   { type: 'ui', pattern: 'src/components/ui' },
-  { type: 'legacy', pattern: 'src/components' },
   { type: 'providers', pattern: 'src/hooks' },
-  { type: 'container', pattern: 'src/container.ts', mode: 'file' },
   { type: 'db', pattern: 'src/db' },
   { type: 'utils', pattern: 'src/utils' },
   { type: 'test', pattern: 'src/test' },
@@ -54,7 +51,11 @@ const elements = [
   { type: 'support', pattern: 'src/config' },
 ];
 
+// Single files belong to no folder element, so boundaries 7 classifies them with file descriptors.
+const files = [{ pattern: 'src/container.ts', category: 'container' }];
+
 const ofType = (...types) => types.map((t) => ({ element: { type: t } }));
+const container = { file: { categories: 'container' } };
 // i18n is allowed wherever support is
 const supportTypes = ['support', 'i18n'];
 const feature = (...names) => names.map((name) => ({ element: { type: 'feature', captured: { feature: name } } }));
@@ -64,13 +65,8 @@ const policy = (from, allow) => ({ from, allow: { to: allow } });
 // Who may import whom. Anything not listed is an error.
 const policies = [
   // domain/ is the shared kernel: every element may import it
-  policy(ofType(...new Set(elements.map((e) => e.type))), ofType('domain')),
-  // Phase 5 removes 'legacy' from app
-  policy(ofType('app'), [...ofType('feature', 'ui', 'providers', 'utils', ...supportTypes), ...ofType('legacy')]),
-  policy(ofType('legacy'), [
-    ...ofType('feature', 'ui', 'providers', 'utils', ...supportTypes),
-    ...ofType('legacy', 'db', 'container', 'test'),
-  ]),
+  policy([...ofType(...new Set(elements.map((e) => e.type))), container], ofType('domain')),
+  policy(ofType('app'), ofType('feature', 'ui', 'providers', 'utils', ...supportTypes)),
   policy(feature('movements'), sharedForFeatures),
   policy(feature('savings', 'recurring-expenses', 'planned-purchases', 'agent'), [
     ...sharedForFeatures,
@@ -81,11 +77,11 @@ const policies = [
     ...feature('movements', 'savings', 'recurring-expenses', 'planned-purchases'),
   ]),
   policy(ofType('ui'), ofType(...supportTypes)),
-  policy(ofType('providers'), ofType('container', 'db', ...supportTypes, 'utils')),
-  policy(ofType('container'), ofType('feature', 'db', 'utils')),
+  policy(ofType('providers'), [container, ...ofType('db', ...supportTypes, 'utils')]),
+  policy([container], ofType('feature', 'db', 'utils')),
   policy(ofType('db'), ofType(...supportTypes)),
   policy(ofType('utils'), ofType(...supportTypes)),
-  policy(ofType('test'), ofType('db', 'providers', 'feature', 'legacy')), // Phase 5 removes 'legacy'
+  policy(ofType('test'), ofType('db', 'providers', 'feature')),
   policy(ofType('support'), ofType('support')), // theme and config stay strict: no i18n
   policy(ofType('i18n'), ofType(...supportTypes, 'providers', 'utils')),
   // Last, so it overrides the allows above: other folders reach a feature only through index.ts,
@@ -102,14 +98,15 @@ module.exports = defineConfig([
     ignores: ['dist/*', 'drizzle/*', '.baseline/*'],
   },
 
-  // Size and complexity: strict for logic
+  // Size and complexity: strict for logic. Targets are complexity 8 and 40 lines; parseToolArgs (10)
+  // and useVoiceAgent (48 lines) set today's limits until they're split (docs/tech-debt.md).
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {
-      complexity: ['warn', 10],
-      'max-depth': ['warn', 3],
-      'max-params': ['warn', 4],
-      'max-lines-per-function': ['warn', { max: 50, skipBlankLines: true, skipComments: true }],
+      complexity: ['error', 10],
+      'max-depth': ['error', 3],
+      'max-params': ['error', 4],
+      'max-lines-per-function': ['error', { max: 48, skipBlankLines: true, skipComments: true }],
     },
   },
 
@@ -117,8 +114,8 @@ module.exports = defineConfig([
   {
     files: ['src/app/**/*.tsx', 'src/components/**/*.tsx', 'src/features/*/components/**/*.tsx'],
     rules: {
-      complexity: ['warn', 15],
-      'max-lines-per-function': ['warn', { max: 120, skipBlankLines: true, skipComments: true }],
+      complexity: ['error', 12],
+      'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }],
     },
   },
 
@@ -131,9 +128,12 @@ module.exports = defineConfig([
       'import/resolver': { typescript: { alwaysTryTypes: true } },
       'boundaries/include': ['src/**/*'],
       'boundaries/elements': elements,
+      'boundaries/files': files,
     },
     rules: {
       'boundaries/dependencies': ['error', { default: 'disallow', policies }],
+      // A file outside every element and file descriptor is outside the architecture.
+      'boundaries/no-unknown-files': 'error',
     },
   },
 
