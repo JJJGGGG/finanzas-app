@@ -66,7 +66,10 @@ export const en: Messages = {
   },
   movements: {
     emptyTitle: 'No expenses yet',
-    emptyBody: 'Tap the microphone and dictate your first expense.',
+    emptyBody: 'Add one.',
+    loading: 'Loading expenses',
+    loadError: "Couldn't load the expenses.",
+    retry: 'Retry',
     options: (name: string) => `Options for ${name}`,
     edit: 'Edit',
     delete: 'Delete',

@@ -1,0 +1,83 @@
+// The expenses screen's loading, error and empty states, through its route entry.
+// Lives outside src/app/ because expo-router would load a test file there as a route.
+import Gastos from '@/app/(tabs)/(drawer)/gastos';
+import { createServices, type Services } from '@/container';
+import { createQueryClient } from '@/hooks/QueryProvider';
+import { queryKeys } from '@/hooks/queryKeys';
+import { ServicesContext } from '@/hooks/services';
+import type { Movement } from '@/features/movements';
+import { createTestDb } from '@/test/testDb';
+import { SettingsProviders } from '@/test/providers';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import Storage from 'expo-sqlite/kv-store';
+import type { ReactNode } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } };
+
+let services: Services;
+let queryClient: QueryClient;
+
+beforeEach(async () => {
+  await (Storage as any).clear();
+  services = createServices(await createTestDb());
+  queryClient = createQueryClient();
+});
+
+// Cached queries hold gc timers that keep a single-file Jest run from exiting.
+afterEach(() => {
+  queryClient.clear();
+  jest.restoreAllMocks();
+});
+
+function Wrapper({ children }: { children: ReactNode }) {
+  return (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <QueryClientProvider client={queryClient}>
+        <ServicesContext.Provider value={services}>
+          <SettingsProviders>{children}</SettingsProviders>
+        </ServicesContext.Provider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
+  );
+}
+
+const renderScreen = () => render(<Gastos />, { wrapper: Wrapper });
+
+describe('Expenses screen', () => {
+  it('shows a spinner while the movements load', async () => {
+    jest.spyOn(services.movements, 'list').mockReturnValue(new Promise<Movement[]>(() => {}));
+    await renderScreen();
+    expect(screen.getByLabelText('Cargando gastos')).toBeTruthy();
+  });
+
+  it('shows the empty state when there are no movements', async () => {
+    await renderScreen();
+    expect(await screen.findByText('Aún no hay gastos')).toBeTruthy();
+    expect(screen.getByText('Agrega uno.')).toBeTruthy();
+  });
+
+  it('shows an error with a retry that loads the movements again', async () => {
+    const list = jest.spyOn(services.movements, 'list').mockRejectedValueOnce(new Error('db locked'));
+    await renderScreen();
+
+    expect(await screen.findByText('No se pudieron cargar los gastos.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Reintentar'));
+
+    expect(await screen.findByText('Aún no hay gastos')).toBeTruthy();
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the loaded movements below the error when a later refetch fails', async () => {
+    const lunch: Movement = { id: 1, name: 'Almuerzo', category: 'Comida', amount: 4500, type: 'expense', date: '2026-11-25' };
+    jest.spyOn(services.movements, 'list').mockResolvedValueOnce([lunch]).mockRejectedValueOnce(new Error('db locked'));
+    await renderScreen();
+    expect(await screen.findByText('Almuerzo')).toBeTruthy();
+
+    await act(() => queryClient.invalidateQueries({ queryKey: queryKeys.movements.all }));
+
+    expect(await screen.findByText('No se pudieron cargar los gastos.')).toBeTruthy();
+    expect(screen.getByText('Almuerzo')).toBeTruthy();
+  });
+});
