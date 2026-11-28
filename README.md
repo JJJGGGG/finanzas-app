@@ -1,56 +1,174 @@
-# Welcome to your Expo app 👋
+# Zeogloo
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A privacy-first personal finance app that runs entirely on your phone, with a local voice assistant. No account, no cloud: your data never leaves the device.
 
-## Get started
+<!-- SCREENSHOTS -->
 
-1. Install dependencies
+<!-- DEMO GIF -->
 
-   ```bash
-   npm install
-   ```
+## Features
 
-2. Start the app
+- **Record expenses by voice.** Say something like "I spent twelve thousand pesos on Uber Eats" and the app fills in the expense for you.
+- **An assistant that only drafts.** The on-device assistant prepares a draft; you check it in a confirmation card, adjust the name, amount, category or date, and nothing is saved until you confirm.
+- **Expense list.** Everything you've recorded, in one place.
+- **Spanish and English.** Switch the language from the side menu.
+- **Hide amounts.** Mask every amount on screen with one tap, for when someone is looking over your shoulder.
 
-   ```bash
-   npx expo start
-   ```
+What's coming next is in [ROADMAP.md](ROADMAP.md).
 
-In the output, you'll find options to open the app in a
+## How it works
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Everything happens on the phone:
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```
+microphone
+   │  audio
+   ▼
+Whisper (whisper.rn)            speech → text
+   │  transcript
+   ▼
+Qwen (llama.rn)                 text → a tool call that stages a draft expense
+   │  draft
+   ▼
+Confirmation card               you review, edit and confirm
+   │  confirmed expense
+   ▼
+SQLite (Drizzle)                stored on the device
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+The speech and language models are downloaded once, on first launch. After that the app works fully offline: no network calls, no backend, no analytics.
 
-### Other setup steps
+## Getting started
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+### Prerequisites
 
-## Learn more
+- [Node.js](https://nodejs.org/) (LTS) and npm.
+- A JDK and the Android SDK, set up as described in Expo's [Android development environment guide](https://docs.expo.dev/get-started/set-up-your-environment/?platform=android&device=physical&mode=development-build&buildEnv=local).
+- A physical Android device with USB or wireless debugging turned on. [docs/testing_on_phone.md](docs/testing_on_phone.md) shows how to connect one with `adb`.
 
-To learn more about developing your project with Expo, look at the following resources:
+The app uses native modules (`whisper.rn`, `llama.rn`) that Expo Go doesn't include, so it runs as a [development build](https://docs.expo.dev/develop/development-builds/introduction/), not in Expo Go.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### Run it
 
-## Join the community
+```sh
+git clone https://github.com/JJJGGGG/zeogloo.git
+cd zeogloo
+npm install
+npm run android    # builds the development build, installs it on the connected phone and starts Metro
+```
 
-Join our community of developers creating universal apps.
+After the first build, `npm start` is enough to start the dev server; rebuild with `npm run android` when native dependencies change.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Optional settings (database name, dev-only flags) go in a `.env` file: copy `.env.example` to `.env` and read the comments there.
+
+### First launch
+
+On first launch the app downloads its two models from Hugging Face: a Whisper model for speech recognition and a Qwen model for the assistant (the files are set in [src/config/app-config.ts](src/config/app-config.ts)). <!-- MODEL SIZES --> The setup screen shows the progress, and the app opens once both are loaded. Use Wi-Fi for this step.
+
+### Supported devices
+
+Android only for now.
+
+<!-- MINIMUM DEVICE: RAM / storage -->
+
+## Development
+
+| Command | What it does |
+|---|---|
+| `npm start` | Start the Expo dev server. |
+| `npm run android` | Build and install the development build on a connected Android device. |
+| `npm test` | Run the Jest tests. |
+| `npm run lint` | Run the linter, including the architecture rules. |
+| `npm run eval:agent` | Run the agent evals against a local model server (see below). |
+| `npm run eval:whisper` | Run the Whisper speech-recognition benchmark (see below). |
+| `npm run eval:whisper:add` | Import benchmark clips recorded on the phone. |
+
+### Agent evals
+
+The agent evals run the assistant's real prompt and tools against the same Qwen model on your computer and check the tool calls it makes. They need `llama-server` (from [llama.cpp](https://github.com/ggml-org/llama.cpp)) and the model file in `evals/models/`:
+
+```sh
+llama-server -m evals/models/<model>.gguf --jinja -c 4096 --port 8080   # in one terminal
+npm run eval:agent                                                      # in another
+```
+
+Setup, options and how to read the output: [evals/README.md](evals/README.md). Results over time and when to rerun them: [docs/benchmarks/agent-benchmark.md](docs/benchmarks/agent-benchmark.md).
+
+### Whisper benchmark
+
+The Whisper benchmark measures transcription accuracy on recorded phrases. The phrases are in the repo, but the recordings are not, so you need to record your own first: see [Record your own clips](docs/benchmarks/whisper-benchmark.md#record-your-own-clips) in [docs/benchmarks/whisper-benchmark.md](docs/benchmarks/whisper-benchmark.md).
+
+### Dev flags
+
+Dev-only behavior (benchmark recording mode, agent logs) is turned on with `EXPO_PUBLIC_*` flags in `.env`, documented in `.env.example`. They have no effect in production builds.
+
+## Architecture
+
+The code is organized feature-first ("screaming architecture"): each domain lives in its own folder with everything it needs, so a change usually stays inside one folder.
+
+```
+src/
+├── app/              screens and routes (expo-router); they compose features, with no logic
+├── features/
+│   ├── agent/        the voice assistant: speech, model, tools, confirmation card
+│   └── movements/    recording and listing movements
+├── domain/           shared kernel: money, dates, language (pure)
+├── components/ui/    design system, domain-free
+├── hooks/            app-wide providers, query keys, database migrations
+├── db/               Drizzle client and schema
+├── utils/            platform adapters (audio, files, Whisper, llama, settings)
+├── config/           app configuration (models, database name)
+├── i18n/             UI copy in Spanish and English
+├── theme/            design tokens and themes
+└── container.ts      composition root: builds every repository and service
+__tests__/            screen-level flow tests
+drizzle/              database migrations
+evals/                agent evals and Whisper benchmark (run on the computer)
+```
+
+- **Layers inside a feature:** `components/ → hooks.ts → service.ts → repository.ts → db/`, with `model.ts` (types and pure functions) usable from all of them. Business rules live in the service; only the repository touches the database.
+- **Between features:** dependencies go one way, and only through each feature's `index.ts`. Each table has one owner feature.
+- **Enforced by lint:** [`eslint-plugin-boundaries`](https://github.com/javierbrea/eslint-plugin-boundaries) checks the folder dependencies, and file-level rules keep each layer to its job, so a wrong import fails `npm run lint`.
+- **Data flow:** [TanStack Query](https://tanstack.com/query) is the only way the UI reads and writes data, on top of local SQLite through [Drizzle](https://orm.drizzle.team/). Queries never poll; every write invalidates the queries it changes.
+- **Composition root:** `src/container.ts` wires repositories and services together, so services receive their dependencies and can be tested with fakes.
+
+Details and the reasons behind each choice: [.claude/rules/architecture.md](.claude/rules/architecture.md).
+
+## Quality and testing
+
+- **Characterization tests before refactors.** Before a large refactor, the current behavior is pinned with tests first, so the refactor can be checked against them.
+- **Repository tests against real SQLite.** Repository tests run the real queries and migrations on an in-memory SQLite database, not on mocks.
+- **Screen-level flow tests** in `__tests__/` go through a screen's route entry, so they survive refactors underneath.
+- **Agent evals as a regression baseline.** The agent evals run the same cases against the real model and record the results, so a prompt or model change is compared against the previous run instead of judged by feel. See [docs/benchmarks/agent-benchmark.md](docs/benchmarks/agent-benchmark.md).
+
+## Built with Claude Code
+
+This project is developed with [Claude Code](https://claude.com/claude-code). The repo holds the setup that keeps AI-assisted changes consistent:
+
+- **[CLAUDE.md](CLAUDE.md)**: the project overview, commands, repository map and the checklist every change must pass.
+- **[.claude/rules/](.claude/rules/)**: architecture, code style and UI rules. Some always load, others only when working on matching paths.
+- **Recorded decisions:** project decisions are written down in `.claude/rules/` with the reason and side effects, in the format in [recording-decisions.md](.claude/rules/recording-decisions.md), so later sessions don't undo them.
+- **[clean-code-reviewer](.claude/agents/clean-code-reviewer.md)**: a read-only review agent that checks the diff against the architecture and code-style rules before a change is finished.
+- **Lint after every edit:** a hook in [.claude/settings.json](.claude/settings.json) runs ESLint on each file Claude edits ([lint-file.mjs](.claude/hooks/lint-file.mjs)) and sends the errors back to be fixed right away.
+- **Technical debt:** known issues left for later go to [docs/tech-debt.md](docs/tech-debt.md), through a [skill](.claude/skills/tech-debt/SKILL.md).
+
+## Contributing
+
+- **Branches:** every change goes on a new branch and reaches `main` through a pull request. Direct pushes to `main` are disabled.
+- **`release`:** holds stable code only.
+- **Before opening a pull request:** `npm run lint` and `npm test` must pass.
+
+## Models and credits
+
+Zeogloo downloads these models on first launch. The exact files are set in [src/config/app-config.ts](src/config/app-config.ts); the licenses below are the ones stated on each model card.
+
+| Model | File | Source | License |
+|---|---|---|---|
+| OpenAI Whisper, converted to ggml | `ggml-small.bin` | [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp) | MIT |
+| Qwen2.5 1.5B Instruct, GGUF | `qwen2.5-1.5b-instruct-q4_k_m.gguf` | [Qwen/Qwen2.5-1.5B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF) | Apache 2.0 |
+
+On the phone, the models run through [whisper.rn](https://github.com/mybigday/whisper.rn) and [llama.rn](https://github.com/mybigday/llama.rn), the React Native bindings for [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and [llama.cpp](https://github.com/ggml-org/llama.cpp).
+
+## License
+
+Zeogloo's code is released under the [MIT](LICENSE) license. The models above keep their own licenses.
