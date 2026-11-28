@@ -1,6 +1,5 @@
 # Technical debt
 
-- **Add git hooks for type checking and lint.** Run `npx tsc --noEmit` and `npx expo lint` in a pre-commit (or pre-push) hook, so checks don't depend on an agent running them and spending tokens.
 - **Show loading and error state on the expenses screen.** `src/app/(tabs)/(drawer)/gastos.tsx` reads only `data` from `useMovements()` (`src/features/movements/hooks.ts`), which is `[]` until loaded, so it can't tell "still loading" from "no movements", and a failed query looks like an empty list. Use the hook's `isLoading` and `error` to show a loading state and an error banner.
 - **Merge the settings helpers.** `src/utils/settings/language-setting.ts` and `mask-setting.ts` repeat the same get/parse/save code. Replace it with a typed `createSetting(key, parse, serialize)` helper. Low priority until a third setting is added.
 - **Update the outdated Expo packages.** `npx expo install --check` lists about 13 packages behind the versions SDK 57 expects (for example `expo-router` 57.0.19 → ~57.0.32, `expo-sqlite`, `expo-linking`; `react-native-get-random-values` is 2.0.0 where ~1.11.0 is expected). Run `npx expo install --fix`, rebuild the dev client (`npm run android`) and retest on the phone.

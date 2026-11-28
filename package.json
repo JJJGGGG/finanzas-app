@@ -56,6 +56,7 @@
     "eslint-config-expo": "~57.0.2",
     "eslint-import-resolver-typescript": "^4.4.5",
     "eslint-plugin-boundaries": "^7.4.5",
+    "husky": "^9.1.7",
     "test-renderer": "^1.3.1",
     "tsx": "^4.23.13",
     "typescript": "~6.0.3"
@@ -70,7 +71,8 @@
     "test": "jest",
     "eval:agent": "tsx evals/movements-agent.eval.ts",
     "eval:whisper": "tsx evals/whisper/whisper.eval.ts",
-    "eval:whisper:add": "tsx evals/whisper/add-clips.ts"
+    "eval:whisper:add": "tsx evals/whisper/add-clips.ts",
+    "prepare": "husky"
   },
   "private": true
 }
