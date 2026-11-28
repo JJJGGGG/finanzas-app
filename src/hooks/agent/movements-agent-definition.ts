@@ -1,4 +1,4 @@
-import { MovementInsertSchema } from "@/db/schema";
+import { NewMovementSchema } from "@/features/movements/model";
 import { parseAmount } from "@/utils/money/format-money";
 import type { Language } from "@/utils/settings/language-setting";
 import { ToolError } from "./common/run-agent";
@@ -54,7 +54,7 @@ const FIELD_NEEDS: Record<string, string> = {
   amount: 'needs digits',
 };
 
-const DraftInputSchema = MovementInsertSchema.pick({ name: true, amount: true });
+const DraftInputSchema = NewMovementSchema.pick({ name: true, amount: true });
 
 export interface MovementsToolDeps {
   // Shows the draft to the user for confirmation. Must never write to the DB.

@@ -1,0 +1,19 @@
+import { createInMemoryStore } from '@/test/inMemoryStore';
+import type { Movement } from './model';
+import type { MovementRepository } from './repository';
+
+// Same order as the SQL repository: newest date first, then by id (insertion order).
+const newestDateFirst = (a: Movement, b: Movement) => b.date.localeCompare(a.date) || a.id - b.id;
+
+export function createFakeMovementRepository(initial: Movement[] = []): MovementRepository {
+  const store = createInMemoryStore(initial);
+  let lastId = Math.max(0, ...initial.map((movement) => movement.id));
+  return {
+    list: async () => store.all().sort(newestDateFirst),
+    insert: async ({ name, category, amount, date }) => {
+      const saved = { id: ++lastId, name, category, amount, date };
+      store.put(saved);
+      return saved;
+    },
+  };
+}

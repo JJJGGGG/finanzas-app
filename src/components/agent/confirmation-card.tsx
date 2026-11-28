@@ -3,7 +3,7 @@ import { AppText } from '@/components/ui/app-text';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { InlineBanner } from '@/components/ui/inline-banner';
-import { ALLOWED_CATEGORIES } from '@/db/schema';
+import { ALLOWED_CATEGORIES } from '@/features/movements';
 import { Draft, DraftField, DraftResult } from '@/hooks/agent/useMovementsAgent';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
 import { categoryLabel, useT } from '@/i18n';

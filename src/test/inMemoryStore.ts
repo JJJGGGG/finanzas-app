@@ -1,10 +1,10 @@
 /** The base every repository.fake.ts uses. */
-export function createInMemoryStore<T extends { id: string }>(initial: T[] = []) {
-  const items = new Map(initial.map((item) => [item.id, item]));
+export function createInMemoryStore<T extends { id: string | number }>(initial: T[] = []) {
+  const items = new Map<T['id'], T>(initial.map((item) => [item.id, item]));
   return {
     all: () => [...items.values()],
-    get: (id: string) => items.get(id),
+    get: (id: T['id']) => items.get(id),
     put: (item: T) => void items.set(item.id, item),
-    remove: (id: string) => items.delete(id),
+    remove: (id: T['id']) => items.delete(id),
   };
 }

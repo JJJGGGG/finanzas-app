@@ -1,7 +1,6 @@
+import { useRecordMovement } from "@/features/movements";
 import { useLanguageSetting } from "@/hooks/use-language-setting";
 import { getTodayDate } from "@/utils/dates/date-tools";
-import { registerMovement } from "@/utils/db/movement-repository";
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { z } from "zod";
 import { useAgent } from "./common/use-agent";
@@ -28,7 +27,7 @@ export type DraftResult =
   | { ok: false; fieldErrors?: Partial<Record<DraftField, string>>; message?: string };
 
 export function useMovementsAgent() {
-  const queryClient = useQueryClient();
+  const recordMovement = useRecordMovement();
   const { language } = useLanguageSetting();
   const [draft, setDraft] = useState<Draft | null>(null);
 
@@ -50,9 +49,9 @@ export function useMovementsAgent() {
   async function confirmDraft(values: object): Promise<DraftResult> {
     setDraft((d) => d && { ...d, status: 'saving' });
     try {
-      const [movement] = await registerMovement(values);
+      // Resolves after the movement list is refetched
+      const movement = await recordMovement.mutateAsync(values);
       setDraft((d) => d && { ...d, status: 'saved', values: movement });
-      await queryClient.invalidateQueries({ queryKey: ['gastos'] });
       return { ok: true };
     } catch (err) {
       setDraft((d) => d && { ...d, status: 'review' });

@@ -10,9 +10,12 @@ Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ o
   - **Implications:**
     - UI gets data only through hooks.
     - Mutations invalidate the query keys they affect.
-- **Decision:** Features depend on each other in one direction, through `index.ts` only, and each table has one owner feature.
+- **Decision:** Features depend on each other in one direction, through `index.ts` only (or `model.ts` from pure code, see below), and each table has one owner feature.
   - **Why:** Event buses between features were rejected because they hide dependencies instead of removing cycles.
   - **Implications:** Boundaries are enforced by `eslint-plugin-boundaries` and file-level lint rules.
+- **Decision:** Pure code outside a feature (such as the agent definition and the evals) imports the feature's `model.ts` instead of its `index.ts`.
+  - **Why:** `index.ts` also exports components, which load React Native, and the desktop evals run under tsx, which can't load it.
+  - **Implications:** Lint allows both files as entry points, so `model.ts` must stay free of React and platform imports.
 
 ## Inside a feature
 - model.ts: domain types and pure functions. No React, no Drizzle, no expo-*, no I/O.
@@ -21,7 +24,7 @@ Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ o
 - service.ts: business rules, one method per use case, named as a user would say it (record, contribute, markBought). Receives repositories, other features' services, the clock and id generation as parameters. Imports the repository interface with `import type` only.
 - hooks.ts: TanStack Query. A query hook calls one service method; a mutation hook calls one and invalidates every key it affects. Keys come from src/hooks/queryKeys.ts, services from useServices(). No business logic.
 - components/: render and handle events. Data from the feature's hooks only.
-- index.ts: the public API: types, hooks, components, and the factories container.ts needs. Outside the feature, import only from index.ts. The factories are for container.ts only.
+- index.ts: the public API: types, hooks, components, and the factories container.ts needs. Outside the feature, import only from index.ts (or model.ts from pure code). The factories are for container.ts only.
 - Never import the feature's own index.ts from inside the feature (creates cycles); import the file directly.
 
 ## Between features

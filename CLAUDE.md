@@ -31,7 +31,7 @@ Stack: Expo SDK v57, expo-router, react-native-paper, Drizzle (SQLite), `whisper
 ## Architecture
 
 Feature-first: `src/features/<domain>/` holds everything for one domain. Inside a feature, imports go one way: components/ → hooks.ts → service.ts → repository.ts → db/, and every file may import model.ts.
-Features use each other only through `index.ts`, in one direction:
+Features use each other only through `index.ts` (or `model.ts` from pure code), in one direction:
 summary → savings, recurring-expenses, planned-purchases → movements; agent → movements.
 Routes in `src/app/` only compose feature components.
 Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.md`.

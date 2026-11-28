@@ -1,33 +1,10 @@
-import { integer, real, sqliteTable, text, } from 'drizzle-orm/sqlite-core';
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
-import { z } from "zod";
+import { integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
-export const ALLOWED_CATEGORIES = [
-  "Salud",
-  "Comida",
-  "Entretención",
-  "Otros"
-]
-
+// Validation lives in src/features/movements/model.ts, the table's owner feature.
 export const movements = sqliteTable('movements', {
-  id: integer().primaryKey({autoIncrement: true}),
+  id: integer().primaryKey({ autoIncrement: true }),
   name: text().notNull(),
   category: text().notNull(),
   amount: real().notNull(),
-  date: text().notNull()
-});
-
-export const MovementSelectSchema = createSelectSchema(movements);
-export const MovementInsertSchema = createInsertSchema(movements, {
-  name: z.string().min(2),
-  category: z.enum(ALLOWED_CATEGORIES),
-  amount: z.preprocess((val) => {
-    if (typeof val === 'string') {
-      return val.replace(/\./g, ''); 
-    }
-    return val;
-  }, z.coerce.number({
-    error: "El monto debe ser un número válido",
-  })),
-  date: z.iso.date()
+  date: text().notNull(),
 });

@@ -3,18 +3,15 @@ import { AppText } from '@/components/ui/app-text';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { TAB_BAR_HEIGHT } from '@/components/ui/screen';
-import { MovementSelectSchema } from '@/db/schema';
 import { useLanguageSetting } from '@/hooks/use-language-setting';
 import { categoryLabel, useT } from '@/i18n';
 import { color, space } from '@/theme';
 import { formatDate } from '@/utils/money/format-money';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { SectionList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Menu } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { z } from 'zod';
-
-type Movement = z.infer<typeof MovementSelectSchema>;
+import { groupByDate, type Movement } from '../model';
 
 type MovementListProps = {
   movements: Movement[];
@@ -52,7 +49,7 @@ function MovementRow({ item, stacked }: { item: Movement; stacked: boolean }) {
   );
 }
 
-export default function MovementList({ movements }: MovementListProps) {
+export function MovementList({ movements }: MovementListProps) {
   const { language } = useLanguageSetting();
   const t = useT();
   const { fontScale } = useWindowDimensions();
@@ -60,15 +57,7 @@ export default function MovementList({ movements }: MovementListProps) {
   const stacked = fontScale >= STACK_FONT_SCALE;
 
   // Movements arrive ordered by date desc, so grouping keeps that order.
-  const sections = useMemo(() => {
-    const groups: { title: string; data: Movement[] }[] = [];
-    for (const movement of movements) {
-      const last = groups[groups.length - 1];
-      if (last && last.title === movement.date) last.data.push(movement);
-      else groups.push({ title: movement.date, data: [movement] });
-    }
-    return groups;
-  }, [movements]);
+  const sections = groupByDate(movements).map((day) => ({ title: day.date, data: day.movements }));
 
   if (movements.length === 0) {
     return (

@@ -65,7 +65,12 @@ const ofType = (...types) => types.map((t) => ({ element: { type: t } }));
 // i18n is allowed wherever support is
 const supportTypes = ['support', 'i18n'];
 const feature = (...names) => names.map((name) => ({ element: { type: 'feature', captured: { feature: name } } }));
-const sharedForFeatures = ofType('domain', 'db', 'ui', 'providers', 'utils', ...supportTypes, 'test');
+// MoneyText is still in legacy src/components/money/; Phase 5 gives it a home and removes this
+const legacyMoneyText = { element: { type: 'legacy', fileInternalPath: 'money/*' } };
+const sharedForFeatures = [
+  ...ofType('domain', 'db', 'ui', 'providers', 'utils', ...supportTypes, 'test'),
+  legacyMoneyText,
+];
 const policy = (from, allow) => ({ from, allow: { to: allow } });
 
 // Who may import whom. Anything not listed is an error.
@@ -96,10 +101,11 @@ const policies = [
   policy(ofType('test'), ofType('db', 'domain', 'providers', 'feature', 'legacy')), // Phase 5 removes 'legacy'
   policy(ofType('support'), ofType('support')), // theme and config stay strict: no i18n
   policy(ofType('i18n'), ofType(...supportTypes, 'providers', 'utils')),
-  // Last, so it overrides the allows above: other folders reach a feature only through index.ts
+  // Last, so it overrides the allows above: other folders reach a feature only through index.ts,
+  // or model.ts for pure code that can't load React Native (the agent definition, evals)
   {
-    disallow: { to: { element: { type: 'feature', fileInternalPath: '!index.ts' } } },
-    message: 'Import {{ to.element.captured.feature }} through its index.ts.',
+    disallow: { to: { element: { type: 'feature', fileInternalPath: '!{index,model}.ts' } } },
+    message: 'Import {{ to.element.captured.feature }} through its index.ts (or model.ts for pure code).',
   },
 ];
 

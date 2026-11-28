@@ -1,17 +1,17 @@
 import { scriptedLLM } from '@/test-utils/fake-llm';
+import type { Services } from '@/container';
+import { queryKeys } from '@/hooks/queryKeys';
 import { agentWrapper } from '@/test-utils/providers';
-import { registerMovement } from '@/utils/db/movement-repository';
 import { QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react-native';
 import { ZodError } from 'zod';
 import { useMovementsAgent } from './useMovementsAgent';
 
-jest.mock('@/utils/db/movement-repository', () => ({
-  registerMovement: jest.fn(),
-}));
 jest.mock('@/utils/dates/date-tools', () => ({ ...jest.requireActual('@/utils/dates/date-tools'), getTodayDate: () => '2026-11-25' }));
 
-const register = registerMovement as jest.Mock;
+// The movement service's record, stubbed to control what saving returns or throws.
+const register = jest.fn();
+const services = { movements: { list: async () => [], record: register } } as unknown as Services;
 // What the user saves from the card (they picked the category there).
 const values = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
 // What the agent stages: no category, today's date.
@@ -24,7 +24,7 @@ async function setup(turns: Parameters<typeof scriptedLLM>[0]) {
   const llm = scriptedLLM(turns);
   const queryClient = new QueryClient();
   const invalidate = jest.spyOn(queryClient, 'invalidateQueries');
-  const hook = await renderHook(() => useMovementsAgent(), { wrapper: agentWrapper(llm.askLLM, queryClient) });
+  const hook = await renderHook(() => useMovementsAgent(), { wrapper: agentWrapper(llm.askLLM, queryClient, services) });
   return { ...llm, hook, invalidate };
 }
 
@@ -57,7 +57,7 @@ describe('useMovementsAgent', () => {
   });
 
   it('never sends the draft as context, and marks it open until saved', async () => {
-    register.mockResolvedValue([{ id: 1, ...values }]);
+    register.mockResolvedValue({ id: 1, ...values });
     const { hook, requests } = await setup([addCall({ name: 'Almuerzo', amount: '4500' }), { text: 'ok' }]);
 
     expect(hook.result.current.draftOpen).toBe(false);
@@ -73,8 +73,8 @@ describe('useMovementsAgent', () => {
     expect(requests[1].messages[0].content).not.toMatch(/Almuerzo/);
   });
 
-  it('confirmDraft saves and refreshes the gastos query', async () => {
-    register.mockResolvedValue([{ id: 7, ...values }]);
+  it('confirmDraft saves and refreshes the movement list', async () => {
+    register.mockResolvedValue({ id: 7, ...values });
     const { hook, invalidate } = await setup([addCall(values)]);
     await act(() => hook.result.current.askAgent('x'));
 
@@ -86,7 +86,7 @@ describe('useMovementsAgent', () => {
     expect(result).toEqual({ ok: true });
     expect(register).toHaveBeenCalledWith(values);
     expect(hook.result.current.draft).toEqual({ id: 1, status: 'saved', values: { id: 7, ...values } });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['gastos'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.movements.all });
   });
 
   it('confirmDraft maps a ZodError to the first message per field and returns to review', async () => {
