@@ -6,7 +6,7 @@ import { createTestDb } from '@/test/testDb';
 import type { NewMovement } from './model';
 import { createMovementRepository, type MovementRepository } from './repository';
 
-const expense: NewMovement = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
+const expense: NewMovement = { name: 'Almuerzo', amount: 4500, type: 'expense', category: 'Comida', date: '2026-11-25' };
 
 let db: Db;
 let repository: MovementRepository;

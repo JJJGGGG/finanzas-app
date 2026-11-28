@@ -264,7 +264,7 @@ describe('createAgentService', () => {
     await expect(agent.interpret(audio)).resolves.toEqual({
       transcript: 'gasté 4.500 en almuerzo',
       reply: STAGED_REPLY.es,
-      draft: { name: 'Almuerzo', amount: -4500, category: '', date: '2026-11-25' },
+      draft: { name: 'Almuerzo', amount: 4500, type: 'expense', category: '', date: '2026-11-25' },
     });
     expect(transcribe).toHaveBeenCalledWith(audio, 'es');
   });

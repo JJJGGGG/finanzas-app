@@ -10,7 +10,7 @@ import type { MovementRepository } from './repository';
 import { createFakeMovementRepository } from './repository.fake';
 import { createMovementService } from './service';
 
-const expense = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
+const expense = { name: 'Almuerzo', amount: 4500, type: 'expense' as const, category: 'Comida', date: '2026-11-25' };
 
 /** A repository whose list stays pending until the test resolves it, so "before the first load" is deterministic. */
 function withPendingList() {

@@ -10,8 +10,8 @@ export function createFakeMovementRepository(initial: Movement[] = []): Movement
   let lastId = Math.max(0, ...initial.map((movement) => movement.id));
   return {
     list: async () => store.all().sort(newestDateFirst),
-    insert: async ({ name, category, amount, date }) => {
-      const saved = { id: ++lastId, name, category, amount, date };
+    insert: async ({ name, category, amount, type, date }) => {
+      const saved = { id: ++lastId, name, category, amount, type, date };
       store.put(saved);
       return saved;
     },

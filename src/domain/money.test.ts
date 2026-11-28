@@ -1,25 +1,11 @@
-import { formatMoney, formatNumber, moneyDirection, parseAmount } from './money';
+import { formatMoney, formatNumber, parseAmount } from './money';
 
 // Intl inserts non-breaking spaces in some locales; normalize for comparisons.
 const plain = (s: string) => s.replace(/\s/g, ' ');
 
-describe('moneyDirection', () => {
-  it.each([
-    [4500, 'income'],
-    [-4500, 'expense'],
-    [0, 'neutral'],
-  ] as const)('%p -> %s', (amount, expected) => {
-    expect(moneyDirection(amount)).toBe(expected);
-  });
-});
-
 describe('formatMoney', () => {
   it('formats CLP in Spanish with thousands dots and no decimals', () => {
     expect(plain(formatMoney(4500, 'es'))).toBe('$4.500');
-  });
-
-  it('formats the absolute value so the sign is rendered separately', () => {
-    expect(formatMoney(-4500, 'es')).toBe(formatMoney(4500, 'es'));
   });
 
   it('rounds away decimals', () => {

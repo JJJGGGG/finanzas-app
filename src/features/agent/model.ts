@@ -1,6 +1,6 @@
 import type { Language } from '@/domain/language';
 import { type AmountResult, parseAmount } from '@/domain/money';
-import { NewMovementSchema } from '@/features/movements/model';
+import { type MovementType, NewMovementSchema } from '@/features/movements/model';
 import { ZodError } from 'zod';
 
 // The voice agent's pure parts: types, the movements prompt and tool, and the decisions
@@ -183,7 +183,7 @@ export function endingReply(tools: readonly ToolDefinition[], results: ToolResul
 export const MAX_TURNS_MESSAGE = 'Se alcanzó el límite de pasos del agente sin obtener una respuesta final.';
 
 // `category` is '' until the user picks one in the ConfirmationCard.
-export type DraftValues = { name: string; amount: number; category: string; date: string };
+export type DraftValues = { name: string; amount: number; type: MovementType; category: string; date: string };
 
 const REPLY_LANGUAGE: Record<Language, string> = { es: 'Spanish', en: 'English' };
 
@@ -261,12 +261,12 @@ export function createMovementsToolFunctions({ stageDraft, getToday, language }:
     // Stages a draft for the user to review; nothing is written until confirmDraft().
     // The date is today and the category is left for the user; both are set in the card.
     "addNewExpense": async (params: any) => {
-      // Expenses are stored as negative amounts. Set the amount after the spread so the
-      // model's value can't overwrite the sign; NaN makes validation report the amount.
+      // Set the amount after the spread so the model's raw value never reaches validation;
+      // NaN makes validation report the amount.
       const amount = normalizeModelAmount(params?.amount);
       const { data, success, error } = DraftInputSchema.safeParse({
         ...params,
-        amount: amount.ok ? -amount.value : NaN,
+        amount: amount.ok ? amount.value : NaN,
       });
 
       // A short error per field, so the model can fix the arguments or tell the user.
@@ -280,7 +280,7 @@ export function createMovementsToolFunctions({ stageDraft, getToday, language }:
         throw new ToolError(JSON.stringify({ status: 'error', errors }));
       }
 
-      stageDraft({ name: data.name, amount: data.amount, category: '', date: getToday() });
+      stageDraft({ name: data.name, amount: data.amount, type: 'expense', category: '', date: getToday() });
       return STAGED_REPLY[language];
     },
   };
@@ -331,15 +331,14 @@ export function draftFailure(err: unknown): DraftResult {
 /** The ConfirmationCard's editable values, as the inputs hold them. */
 export type DraftForm = { name: string; amount: string; category: string; date: string };
 
-// The amount field shows the positive value; the saved values store it back as an expense (negative).
 export function toDraftForm(values: DraftValues): DraftForm {
-  return { name: values.name, amount: String(Math.abs(values.amount)), category: values.category, date: values.date };
+  return { name: values.name, amount: String(values.amount), category: values.category, date: values.date };
 }
 
-/** What the card saves after the user edited the fields: the amount back as an expense, NaN when it isn't valid. */
-export function editedDraftValues(form: DraftForm): DraftValues {
+/** What the card saves after the user edited the fields: the staged type with the edited values, amount NaN when it isn't valid. */
+export function editedDraftValues(values: DraftValues, form: DraftForm): DraftValues {
   const amount = parseAmount(form.amount);
-  return { ...form, amount: amount.ok ? -amount.value : NaN };
+  return { ...form, type: values.type, amount: amount.ok ? amount.value : NaN };
 }
 
 /** What the amount field keeps of what was typed or pasted: its digits ("$ 4.500" → "4500"). */

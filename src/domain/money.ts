@@ -3,21 +3,16 @@ import { Language, LOCALES } from './language';
 // Amounts are whole Chilean pesos: CLP has no decimals.
 export const CURRENCY = 'CLP';
 
-export type MoneyDirection = 'income' | 'expense' | 'neutral';
+/** Whether money comes in or goes out; amounts themselves are always positive. */
+export type MoneyDirection = 'income' | 'expense';
 
-export function moneyDirection(amount: number): MoneyDirection {
-  if (amount > 0) return 'income';
-  if (amount < 0) return 'expense';
-  return 'neutral';
-}
-
-/** Formats the absolute value; the sign is rendered separately so it never relies on color. */
+/** Formats a positive amount with the currency; the sign is rendered separately so it never relies on color. */
 export function formatMoney(amount: number, language: Language): string {
   return new Intl.NumberFormat(LOCALES[language], {
     style: 'currency',
     currency: CURRENCY,
     maximumFractionDigits: 0,
-  }).format(Math.abs(amount));
+  }).format(amount);
 }
 
 /** Plain grouped number with no currency symbol (e.g. form previews): 4500 → "4.500" (es) / "4,500" (en). */

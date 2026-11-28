@@ -1,7 +1,7 @@
 import { ZodError } from 'zod';
 import { ALLOWED_CATEGORIES, groupByDate, type Movement, NewMovementSchema, parseNewMovement } from './model';
 
-const valid = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
+const valid = { name: 'Almuerzo', amount: 4500, type: 'expense' as const, category: 'Comida', date: '2026-11-25' };
 
 describe('NewMovementSchema', () => {
   it('accepts a valid movement', () => {
@@ -15,6 +15,7 @@ describe('NewMovementSchema', () => {
     '',
     0,
     -0,
+    -4500,
     -4500.5,
     NaN,
     Infinity,
@@ -46,6 +47,14 @@ describe('NewMovementSchema', () => {
 
   it('rejects unknown categories', () => {
     expect(NewMovementSchema.safeParse({ ...valid, category: 'Transporte' }).success).toBe(false);
+  });
+
+  it('accepts an income', () => {
+    expect(NewMovementSchema.parse({ ...valid, type: 'income' }).type).toBe('income');
+  });
+
+  it.each(['gasto', '', undefined])('rejects type %p', (type) => {
+    expect(NewMovementSchema.safeParse({ ...valid, type }).success).toBe(false);
   });
 
   it.each(['25-11-2026', '2026-13-01', 'ayer', ''])('rejects non-ISO date %p', (date) => {

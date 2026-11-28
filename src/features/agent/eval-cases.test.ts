@@ -56,7 +56,7 @@ describe('eval cases, app side', () => {
     const r = await run(caseId, [addNewExpenseTurn(args)]);
 
     expectMatchesCase(r);
-    expect(r.staged).toEqual({ name: args.name, amount: r.expect.amount, category: '', date: suite.today });
+    expect(r.staged).toEqual({ name: args.name, amount: r.expect.amount, type: 'expense', category: '', date: suite.today });
     expect(r.reply).toBe(STAGED_REPLY.es);
     expect(r.requests).toHaveLength(1);
   });

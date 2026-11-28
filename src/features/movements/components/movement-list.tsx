@@ -37,7 +37,7 @@ function MovementRow({ item, stacked, language, masked }: MovementRowProps) {
             {categoryLabel(t, item.category)}
           </AppText>
         </View>
-        <MoneyText amount={item.amount} language={language} masked={masked} />
+        <MoneyText amount={item.amount} direction={item.type} language={language} masked={masked} />
       </View>
       {/* Edit and delete are not implemented yet. */}
       <Menu

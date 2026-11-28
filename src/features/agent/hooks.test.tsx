@@ -28,9 +28,9 @@ jest.mock('@/utils/whisper/benchmark-clips', () => ({ saveBenchmarkClip: (...arg
 const register = jest.fn();
 const services = { movements: { list: async () => [], record: register } } as unknown as ContextType<typeof ServicesContext>;
 // What the user saves from the card (they picked the category there).
-const values = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
+const values = { name: 'Almuerzo', amount: 4500, type: 'expense' as const, category: 'Comida', date: '2026-11-25' };
 // What the agent stages: no category, today's date.
-const staged = { name: 'Almuerzo', amount: -4500, category: '', date: '2026-11-25' };
+const staged = { name: 'Almuerzo', amount: 4500, type: 'expense' as const, category: '', date: '2026-11-25' };
 
 // Only Date is faked, so "today" is 2026-11-25; timers stay real.
 const REAL_TIMERS = ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate',

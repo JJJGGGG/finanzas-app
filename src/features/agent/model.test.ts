@@ -112,12 +112,12 @@ describe('tool functions', () => {
   const name = 'Almuerzo';
 
   it.each([['4.500'], ['$ 4.500'], [4500], [-4500], ['-4500']])(
-    'addNewExpense stages amount %p as -4500, dated today with no category',
+    'addNewExpense stages amount %p as a 4500 expense, dated today with no category',
     async (amount) => {
       const deps = makeDeps();
       const result = await createMovementsToolFunctions(deps).addNewExpense({ name, amount });
 
-      expect(deps.stageDraft).toHaveBeenCalledWith({ name, amount: -4500, category: '', date: TODAY });
+      expect(deps.stageDraft).toHaveBeenCalledWith({ name, amount: 4500, type: 'expense', category: '', date: TODAY });
       expect(result).toBe(STAGED_REPLY.es);
     },
   );
@@ -126,7 +126,7 @@ describe('tool functions', () => {
     const deps = makeDeps();
     await createMovementsToolFunctions(deps).addNewExpense({ name, amount: '4500', category: 'Comida', date: '2026-01-01' });
 
-    expect(deps.stageDraft).toHaveBeenCalledWith({ name, amount: -4500, category: '', date: TODAY });
+    expect(deps.stageDraft).toHaveBeenCalledWith({ name, amount: 4500, type: 'expense', category: '', date: TODAY });
   });
 
   it.each(LANGUAGES)('returns the localized staged reply (%s)', async (language) => {
@@ -241,7 +241,7 @@ describe('agent loop decisions', () => {
 });
 
 describe('drafts', () => {
-  const values = { name: 'Almuerzo', amount: -4500, category: '', date: '2026-11-25' };
+  const values = { name: 'Almuerzo', amount: 4500, type: 'expense' as const, category: '', date: '2026-11-25' };
 
   it('nextDraft starts a new review with a new id, even with the same values', () => {
     const first = nextDraft(null, values);
@@ -282,17 +282,17 @@ describe('drafts', () => {
     expect(draftFailure(err)).toEqual({ ok: false, fieldErrors: { amount: 'Monto inválido' } });
   });
 
-  it('toDraftForm shows the amount as a positive number', () => {
+  it('toDraftForm shows the amount as digits', () => {
     expect(toDraftForm(values)).toEqual({ name: 'Almuerzo', amount: '4500', category: '', date: '2026-11-25' });
   });
 
-  it('editedDraftValues saves the edited amount as an expense', () => {
+  it('editedDraftValues saves the edited values with the staged type', () => {
     const form = { name: 'Farmacia', amount: '8000', category: 'Salud', date: '2026-11-20' };
-    expect(editedDraftValues(form)).toEqual({ name: 'Farmacia', amount: -8000, category: 'Salud', date: '2026-11-20' });
+    expect(editedDraftValues(values, form)).toEqual({ name: 'Farmacia', amount: 8000, type: 'expense', category: 'Salud', date: '2026-11-20' });
   });
 
   it.each([[''], ['0'], ['8.000'], ['-8000']])('editedDraftValues keeps amount %p invalid, for validation to reject', (amount) => {
-    expect(editedDraftValues({ ...toDraftForm(values), amount }).amount).toBeNaN();
+    expect(editedDraftValues(values, { ...toDraftForm(values), amount }).amount).toBeNaN();
   });
 
   it.each([

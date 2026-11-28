@@ -35,7 +35,7 @@ function useDraftForm(draft: Draft, onConfirm: ConfirmationCardProps['onConfirm'
 
   async function save() {
     setMessage(null);
-    const result = await onConfirm(editing ? editedDraftValues(form) : reviewedDraftValues(draft.values, form));
+    const result = await onConfirm(editing ? editedDraftValues(draft.values, form) : reviewedDraftValues(draft.values, form));
     if (!result.ok) {
       setErrors(result.fieldErrors ?? {});
       setMessage(result.message ?? t.confirmation.checkFields);
@@ -84,7 +84,13 @@ export function ConfirmationCard({ draft, onConfirm, onDiscard }: ConfirmationCa
             onPress={startEditing}
             style={styles.amount}>
             {/* Never masked: the user is reviewing an amount they just dictated. */}
-            <MoneyText amount={draft.values.amount} language={language} masked={false} size="display" />
+            <MoneyText
+              amount={draft.values.amount}
+              direction={draft.values.type}
+              language={language}
+              masked={false}
+              size="display"
+            />
           </Pressable>
           <View>
             <ReviewRow label={t.confirmation.fields.name} value={draft.values.name} onEdit={startEditing} />

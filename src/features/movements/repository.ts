@@ -13,7 +13,7 @@ export interface MovementRepository {
 type MovementRow = typeof movements.$inferSelect;
 
 function toMovement(row: MovementRow): Movement {
-  return { id: row.id, name: row.name, category: row.category, amount: row.amount, date: row.date };
+  return { id: row.id, name: row.name, category: row.category, amount: row.amount, type: row.type, date: row.date };
 }
 
 export function createMovementRepository(db: Db): MovementRepository {
@@ -23,8 +23,8 @@ export function createMovementRepository(db: Db): MovementRepository {
       return rows.map(toMovement);
     },
     // Only the movement's own columns are written, so an id or extra field in the input never reaches the db.
-    async insert({ name, category, amount, date }) {
-      const [row] = await db.insert(movements).values({ name, category, amount, date }).returning();
+    async insert({ name, category, amount, type, date }) {
+      const [row] = await db.insert(movements).values({ name, category, amount, type, date }).returning();
       return toMovement(row);
     },
   };

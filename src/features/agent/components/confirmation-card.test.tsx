@@ -15,7 +15,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
   };
 });
 
-const values = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
+const values = { name: 'Almuerzo', amount: 4500, type: 'expense' as const, category: 'Comida', date: '2026-11-25' };
 const review: Draft = { id: 1, status: 'review', values };
 // As the agent stages it: no category yet.
 const staged: Draft = { id: 1, status: 'review', values: { ...values, category: '' } };
@@ -88,17 +88,17 @@ describe('ConfirmationCard', () => {
     await fireEvent.changeText(screen.getByDisplayValue('Almuerzo'), 'Farmacia');
     await fireEvent.press(screen.getByLabelText('Guardar'));
 
-    expect(onConfirm).toHaveBeenCalledWith({ name: 'Farmacia', amount: -4500, category: 'Salud', date: '2026-11-25' });
+    expect(onConfirm).toHaveBeenCalledWith({ name: 'Farmacia', amount: 4500, type: 'expense', category: 'Salud', date: '2026-11-25' });
   });
 
-  it('edits the amount as a positive number and saves it as an expense', async () => {
+  it('edits the amount keeping only its digits, and saves it with the staged type', async () => {
     const { onConfirm } = await renderCard(review);
 
     await fireEvent.press(screen.getByLabelText('Nombre: Almuerzo'));
     await fireEvent.changeText(screen.getByDisplayValue('4500'), '8.000');
     await fireEvent.press(screen.getByLabelText('Guardar'));
 
-    expect(onConfirm).toHaveBeenCalledWith({ ...values, amount: -8000 });
+    expect(onConfirm).toHaveBeenCalledWith({ ...values, amount: 8000 });
   });
 
   it('category chips behave as radio buttons', async () => {

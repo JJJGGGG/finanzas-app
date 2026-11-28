@@ -2,12 +2,16 @@ import { z } from 'zod';
 
 export const ALLOWED_CATEGORIES = ['Salud', 'Comida', 'Entretención', 'Otros'];
 
-/** A saved income or expense. Expenses have negative amounts; `date` is YYYY-MM-DD. */
+export const MOVEMENT_TYPES = ['expense', 'income'] as const;
+export type MovementType = (typeof MOVEMENT_TYPES)[number];
+
+/** A saved income or expense. `amount` is positive whole pesos; `type` says which it is. `date` is YYYY-MM-DD. */
 export type Movement = {
   id: number;
   name: string;
   category: string;
   amount: number;
+  type: MovementType;
   date: string;
 };
 
@@ -25,7 +29,8 @@ export const NewMovementSchema = z.object({
   amount: z
     .number({ error: AMOUNT_ERROR })
     .int({ error: AMOUNT_ERROR })
-    .refine((amount) => amount !== 0, { error: AMOUNT_ERROR }),
+    .positive({ error: AMOUNT_ERROR }),
+  type: z.enum(MOVEMENT_TYPES),
   date: z.iso.date(),
 });
 
