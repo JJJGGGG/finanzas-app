@@ -37,8 +37,6 @@ export const en: Messages = {
     buttonIdle: 'Press and hold to dictate an expense',
     you: 'You',
     assistant: 'Assistant',
-    /** Dev-only, shown while `isWhisperBenchmarkRecording()` is on. */
-    benchmarkMode: 'Benchmark mode: the assistant is off and every recording is saved for the Whisper benchmark.',
   },
   confirmation: {
     title: 'Review before saving',

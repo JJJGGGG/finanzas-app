@@ -35,8 +35,6 @@ export const es = {
     buttonIdle: 'Mantén presionado para dictar un gasto',
     you: 'Tú',
     assistant: 'Asistente',
-    /** Dev-only, shown while `isWhisperBenchmarkRecording()` is on. */
-    benchmarkMode: 'Modo benchmark: el asistente está desactivado y cada grabación se guarda para el benchmark de Whisper.',
   },
   confirmation: {
     title: 'Revisa antes de guardar',

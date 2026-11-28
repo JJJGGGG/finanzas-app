@@ -1,6 +1,5 @@
 import { AppText } from '@/components/ui/app-text';
 import { InlineBanner } from '@/components/ui/inline-banner';
-import { isWhisperBenchmarkRecording } from '@/config/app-config';
 import { Messages, useT } from '@/i18n';
 import { color, space } from '@/theme';
 import { type ComponentRef, useRef } from 'react';
@@ -24,7 +23,7 @@ function describeError(err: unknown, t: Messages): string {
 function Transcript({ agent }: { agent: VoiceAgent }) {
   const t = useT();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const { messages, partialAnswer, draft, benchmarkTranscripts, confirmDraft, discardDraft } = agent;
+  const { messages, partialAnswer, draft, confirmDraft, discardDraft } = agent;
   const visibleMessages = messages.filter(isDisplayable);
 
   return (
@@ -32,11 +31,7 @@ function Transcript({ agent }: { agent: VoiceAgent }) {
       ref={scrollRef}
       contentContainerStyle={styles.chatArea}
       onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}>
-      {isWhisperBenchmarkRecording() && <InlineBanner tone="warning" message={t.agent.benchmarkMode} />}
-      {benchmarkTranscripts.map((text, i) => (
-        <MessageBubble key={`benchmark-${i}`} message={{ role: 'user', content: text }} />
-      ))}
-      {visibleMessages.length === 0 && !draft && benchmarkTranscripts.length === 0 && (
+      {visibleMessages.length === 0 && !draft && (
         <View style={styles.intro}>
           <AppText variant="title" style={styles.center}>
             {t.agent.introTitle}

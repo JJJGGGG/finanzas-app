@@ -1,5 +1,5 @@
-import { isLoggingAgentPrompt, isLoggingAgentTools } from '@/config/app-config';
 import type { LlamaContext, NativeCompletionResult, TokenData } from 'llama.rn';
+import { logAgentRequest } from './request-log';
 
 // See N_CTX in load-llama-model.ts: both limits must fit together.
 const THINKING_BUDGET = 1024;
@@ -20,14 +20,6 @@ const COMPLETION_SETTINGS = {
   penalty_present: 0.4,
 } as const;
 
-async function logRequest(context: ChatContext, messages: readonly object[], tools: readonly object[]) {
-  if (isLoggingAgentTools()) console.log('[agent] tools:', tools);
-  if (isLoggingAgentPrompt()) {
-    const rawPrompt = await context.getFormattedChat(messages as any, null, { tools, tool_choice: 'auto' });
-    console.log('[agent] raw prompt:', rawPrompt);
-  }
-}
-
 /**
  * The agent's language model on llama.rn: one chat completion at a time, since the native
  * context can't run two. The guard lives in this object, so create exactly one per loaded
@@ -44,7 +36,7 @@ export function createLlamaLanguageModel(context: ChatContext) {
       if (busy) throw new Error('Agent is being used.');
       busy = true;
       try {
-        await logRequest(context, messages, tools);
+        await logAgentRequest(context, messages, tools);
         return await context.completion({ messages: messages as any, tools: tools as any, ...COMPLETION_SETTINGS }, (data) =>
           onToken?.(data),
         );

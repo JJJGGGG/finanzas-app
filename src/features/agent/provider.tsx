@@ -1,12 +1,9 @@
-import { PAD_MS } from '@/utils/audio/pad-pcm';
 import { getTodayDate } from '@/utils/clock/today';
 import { createLlamaLanguageModel } from '@/utils/llama/llama-language-model';
 import { loadLlamaModel } from '@/utils/llama/load-llama-model';
 import { getLanguageSetting } from '@/utils/settings/language-setting';
-import { toBenchmarkClipMeta } from '@/utils/whisper/benchmark-clip-format';
-import { saveBenchmarkClip } from '@/utils/whisper/benchmark-clips';
 import { loadWhisperModel } from '@/utils/whisper/load-whisper-model';
-import { createWhisperSpeechToText, type Transcription } from '@/utils/whisper/whisper-speech-to-text';
+import { createWhisperSpeechToText } from '@/utils/whisper/whisper-speech-to-text';
 import { type ReactNode, useEffect, useState } from 'react';
 import { AgentContext, type AgentModelsStatus, type ModelStatus } from './agent-context';
 import { createAgentService, type LanguageModel, type SpeechToText } from './service';
@@ -60,10 +57,6 @@ async function loadLanguageModel(onProgress: (progress: number) => void): Promis
   return { engine: createLlamaLanguageModel(context), release: () => context.release() };
 }
 
-function saveClip(audio: ArrayBuffer, transcription: Transcription) {
-  saveBenchmarkClip(audio, toBenchmarkClipMeta(transcription, PAD_MS));
-}
-
 type AgentServiceProviderProps = {
   speechToText: SpeechToText | null;
   languageModel: LanguageModel | null;
@@ -75,7 +68,7 @@ type AgentServiceProviderProps = {
 export function AgentServiceProvider({ speechToText, languageModel, models, children }: AgentServiceProviderProps) {
   const service =
     speechToText && languageModel
-      ? createAgentService({ speechToText, languageModel, saveBenchmarkClip: saveClip, today: getTodayDate, language: getLanguageSetting })
+      ? createAgentService({ speechToText, languageModel, today: getTodayDate, language: getLanguageSetting })
       : null;
   return <AgentContext.Provider value={{ models, service }}>{children}</AgentContext.Provider>;
 }

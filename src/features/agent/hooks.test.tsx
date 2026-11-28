@@ -11,8 +11,6 @@ import { useVoiceAgent } from './hooks';
 import { buildMovementsSystemPrompt, type DraftValues } from './model';
 
 let mockOnRecorded: (audio: ArrayBuffer) => Promise<void>;
-const mockBenchmark = jest.fn(() => false);
-const mockSaveClip = jest.fn();
 
 // The recorder is native: the test hands a buffer to the screen's callback, as the real hook does.
 jest.mock('@/utils/audio/use-microphone-recording', () => ({
@@ -21,8 +19,6 @@ jest.mock('@/utils/audio/use-microphone-recording', () => ({
     return [async () => {}, async () => {}, false];
   },
 }));
-jest.mock('@/config/app-config', () => ({ ...jest.requireActual('@/config/app-config'), isWhisperBenchmarkRecording: () => mockBenchmark() }));
-jest.mock('@/utils/whisper/benchmark-clips', () => ({ saveBenchmarkClip: (...args: unknown[]) => mockSaveClip(...args) }));
 
 // The movement service's record, stubbed to control what saving returns or throws.
 const register = jest.fn();
@@ -55,8 +51,6 @@ const record = () => act(() => mockOnRecorded(new ArrayBuffer(8)));
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2026, 10, 25, 12), doNotFake: [...REAL_TIMERS] });
   register.mockReset();
-  mockBenchmark.mockReturnValue(false);
-  mockSaveClip.mockReset();
 });
 
 // Cached queries hold gc timers that keep a single-file Jest run from exiting.
@@ -250,37 +244,4 @@ describe('useVoiceAgent', () => {
     expect(askLLM).not.toHaveBeenCalled();
   });
 
-  it('shows a save error in benchmark recording mode', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    mockBenchmark.mockReturnValue(true);
-    mockSaveClip.mockImplementation(() => {
-      throw new Error('disk full');
-    });
-    const { hook, askLLM } = await setup([{ text: 'x' }]);
-
-    await record();
-
-    expect(hook.result.current.phase).toBe('error');
-    expect(hook.result.current.error).toEqual(new Error('disk full'));
-    expect(hook.result.current.benchmarkTranscripts).toEqual([]);
-    expect(askLLM).not.toHaveBeenCalled();
-  });
-
-  it('in benchmark recording mode, saves the clip and lists the transcript without running the agent', async () => {
-    mockBenchmark.mockReturnValue(true);
-    const { hook, askLLM } = await setup([{ text: 'x' }], 'Gasté mil pesos');
-
-    await record();
-
-    expect(mockSaveClip).toHaveBeenCalledWith(expect.any(ArrayBuffer), {
-      language: 'es',
-      transcript: 'Gasté mil pesos',
-      model: 'ggml-small.bin',
-      transcribeMs: 1,
-      padMs: 300,
-    });
-    expect(hook.result.current.benchmarkTranscripts).toEqual(['Gasté mil pesos']);
-    expect(hook.result.current.messages).toEqual([]);
-    expect(askLLM).not.toHaveBeenCalled();
-  });
 });

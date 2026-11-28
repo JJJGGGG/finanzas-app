@@ -1,4 +1,3 @@
-import { isWhisperBenchmarkRecording } from '@/config/app-config';
 import { useRecordMovement } from '@/features/movements';
 import { useMicrophoneRecording } from '@/utils/audio/use-microphone-recording';
 import { useState } from 'react';
@@ -58,16 +57,12 @@ function useDraft() {
 function useChatTranscript() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [partialAnswer, setPartialAnswer] = useState('');
-  // Dev-only: transcripts shown instead of the chat while recording benchmark clips.
-  const [benchmarkTranscripts, setBenchmarkTranscripts] = useState<string[]>([]);
 
   return {
     messages,
     partialAnswer,
-    benchmarkTranscripts,
     addMessage: (message: Message) => setMessages((prev) => [...prev, message]),
     setPartialAnswer,
-    addBenchmarkTranscript: (text: string) => setBenchmarkTranscripts((prev) => [...prev, text]),
   };
 }
 
@@ -95,7 +90,7 @@ function useBusyPhase() {
 
 /**
  * The voice agent screen's state: record, transcribe, let the agent stage a draft, and save it
- * only when the user confirms. In benchmark recording mode, clips are saved and the agent skipped.
+ * only when the user confirms.
  */
 export function useVoiceAgent() {
   const { service } = useAgentState();
@@ -117,15 +112,10 @@ export function useVoiceAgent() {
     chat.addMessage({ role: 'assistant', content: result.reply });
   }
 
-  async function recordBenchmarkClip(audio: ArrayBuffer) {
-    const { text } = await requireService(service).recordBenchmarkClip(audio);
-    chat.addBenchmarkTranscript(text);
-  }
-
   async function onRecorded(audio: ArrayBuffer) {
     busy.setBusyPhase('transcribing');
     try {
-      await (isWhisperBenchmarkRecording() ? recordBenchmarkClip(audio) : interpret(audio));
+      await interpret(audio);
       busy.setBusyPhase('idle');
     } catch (err) {
       busy.fail(err);

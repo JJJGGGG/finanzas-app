@@ -1,4 +1,7 @@
 import { createLlamaLanguageModel } from './llama-language-model';
+import { logAgentRequest } from './request-log';
+
+jest.mock('./request-log', () => ({ logAgentRequest: jest.fn(async () => {}) }));
 
 const messages = [{ role: 'user', content: 'hola' }];
 const tools = [{ type: 'function', function: { name: 'echo' } }];
@@ -27,6 +30,15 @@ describe('createLlamaLanguageModel', () => {
       }),
       expect.any(Function),
     );
+  });
+
+  it('passes each request to the request log before the completion', async () => {
+    const context = fakeContext();
+
+    await createLlamaLanguageModel(context).ask(messages, tools);
+
+    expect(logAgentRequest).toHaveBeenCalledWith(context, messages, tools);
+    expect(jest.mocked(logAgentRequest).mock.invocationCallOrder[0]).toBeLessThan(context.completion.mock.invocationCallOrder[0]);
   });
 
   it('forwards streamed tokens', async () => {
