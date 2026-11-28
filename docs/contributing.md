@@ -21,3 +21,7 @@
 - **CI:** `.github/workflows/ci.yml` runs on every pull request to `main` and `release`: `npm ci`, `npm run lint`, `npx tsc --noEmit` and `npm test -- --silent`. A pull request merges only when CI passes (enforced by branch protection on `main` and `release` requiring the `checks` job).
 - **Pre-push hook:** husky (`.husky/pre-push`) runs lint, the type check and the tests before every `git push`. `npm install` sets it up.
 - **Bypassing the hook:** in an emergency, `git push --no-verify` skips it. CI still runs the same checks on the pull request, so a broken push still can't merge.
+
+## Build variants
+
+- Dev- or test-only behavior is a build variant, not a flag in `src/`: see `docs/build-variants.md` (planned, not implemented yet).
