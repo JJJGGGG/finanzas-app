@@ -7,6 +7,7 @@
   - **Implications:**
     - Current flags: `WHISPER_BENCHMARK_RECORDING` (see `docs/benchmarks/whisper-benchmark.md`), `LOG_AGENT_TOOLS` and `LOG_AGENT_PROMPT` (agent logs).
     - A flag is read through one helper that combines it with `__DEV__` (such as `isWhisperBenchmarkRecording()`), never checked on its own.
+    - No new flags are added: new dev- or test-only behavior is a build variant (see the build-variants decision in `architecture.md`).
 - **Decision:** Benchmarks and evaluators run on the computer under `evals/`.
   - **Why:** Desktop tools can be rerun and tweaked without rebuilding the app.
   - **Implications:**
