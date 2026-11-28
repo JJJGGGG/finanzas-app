@@ -2,7 +2,7 @@
 
 A privacy-focused personal finance app. It records the user's movements (income and expenses, including by voice), tracks savings, recurring expenses and planned purchases, and shows the user's finances through balances, dashboards and projections. Everything runs locally: no account, no cloud, and the data never leaves the phone.
 
-Stack: Expo SDK v57, expo-router, react-native-paper, Drizzle (SQLite), `whisper.rn` (speech to text) and `llama.rn` (local LLM).
+Stack: Expo SDK v58, expo-router, react-native-paper, Drizzle (SQLite), `whisper.rn` (speech to text) and `llama.rn` (local LLM).
 
 ## Commands
 
