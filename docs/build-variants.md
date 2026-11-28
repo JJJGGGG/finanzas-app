@@ -10,7 +10,8 @@ No dev flags in `src/`. Dev- or test-only behavior is a build variant.
 
 - **Dev code never ships:** a release build is built without a variant, so variant files are never in its bundle.
 - **`src/` never knows fakes exist:** the app code imports the real adapter; the swap happens in the bundler.
-- **No runtime flag to misconfigure:** there is no `.env` value that can turn dev behavior on in a release.
+- **No dev branches in `src/`:** the app code has no `if (flag)` paths for dev behavior; it lives in the replacement files.
+- **Release-like dev builds:** a variant can be built in release mode (`__DEV__` false, production performance), which `__DEV__`-gated flags can't, since they turn off in exactly those builds.
 
 ## How
 
@@ -54,4 +55,4 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 
 - **`bench`:** replaces `EXPO_PUBLIC_WHISPER_BENCHMARK_RECORDING` and `EXPO_PUBLIC_LOG_AGENT_*`. Prerequisite: those flags are read today in `src/features/agent/` and `src/config/app-config.ts`, so the benchmark recording and the agent logging first move behind `src/utils/` adapters that `bench` can swap.
 - **`e2e`:** Maestro fakes.
-- **`storybook`:** a lookbook of the design system, swapping the app entry.
+- **`storybook`:** a lookbook of the design system, swapping the app entry. Approved as a dev-only view (see `.claude/rules/dev-tooling.md`).
