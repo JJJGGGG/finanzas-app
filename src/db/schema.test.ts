@@ -27,6 +27,24 @@ describe('MovementInsertSchema', () => {
     expect(MovementInsertSchema.safeParse({ ...valid, category: 'Transporte' }).success).toBe(false);
   });
 
+  it('parses a negative dotted string amount', () => {
+    expect(MovementInsertSchema.parse({ ...valid, amount: '-4.500' }).amount).toBe(-4500);
+  });
+
+  // Unlike parseAmount, the schema strips only dots, not '$' or spaces.
+  it.each(['$4.500', '4 500', '4,500'])('rejects amount %p with a currency sign, spaces or a comma', (amount) => {
+    expect(MovementInsertSchema.safeParse({ ...valid, amount }).success).toBe(false);
+  });
+
+  // z.coerce.number turns these into 0 instead of rejecting them.
+  it.each(['', '.', '  ', null])('coerces amount %p to 0', (amount) => {
+    expect(MovementInsertSchema.parse({ ...valid, amount }).amount).toBe(0);
+  });
+
+  it('keeps decimals of a numeric amount', () => {
+    expect(MovementInsertSchema.parse({ ...valid, amount: -4500.5 }).amount).toBe(-4500.5);
+  });
+
   it.each([NaN, 'abc', undefined])('rejects non-numeric amount %p', (amount) => {
     expect(MovementInsertSchema.safeParse({ ...valid, amount }).success).toBe(false);
   });

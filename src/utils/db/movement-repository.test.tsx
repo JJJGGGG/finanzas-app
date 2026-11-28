@@ -13,7 +13,10 @@ jest.mock('@/db/client', () => {
   return { db: drizzle(client), __client: client };
 });
 
-import { registerMovement } from './movement-repository';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { registerMovement, useGastos } from './movement-repository';
 
 const client = jest.requireMock('@/db/client').__client;
 
@@ -47,5 +50,35 @@ describe('registerMovement', () => {
   it('ignores extra fields such as a model-provided id', async () => {
     const [row] = await registerMovement({ ...expense, id: 999 });
     expect(row.id).not.toBe(999);
+  });
+});
+
+describe('useGastos', () => {
+  function renderGastos() {
+    // No gc timer, so Jest can exit after the run
+    const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    return renderHook(() => useGastos(), { wrapper });
+  }
+
+  it('returns [] until the first load resolves', async () => {
+    await registerMovement(expense);
+
+    const { result } = await renderGastos();
+    expect(result.current).toEqual([]);
+    await waitFor(() => expect(result.current).toHaveLength(1));
+  });
+
+  // Names are inserted in reverse alphabetical order, so a sort by name would fail this.
+  it('lists movements newest date first, and by insertion order within a date', async () => {
+    await registerMovement({ ...expense, name: 'Antiguo', date: '2026-11-20' });
+    await registerMovement({ ...expense, name: 'Zeta', date: '2026-11-25' });
+    await registerMovement({ ...expense, name: 'Alfa', date: '2026-11-25' });
+
+    const { result } = await renderGastos();
+    await waitFor(() => expect(result.current).toHaveLength(3));
+    expect(result.current.map((m) => m.name)).toEqual(['Zeta', 'Alfa', 'Antiguo']);
   });
 });
