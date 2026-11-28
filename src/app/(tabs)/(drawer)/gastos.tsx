@@ -1,14 +1,8 @@
-import MovementList from '@/components/movements/movement-list';
 import { Screen } from '@/components/ui/screen';
-import { useGastos } from '@/utils/db/movement-repository';
-import { useEffect } from 'react';
+import { MovementList, useMovements } from '@/features/movements';
 
 export default function Gastos() {
-  const gastos = useGastos();
-
-  useEffect(() => {
-    console.log("Gastos cargados:", gastos);
-  }, [gastos]);
+  const { data: gastos } = useMovements();
 
   return (
     <Screen padded={false} withTabBar={false}>

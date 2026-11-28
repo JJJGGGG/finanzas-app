@@ -1,0 +1,305 @@
+import {
+  buildMovementsAgentTools,
+  buildMovementsSystemPrompt,
+  createMovementsToolFunctions,
+  draftFailure,
+  editedDraftValues,
+  reviewedDraftValues,
+  toDraftForm,
+  endingReply,
+  isDraftOpen,
+  nextDraft,
+  parseToolArgs,
+  STAGED_REPLY,
+  startMessages,
+  toolFailureContent,
+  ToolError,
+  toolMessage,
+  toolSchemasForModel,
+  visibleContent,
+  withCallIds,
+} from './model';
+import type { Language } from '@/domain/language';
+import { ZodError } from 'zod';
+
+const TODAY = '2026-11-25';
+const LANGUAGES: Language[] = ['es', 'en'];
+const TOOLS = buildMovementsAgentTools('es');
+
+function makeDeps(language: Language = 'es') {
+  return {
+    stageDraft: jest.fn(),
+    getToday: jest.fn(() => TODAY),
+    language,
+  };
+}
+
+describe('system prompt', () => {
+  const prompt = buildMovementsSystemPrompt('es');
+
+  it.each(LANGUAGES)('contains no date (%s)', (language) => {
+    expect(buildMovementsSystemPrompt(language)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+  });
+
+  it('asks for Spanish answers when the setting is es', () => {
+    expect(prompt).toContain('Always answer in Spanish.');
+  });
+
+  it('asks for English answers when the setting is en', () => {
+    expect(buildMovementsSystemPrompt('en')).toContain('Always answer in English.');
+  });
+
+  it('tells the model to use <tool_call> tags, retry fixable errors and report missing values', () => {
+    expect(prompt).toContain('<tool_call>');
+    expect(prompt).toMatch(/If addNewExpense returns an error you can fix/);
+    expect(prompt).toMatch(/say the whole expense again/);
+  });
+
+  it('never mentions a draft, a carried exchange, dates or categories', () => {
+    expect(prompt).not.toMatch(/draft|last exchange|date|categor/i);
+  });
+
+  it('only mentions tools that exist', () => {
+    const names = TOOLS.map((t) => t.function.name);
+    const mentioned = prompt.match(/\b(get|add)[A-Z]\w+/g) ?? [];
+    for (const m of mentioned) expect(names).toContain(m);
+  });
+
+  it.each(LANGUAGES)('stays within the prompt budget planned for N_CTX (%s)', (language) => {
+    // load-llama-model.ts (N_CTX) budgets ~600-1000 prompt tokens incl. tool schemas; ~4 chars/token.
+    const chars = buildMovementsSystemPrompt(language).length + JSON.stringify(buildMovementsAgentTools(language)).length;
+    expect(chars / 4).toBeLessThan(1000);
+  });
+
+  it.each(LANGUAGES)('matches the snapshot (%s; review prompt changes deliberately)', (language) => {
+    expect({ prompt: buildMovementsSystemPrompt(language), tools: buildMovementsAgentTools(language) }).toMatchSnapshot();
+  });
+});
+
+describe.each(LANGUAGES)('tool schemas (%s)', (language) => {
+  const fns = createMovementsToolFunctions(makeDeps(language));
+  const tools = buildMovementsAgentTools(language);
+
+  it('has a function for every tool and a tool for every function', () => {
+    expect(tools.map((t) => t.function.name).sort()).toEqual(Object.keys(fns).sort());
+  });
+
+  it('has non-empty descriptions', () => {
+    for (const t of tools) expect(t.function.description.length).toBeGreaterThan(10);
+  });
+
+  it('uses object parameters with typed properties', () => {
+    for (const t of tools) {
+      expect(t.type).toBe('function');
+      expect(t.function.parameters.type).toBe('object');
+      for (const prop of Object.values(t.function.parameters.properties) as any[]) {
+        expect(['string', 'number', 'integer', 'boolean', 'object', 'array']).toContain(prop.type);
+        expect(prop.description).toBeTruthy();
+      }
+    }
+  });
+
+  it('asks addNewExpense only for name and amount, and ends the run on success', () => {
+    const add = tools.find((t) => t.function.name === 'addNewExpense')!;
+    expect(Object.keys(add.function.parameters.properties).sort()).toEqual(['amount', 'name']);
+    expect(add.end_in_tool_use).toBe(true);
+  });
+});
+
+describe('tool functions', () => {
+  const name = 'Almuerzo';
+
+  it.each([['4.500'], ['$ 4.500'], [4500], [-4500], ['-4500']])(
+    'addNewExpense stages amount %p as -4500, dated today with no category',
+    async (amount) => {
+      const deps = makeDeps();
+      const result = await createMovementsToolFunctions(deps).addNewExpense({ name, amount });
+
+      expect(deps.stageDraft).toHaveBeenCalledWith({ name, amount: -4500, category: '', date: TODAY });
+      expect(result).toBe(STAGED_REPLY.es);
+    },
+  );
+
+  it('ignores a category or date sent by the model', async () => {
+    const deps = makeDeps();
+    await createMovementsToolFunctions(deps).addNewExpense({ name, amount: '4500', category: 'Comida', date: '2026-01-01' });
+
+    expect(deps.stageDraft).toHaveBeenCalledWith({ name, amount: -4500, category: '', date: TODAY });
+  });
+
+  it.each(LANGUAGES)('returns the localized staged reply (%s)', async (language) => {
+    expect(await createMovementsToolFunctions(makeDeps(language)).addNewExpense({ name, amount: '4500' })).toBe(STAGED_REPLY[language]);
+  });
+
+  it.each([
+    ['missing amount', { name }],
+    ['spoken amount', { name, amount: 'cuatro mil' }],
+    ['missing name', { amount: '4500' }],
+    ['short name', { name: 'P', amount: '4500' }],
+    ['no params', undefined],
+  ])('addNewExpense rejects %s with a ToolError, without staging', async (_label, params) => {
+    const deps = makeDeps();
+    const call = createMovementsToolFunctions(deps).addNewExpense(params as any);
+
+    await expect(call).rejects.toBeInstanceOf(ToolError);
+    expect(deps.stageDraft).not.toHaveBeenCalled();
+  });
+
+  it('addNewExpense reports a short error per field', async () => {
+    const call = createMovementsToolFunctions(makeDeps()).addNewExpense({ name: 'Bencina' });
+
+    await expect(call).rejects.toThrow(JSON.stringify({ status: 'error', errors: { amount: 'missing; needs digits' } }));
+  });
+});
+
+// Staging is the only side effect available: the module has no way to write.
+// Its only movements import is the pure model: not the index (which exports useRecordMovement),
+// not the repository, service or hooks, and nothing from db/.
+it('the model never imports the DB layer', () => {
+  const src = require('fs').readFileSync(require.resolve('./model.ts'), 'utf8');
+  expect(src).not.toMatch(/features\/movements(['"]|\/(?!model['"]))|@\/db\//);
+});
+
+describe('visibleContent', () => {
+  it('strips closed think and tool_call blocks', () => {
+    expect(visibleContent('<think>razono</think>Listo.<tool_call>{"name":"x"}</tool_call>')).toBe('Listo.');
+  });
+
+  it('strips an unterminated think block while streaming', () => {
+    expect(visibleContent('Hola <think>todavía pensando')).toBe('Hola');
+  });
+
+  it('strips multiple blocks and trims', () => {
+    expect(visibleContent('  <think>a</think> Uno <think>b</think> dos  ')).toBe('Uno  dos');
+  });
+
+  it('returns empty when only hidden content is present', () => {
+    expect(visibleContent('<tool_call>{}</tool_call>')).toBe('');
+  });
+});
+
+describe('agent loop decisions', () => {
+  const echo = { type: 'function', function: { name: 'echo', description: 'Echoes.', parameters: { type: 'object', properties: {} } } } as const;
+  const ending = { ...echo, end_in_tool_use: true, function: { ...echo.function, name: 'stage' } } as const;
+  const result = (name: string, failed = false) => ({ callId: 'c', name, content: `${name} out`, failed });
+
+  it('startMessages holds only the system prompt and the user message', () => {
+    expect(startMessages('SYSTEM', 'hola')).toEqual([
+      { role: 'system', content: 'SYSTEM' },
+      { role: 'user', content: 'hola' },
+    ]);
+  });
+
+  it('toolSchemasForModel leaves out end_in_tool_use', () => {
+    expect(toolSchemasForModel([ending])).toEqual([{ type: 'function', function: ending.function }]);
+  });
+
+  it('withCallIds keeps existing ids and numbers the rest by turn and position', () => {
+    const call = (name: string, id?: string) => ({ id, type: 'function' as const, function: { name, arguments: '{}' } });
+
+    expect(withCallIds([call('a', 'x'), call('b')], 2)!.map((c) => c.id)).toEqual(['x', 'call_b_2_1']);
+    expect(withCallIds(undefined, 0)).toBeUndefined();
+  });
+
+  it.each([
+    [undefined, {}],
+    ['', {}],
+    ['{"value":"a"}', { value: 'a' }],
+    [{ value: 'obj' }, { value: 'obj' }],
+  ])('parseToolArgs reads %p', (raw, parsed) => {
+    expect(parseToolArgs(raw)).toEqual(parsed);
+  });
+
+  it.each([
+    ['{value:', /no son JSON válido/],
+    ['[1,2]', /deben ser un objeto JSON/],
+    [42, /tipo inesperado/],
+  ])('parseToolArgs rejects %p with a reason for the model', (raw, reason) => {
+    expect(() => parseToolArgs(raw)).toThrow(reason);
+  });
+
+  it('toolFailureContent wraps the reason so the model retries', () => {
+    expect(toolFailureContent('echo', 'db caída')).toBe(
+      'Error al ejecutar la herramienta "echo": db caída. Revisa los argumentos e inténtalo de nuevo.',
+    );
+  });
+
+  it('toolMessage answers the call by id', () => {
+    expect(toolMessage(result('echo'))).toEqual({ role: 'tool', tool_call_id: 'c', content: 'echo out' });
+  });
+
+  it('endingReply is the first successful end_in_tool_use output', () => {
+    expect(endingReply([echo, ending], [result('echo'), result('stage')])).toBe('stage out');
+  });
+
+  it('endingReply keeps the run going when the ending tool failed or none was called', () => {
+    expect(endingReply([echo, ending], [result('stage', true)])).toBeNull();
+    expect(endingReply([echo, ending], [result('echo')])).toBeNull();
+  });
+});
+
+describe('drafts', () => {
+  const values = { name: 'Almuerzo', amount: -4500, category: '', date: '2026-11-25' };
+
+  it('nextDraft starts a new review with a new id, even with the same values', () => {
+    const first = nextDraft(null, values);
+    expect(first).toEqual({ id: 1, status: 'review', values });
+    expect(nextDraft({ ...first, status: 'discarded' }, values)).toEqual({ id: 2, status: 'review', values });
+  });
+
+  it.each([
+    ['review', true],
+    ['saving', true],
+    ['saved', false],
+    ['discarded', false],
+  ] as const)('isDraftOpen is %p → %p', (status, open) => {
+    expect(isDraftOpen({ id: 1, status, values })).toBe(open);
+  });
+
+  it('isDraftOpen is false with no draft', () => {
+    expect(isDraftOpen(null)).toBe(false);
+  });
+
+  it('draftFailure keeps the first message per field from a ZodError', () => {
+    const err = new ZodError([
+      { code: 'custom', path: ['name'], message: 'Nombre muy corto', input: 'Pan' },
+      { code: 'custom', path: ['name'], message: 'segundo', input: 'Pan' },
+      { code: 'custom', path: ['date'], message: 'Fecha inválida', input: 'x' },
+    ] as any);
+
+    expect(draftFailure(err)).toEqual({ ok: false, fieldErrors: { name: 'Nombre muy corto', date: 'Fecha inválida' } });
+  });
+
+  it('draftFailure ignores issues on paths that are not draft fields', () => {
+    const err = new ZodError([
+      { code: 'custom', path: ['id'], message: 'x', input: 1 },
+      { code: 'custom', path: [0], message: 'y', input: 1 },
+      { code: 'custom', path: ['amount'], message: 'Monto inválido', input: 'x' },
+    ] as any);
+
+    expect(draftFailure(err)).toEqual({ ok: false, fieldErrors: { amount: 'Monto inválido' } });
+  });
+
+  it('toDraftForm shows the amount as a positive number', () => {
+    expect(toDraftForm(values)).toEqual({ name: 'Almuerzo', amount: '4500', category: '', date: '2026-11-25' });
+  });
+
+  it.each([['8.000'], ['8000'], ['-8000']])('editedDraftValues saves the edited amount %p as an expense', (amount) => {
+    const form = { name: 'Farmacia', amount, category: 'Salud', date: '2026-11-20' };
+    expect(editedDraftValues(form)).toEqual({ name: 'Farmacia', amount: -8000, category: 'Salud', date: '2026-11-20' });
+  });
+
+  it('editedDraftValues keeps an empty amount invalid, for validation to reject', () => {
+    expect(editedDraftValues({ ...toDraftForm(values), amount: '' }).amount).toBeNaN();
+  });
+
+  it('reviewedDraftValues keeps the staged name and amount and takes the picked category and date', () => {
+    const form = { name: 'ignored', amount: '1', category: 'Comida', date: '2026-11-20' };
+    expect(reviewedDraftValues(values, form)).toEqual({ ...values, category: 'Comida', date: '2026-11-20' });
+  });
+
+  it('draftFailure returns the message of any other error', () => {
+    expect(draftFailure(new Error('disk full'))).toEqual({ ok: false, message: 'disk full' });
+    expect(draftFailure('boom')).toEqual({ ok: false, message: 'boom' });
+  });
+});

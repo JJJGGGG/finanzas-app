@@ -1,0 +1,145 @@
+import { SettingsProviders } from '@/test/providers';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { Draft, DraftResult, DraftValues } from '../model';
+import { ConfirmationCard } from './confirmation-card';
+
+// The native picker is replaced by a button that "picks" 2026-11-20.
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { Pressable, Text } = require('react-native');
+  return function MockDateTimePicker({ onChange }: { onChange: (e: { type: string }, d?: Date) => void }) {
+    return (
+      <Pressable accessibilityLabel="mock-pick-date" onPress={() => onChange({ type: 'set' }, new Date(2026, 10, 20))}>
+        <Text>picker</Text>
+      </Pressable>
+    );
+  };
+});
+
+const values = { name: 'Almuerzo', amount: -4500, category: 'Comida', date: '2026-11-25' };
+const review: Draft = { id: 1, status: 'review', values };
+// As the agent stages it: no category yet.
+const staged: Draft = { id: 1, status: 'review', values: { ...values, category: '' } };
+
+async function renderCard(
+  draft: Draft,
+  onConfirm: (values: DraftValues) => Promise<DraftResult> = jest.fn(async () => ({ ok: true }) as DraftResult),
+) {
+  const onDiscard = jest.fn();
+  await render(<ConfirmationCard draft={draft} onConfirm={onConfirm} onDiscard={onDiscard} />, {
+    wrapper: SettingsProviders,
+  });
+  return { onConfirm, onDiscard };
+}
+
+describe('ConfirmationCard', () => {
+  it('shows the draft and says nothing is saved yet', async () => {
+    await renderCard(review);
+
+    expect(screen.getByText('Revisa antes de guardar')).toBeTruthy();
+    expect(screen.getByText('Aún no se ha guardado nada.')).toBeTruthy();
+    expect(screen.getByLabelText('Gasto de $4.500')).toBeTruthy();
+    expect(screen.getByLabelText('Nombre: Almuerzo')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Comida' }).props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('asks for a category and blocks saving until one is picked', async () => {
+    const { onConfirm } = await renderCard(staged);
+
+    expect(screen.getByText('Elige una categoría para guardar.')).toBeTruthy();
+    expect(screen.getByLabelText('Guardar').props.accessibilityState).toMatchObject({ disabled: true });
+
+    await fireEvent.press(screen.getByLabelText('Salud'));
+    await fireEvent.press(screen.getByLabelText('Guardar'));
+
+    expect(onConfirm).toHaveBeenCalledWith({ ...values, category: 'Salud' });
+  });
+
+  it('changes the date with the date picker', async () => {
+    const { onConfirm } = await renderCard(review);
+
+    await fireEvent.press(screen.getByLabelText(/^Fecha: /));
+    await fireEvent.press(screen.getByLabelText('mock-pick-date'));
+    await fireEvent.press(screen.getByLabelText('Guardar'));
+
+    expect(onConfirm).toHaveBeenCalledWith({ ...values, date: '2026-11-20' });
+  });
+
+  it('shows the amount even when amounts are masked', async () => {
+    const Storage = require('expo-sqlite/kv-store').default;
+    await Storage.setItem('mask-amounts', 'true');
+    await renderCard(review);
+    expect(screen.getByLabelText('Gasto de $4.500')).toBeTruthy();
+    await Storage.clear();
+  });
+
+  it('confirms the draft values unchanged', async () => {
+    const { onConfirm } = await renderCard(review);
+
+    await fireEvent.press(screen.getByLabelText('Guardar'));
+
+    expect(onConfirm).toHaveBeenCalledWith(values);
+  });
+
+  it('confirms edited values from the form', async () => {
+    const { onConfirm } = await renderCard(review);
+
+    await fireEvent.press(screen.getByLabelText('Nombre: Almuerzo'));
+    await fireEvent.press(screen.getByLabelText('Salud'));
+    await fireEvent.changeText(screen.getByDisplayValue('Almuerzo'), 'Farmacia');
+    await fireEvent.press(screen.getByLabelText('Guardar'));
+
+    expect(onConfirm).toHaveBeenCalledWith({ name: 'Farmacia', amount: -4500, category: 'Salud', date: '2026-11-25' });
+  });
+
+  it('edits the amount as a positive number and saves it as an expense', async () => {
+    const { onConfirm } = await renderCard(review);
+
+    await fireEvent.press(screen.getByLabelText('Nombre: Almuerzo'));
+    await fireEvent.changeText(screen.getByDisplayValue('4500'), '8.000');
+    await fireEvent.press(screen.getByLabelText('Guardar'));
+
+    expect(onConfirm).toHaveBeenCalledWith({ ...values, amount: -8000 });
+  });
+
+  it('category chips behave as radio buttons', async () => {
+    await renderCard(review);
+
+    expect(screen.getByRole('radio', { name: 'Comida' }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByRole('radio', { name: 'Salud' }).props.accessibilityState).toMatchObject({ selected: false });
+  });
+
+  it('shows field errors and a banner when saving fails', async () => {
+    const onConfirm = jest.fn(async (_values: DraftValues): Promise<DraftResult> => ({ ok: false, fieldErrors: { name: 'Nombre muy corto' } }));
+    await renderCard(review, onConfirm);
+
+    await fireEvent.press(screen.getByLabelText('Guardar'));
+
+    expect(screen.getByText('Nombre muy corto')).toBeTruthy();
+    expect(screen.getByText('Revisa los campos marcados.')).toBeTruthy();
+  });
+
+  it('discard calls onDiscard and never onConfirm', async () => {
+    const { onConfirm, onDiscard } = await renderCard(review);
+
+    await fireEvent.press(screen.getByLabelText('Descartar'));
+
+    expect(onDiscard).toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('disables discard while saving', async () => {
+    await renderCard({ id: 1, status: 'saving', values });
+    expect(screen.getByLabelText('Descartar').props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('collapses to a saved confirmation', async () => {
+    await renderCard({ id: 1, status: 'saved', values });
+    expect(screen.getByText('Guardado: Almuerzo')).toBeTruthy();
+    expect(screen.queryByLabelText('Guardar')).toBeNull();
+  });
+
+  it('collapses to discarded', async () => {
+    await renderCard({ id: 1, status: 'discarded', values });
+    expect(screen.getByText('Descartado')).toBeTruthy();
+  });
+});

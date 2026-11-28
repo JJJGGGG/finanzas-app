@@ -1,8 +1,8 @@
-import type { AgentContextProps, Message, ToolDefinition } from '@/hooks/agent/common/agent-context';
+import type { AskLLM, Message, ToolDefinition } from '@/features/agent/model';
 
 // askLLM backed by llama.cpp's `llama-server --jinja`. llama.rn wraps the same llama.cpp
 // chat-template + tool-call parser, so the model sees the same prompt as on the phone.
-// Keep the sampling settings in sync with completion() in src/hooks/agent/common/agent-context.tsx.
+// Keep the sampling settings in sync with COMPLETION_SETTINGS in src/utils/llama/llama-language-model.ts.
 export const SAMPLING = {
   temperature: 0.2,
   repeat_penalty: 1.1,
@@ -34,7 +34,7 @@ function stagedLastStep(messages: Message[]): boolean {
 // `thinking` goes to the chat template as `enable_thinking`, and is sent as false too, so a
 // thinking model never thinks unless asked. The phone's thinking budget can't be sent per
 // request: llama-server takes it as a server flag (`--reasoning-budget`, see evals/README.md).
-export function llamaServerAskLLM(baseUrl: string, { seed, thinking = false, penalties = true, stripThink = false, thinkAfterStage = true }: AskOptions = {}): AgentContextProps['askLLM'] {
+export function llamaServerAskLLM(baseUrl: string, { seed, thinking = false, penalties = true, stripThink = false, thinkAfterStage = true }: AskOptions = {}): AskLLM {
   return async (messages: Message[], tools: readonly ToolDefinition[]) => {
     const sent = stripThink
       ? messages.map((m) => (m.role === 'assistant' && typeof m.content === 'string' ? { ...m, content: m.content.replace(THINK_BLOCK, '') } : m))

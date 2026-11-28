@@ -1,4 +1,4 @@
-import type { Language } from '@/utils/settings/language-setting';
+import type { Language } from '@/domain/language';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 

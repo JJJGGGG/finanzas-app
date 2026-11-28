@@ -1,20 +1,28 @@
-import { PrivacyHeaderActions } from '@/components/privacy/privacy-controls';
-import { LanguageToggle } from '@/components/settings/language-toggle';
+import { LanguageToggle } from '@/components/ui/language-toggle';
+import { PrivacyHeaderActions } from '@/components/ui/privacy-controls';
+import { useLanguageSetting } from '@/hooks/use-language-setting';
+import { useMaskSetting } from '@/hooks/use-mask-setting';
 import { useT } from '@/i18n';
 import { color, space, type } from '@/theme';
 import { Drawer, DrawerContentComponentProps, DrawerContentScrollView, DrawerItemList } from 'expo-router/drawer';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+function HeaderActions() {
+  const { masked, setMasked } = useMaskSetting();
+  return <PrivacyHeaderActions masked={masked} onChange={setMasked} />;
+}
+
 function DrawerContent(props: DrawerContentComponentProps) {
   const insets = useSafeAreaInsets();
+  const { language, setLanguage } = useLanguageSetting();
   return (
     <View style={styles.root}>
       <DrawerContentScrollView {...props}>
         <DrawerItemList {...props} />
       </DrawerContentScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + space[4] }]}>
-        <LanguageToggle />
+        <LanguageToggle language={language} onChange={setLanguage} />
       </View>
     </View>
   );
@@ -31,7 +39,7 @@ export default function DrawerLayout() {
         headerStyle: { backgroundColor: color.surface.default },
         headerTintColor: color.text.primary,
         headerTitleStyle: type.heading,
-        headerRight: () => <PrivacyHeaderActions />,
+        headerRight: () => <HeaderActions />,
         drawerActiveTintColor: color.text.accent,
         drawerActiveBackgroundColor: color.status.success.surface,
         drawerInactiveTintColor: color.text.secondary,

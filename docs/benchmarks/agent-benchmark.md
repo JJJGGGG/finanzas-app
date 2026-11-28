@@ -4,8 +4,8 @@ How well the movements agent turns one user message into the right `addNewExpens
 
 ## When to rerun it
 
-- After changing the system prompt or a tool description, parameter or result (`src/hooks/agent/movements-agent-definition.ts`). Run it before and after (`.claude/rules/agent/agent-prompts.md`).
-- After changing the model (`QWEN_MODEL_NAME` in `src/config/app-config.ts`) or the sampling settings (`agent-context.tsx`, mirrored in `evals/llama-server-ask-llm.ts`).
+- After changing the system prompt or a tool description, parameter or result (`src/features/agent/model.ts`). Run it before and after (`.claude/rules/agent/agent-prompts.md`).
+- After changing the model (`QWEN_MODEL_NAME` in `src/config/app-config.ts`) or the sampling settings (`src/utils/llama/llama-language-model.ts`, mirrored in `evals/llama-server-ask-llm.ts`).
 - After adding cases for a phrasing that failed in real use.
 
 ## Reading the results

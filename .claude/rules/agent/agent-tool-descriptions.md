@@ -2,7 +2,7 @@
 name: agent-tool-descriptions
 description: General guidelines for writing agent tool descriptions, parameter descriptions and examples (phrase → args (reason)).
 paths:
-  - "src/hooks/agent/**"
+  - "src/features/agent/**"
 ---
 
 # Agent tool descriptions

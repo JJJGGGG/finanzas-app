@@ -4,6 +4,7 @@ description: All UI text goes through i18n (es source, en must match); icons ins
 paths:
   - "src/app/**/*.tsx"
   - "src/components/**/*.tsx"
+  - "src/features/*/components/**/*.tsx"
   - "src/i18n/**"
 ---
 

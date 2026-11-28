@@ -4,6 +4,7 @@ description: Styling approach, design tokens (color, type, spacing, radius) and 
 paths:
   - "src/app/**/*.tsx"
   - "src/components/**/*.tsx"
+  - "src/features/*/components/**/*.tsx"
   - "src/theme/**"
 ---
 

@@ -61,7 +61,7 @@ npm run eval:agent -- --thinking --no-think-after-stage  # experiment: no thinki
 
 `--thinking` sends `chat_template_kwargs: { enable_thinking: true }`; without it the eval sends `enable_thinking: false`, so a thinking model never thinks unless asked. Models without thinking (Qwen2.5) ignore it.
 
-The phone caps thinking at `THINKING_BUDGET` tokens (`agent-context.tsx`). llama-server can't take the budget per request, only as server flags, so for a thinking run start the server with the same budget and message:
+The phone caps thinking at `THINKING_BUDGET` tokens (`src/utils/llama/llama-language-model.ts`). llama-server can't take the budget per request, only as server flags, so for a thinking run start the server with the same budget and message:
 
 ```sh
 llama-server -m evals/models/<model>.gguf --jinja -c 4096 --port 8080 \
@@ -102,6 +102,6 @@ Every run records the estimated prompt tokens (`chars / 4`, like the budget test
 
 ## Keep in sync
 
-- Sampling settings in `llama-server-ask-llm.ts` (`SAMPLING`) must match `completion()` in `src/hooks/agent/common/agent-context.tsx`.
-- The `--reasoning-budget` flags in "Thinking" must match `THINKING_BUDGET` and `thinking_budget_message` in `agent-context.tsx`.
-- When you change the prompt, run the eval before and after. The Jest snapshot in `movements-agent-definition.test.ts` only says *that* the prompt changed; this eval says whether the change made the model better.
+- Sampling settings in `llama-server-ask-llm.ts` (`SAMPLING`) must match `COMPLETION_SETTINGS` in `src/utils/llama/llama-language-model.ts`.
+- The `--reasoning-budget` flags in "Thinking" must match `THINKING_BUDGET` and `thinking_budget_message` in `llama-language-model.ts`.
+- When you change the prompt, run the eval before and after. The Jest snapshot in `src/features/agent/model.test.ts` only says *that* the prompt changed; this eval says whether the change made the model better.

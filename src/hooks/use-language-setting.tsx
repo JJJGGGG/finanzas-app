@@ -1,4 +1,5 @@
-import { getLanguageSetting, Language, saveLanguageSetting } from '@/utils/settings/language-setting';
+import { Language } from '@/domain/language';
+import { getLanguageSetting, saveLanguageSetting } from '@/utils/settings/language-setting';
 import { createContext, ReactNode, useContext, useState } from 'react';
 
 interface LanguageSettingContextProps {

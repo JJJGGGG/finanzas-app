@@ -4,6 +4,7 @@ description: WCAG AA rules for contrast, touch targets, labels, text scaling and
 paths:
   - "src/app/**/*.tsx"
   - "src/components/**/*.tsx"
+  - "src/features/*/components/**/*.tsx"
   - "src/theme/**"
 ---
 
