@@ -4,6 +4,7 @@ description: The on-device privacy badge and keeping privacy copy truthful.
 paths:
   - "src/app/**/*.tsx"
   - "src/components/**/*.tsx"
+  - "src/features/*/components/**/*.tsx"
   - "src/i18n/**"
 ---
 

@@ -2,7 +2,7 @@
 name: agent-prompts
 description: General guidelines for writing agent system prompts (language, token budget, scope, wording, examples, evals).
 paths:
-  - "src/hooks/agent/**"
+  - "src/features/agent/**"
 ---
 
 # Agent prompts

@@ -4,6 +4,7 @@ description: How amounts are rendered (MoneyText) and where money formatting liv
 paths:
   - "src/app/**/*.tsx"
   - "src/components/**/*.tsx"
+  - "src/features/*/components/**/*.tsx"
   - "src/utils/money/**"
 ---
 

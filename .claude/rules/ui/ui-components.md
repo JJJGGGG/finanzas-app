@@ -4,6 +4,7 @@ description: Which shared UI and domain components to reuse instead of building 
 paths:
   - "src/app/**/*.tsx"
   - "src/components/**/*.tsx"
+  - "src/features/*/components/**/*.tsx"
 ---
 
 # UI components
