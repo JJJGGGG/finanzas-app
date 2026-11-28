@@ -16,21 +16,17 @@ No dev flags in `src/`. Dev- or test-only behavior is a build variant.
 ## How
 
 - `BUILD_VARIANT` unset means the normal app: `metro.config.js` leaves Metro's resolver untouched.
-- `metro.config.js` holds a `SWAPS` map per variant: real file path → replacement file path, relative to the project root.
+- `scripts/variant-swaps.js` holds the `SWAPS` map per variant: real file path → replacement file path, relative to the project root. `metro.config.js` reads it, and `scripts/variant-swaps.test.ts` checks every path exists and passes the resolver's startup checks, so `npm test` catches a stale entry.
 - `createVariantSwap` (`scripts/variant-resolver.js`, unit-tested) builds the swap. `resolver.resolveRequest` resolves the request normally first, then swaps by the **resolved file path**. Matching on the resolved path catches `@/` aliases and relative imports alike.
 - The build fails on:
   - an unknown `BUILD_VARIANT`;
   - a swap whose real file is outside `src/utils/`, whose replacement is outside `variants/<name>/`, or that names a missing file;
   - a replacement that imports the module it replaces (see below).
 
+Shape of an entry (the real table is in `scripts/variant-swaps.js`):
+
 ```js
-const SWAPS = {
-  bench: {
-    'src/utils/whisper/transcription-tap.ts': 'variants/bench/transcription-tap.ts',
-    'src/utils/llama/llama-language-model.ts': 'variants/bench/llama-language-model.ts',
-  },
-  'agent-log': { 'src/utils/llama/request-log.ts': 'variants/agent-log/request-log.ts' },
-};
+bench: { 'src/utils/whisper/transcription-tap.ts': 'variants/bench/transcription-tap.ts' },
 ```
 
 ## Running a variant
