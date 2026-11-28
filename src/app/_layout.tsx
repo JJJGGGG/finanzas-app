@@ -1,10 +1,9 @@
 import InitialSetupWrapper from '@/components/initial-setup/initial-setup-wrapper';
-import { AgentProvider } from '@/hooks/agent/common/agent-context';
+import { AgentProvider } from '@/features/agent';
 import { LanguageSettingProvider } from '@/hooks/use-language-setting';
 import { MaskSettingProvider } from '@/hooks/use-mask-setting';
 import { QueryProvider } from '@/hooks/QueryProvider';
 import { ServicesProvider } from '@/hooks/ServicesProvider';
-import { WhisperProvider } from '@/hooks/use-whisper';
 import { useT } from '@/i18n';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { PrivacyBadge } from '@/components/privacy/privacy-controls';
@@ -50,13 +49,11 @@ export default function RootLayout() {
       <ServicesProvider>
         <LanguageSettingProvider>
           <MaskSettingProvider>
-          <WhisperProvider>
-            <AgentProvider>
-              <InitialSetupWrapper>
-                <RootStack />
-              </InitialSetupWrapper>
-            </AgentProvider>
-          </WhisperProvider>
+          <AgentProvider>
+            <InitialSetupWrapper>
+              <RootStack />
+            </InitialSetupWrapper>
+          </AgentProvider>
           </MaskSettingProvider>
         </LanguageSettingProvider>
       </ServicesProvider>

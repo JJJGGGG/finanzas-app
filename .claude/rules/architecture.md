@@ -16,6 +16,11 @@ Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ o
 - **Decision:** Pure code outside a feature (such as the agent definition and the evals) imports the feature's `model.ts` instead of its `index.ts`.
   - **Why:** `index.ts` also exports components, which load React Native, and the desktop evals run under tsx, which can't load it.
   - **Implications:** Lint allows both files as entry points, so `model.ts` must stay free of React and platform imports.
+- **Decision:** A service that needs native engines loaded asynchronously is built by its feature's provider once the engines exist, not by `container.ts`.
+  - **Why:** `container.ts` builds services synchronously at startup, before the models have downloaded and loaded.
+  - **Implications:**
+    - Today this applies only to the agent: `features/agent/provider.tsx` builds the agent service after Whisper and the LLM load, and the screen shows "not ready" until then.
+    - Its other dependencies (movements, clock, settings) are still passed in as parameters, like any service.
 
 ## Inside a feature
 - model.ts: domain types and pure functions. No React, no Drizzle, no expo-*, no I/O.

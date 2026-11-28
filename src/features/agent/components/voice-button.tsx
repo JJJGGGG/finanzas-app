@@ -4,8 +4,8 @@ import { color, elevation, radius, space } from '@/theme';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Pressable, StyleSheet, View } from 'react-native';
+import type { AgentPhase } from '../model';
 
-export type AgentPhase = 'idle' | 'listening' | 'transcribing' | 'processing' | 'error';
 
 type VoiceButtonProps = {
   phase: AgentPhase;

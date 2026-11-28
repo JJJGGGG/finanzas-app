@@ -20,14 +20,14 @@ Stack: Expo SDK v57, expo-router, react-native-paper, Drizzle (SQLite), `whisper
 - `src/theme/`: design tokens and the Paper and navigation themes.
 - `src/i18n/`: UI copy (`es.ts` is the source, `en.ts` mirrors it).
 - `src/db/`: Drizzle client and schema; migrations are in `drizzle/`.
-- `src/hooks/`: providers and hooks; `hooks/agent/` holds the movements agent.
-- `src/utils/`: helpers grouped by area (audio, dates, db, files, money, settings, whisper).
+- `src/hooks/`: app-wide providers and query keys.
+- `src/utils/`: helpers grouped by area (audio, dates, db, files, llama, money, settings, whisper).
 - `src/config/`: app configuration (model names, database name).
 - `src/container.ts`: builds every repository and service (composition root).
 - `src/test/`: test fixtures and helpers.
 - `__tests__/`: screen-level flow tests (outside src/app/ so expo-router doesn't load them).
 - `evals/`: agent evaluation cases and runner.
-- Legacy, emptied during the refactor: domain folders in `src/components/` and `src/hooks/agent/` move into `src/features/`.
+- Legacy, emptied during the refactor: domain folders in `src/components/` move into `src/features/`.
 
 ## Architecture
 

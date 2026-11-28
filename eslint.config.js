@@ -40,10 +40,6 @@ const tests = ['**/*.test.ts', '**/*.test.tsx'];
 // Folders by type. First match wins, so specific paths come first.
 // 'legacy' = not migrated yet: may import anything. Empty by Phase 5.
 const elements = [
-  { type: 'legacy', pattern: 'src/hooks/agent' },
-  // Agent code, moves into features/agent in Phase 4
-  { type: 'legacy', pattern: 'src/hooks/use-whisper.tsx', mode: 'file' },
-  { type: 'legacy', pattern: 'src/hooks/use-microphone-recording.tsx', mode: 'file' },
   { type: 'app', pattern: 'src/app' },
   { type: 'feature', pattern: 'src/features/*', capture: ['feature'] },
   { type: 'domain', pattern: 'src/domain' },

@@ -1,6 +1,5 @@
 import { db } from '@/db/client';
-import { useAgentContext } from '@/hooks/agent/common/agent-context';
-import { useWhisper } from '@/hooks/use-whisper';
+import { useAgentModels } from '@/features/agent';
 import { useT } from '@/i18n';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { SplashScreen } from 'expo-router';
@@ -29,8 +28,7 @@ export default function InitialSetupWrapper({children}: InitialSetupWrapperProps
   }, []);
 
   const migrationsState = useMigrations(db, migrations as any);
-  const whisper = useWhisper();
-  const agent = useAgentContext();
+  const { speech, language } = useAgentModels();
   const t = useT();
 
   const steps: SetupStep[] = [
@@ -41,15 +39,15 @@ export default function InitialSetupWrapper({children}: InitialSetupWrapperProps
     },
     {
       label: t.setup.voiceModel,
-      status: statusOf(whisper.isReady, whisper.error),
-      progress: whisper.downloadProgress,
-      error: whisper.error,
+      status: statusOf(speech.isReady, speech.error),
+      progress: speech.downloadProgress,
+      error: speech.error,
     },
     {
       label: t.setup.agentModel,
-      status: statusOf(agent.isReady, agent.error),
-      progress: agent.downloadProgress,
-      error: agent.error,
+      status: statusOf(language.isReady, language.error),
+      progress: language.downloadProgress,
+      error: language.error,
     },
   ];
 

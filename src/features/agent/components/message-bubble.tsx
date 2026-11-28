@@ -1,11 +1,8 @@
 import { AppText } from '@/components/ui/app-text';
-import { Message } from '@/hooks/agent/common/agent-context';
-import { visibleContent } from '@/hooks/agent/common/visible-content';
 import { useT } from '@/i18n';
 import { color, radius, space } from '@/theme';
 import { StyleSheet, View } from 'react-native';
-
-export { visibleContent };
+import { type Message, visibleContent } from '../model';
 
 /** Only user and assistant messages with visible text are shown. */
 export function isDisplayable(message: Message): boolean {

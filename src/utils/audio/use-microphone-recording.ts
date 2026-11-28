@@ -1,4 +1,4 @@
-import { PAD_MS, padPcm16 } from "@/utils/audio/pad-pcm";
+import { PAD_MS, padPcm16 } from "./pad-pcm";
 import { extractAudioData, RecordingConfig, useAudioRecorder } from "@siteed/audio-studio";
 import { requestRecordingPermissionsAsync } from 'expo-audio';
 import { useEffect } from "react";
@@ -11,7 +11,8 @@ const AUDIO_STUDIO_SETTINGS: RecordingConfig = {
   encoding: 'pcm_16bit',
 };
 
-export function useMicrophoneRecording(callback?: (audio: ArrayBuffer | undefined) => void): [() => Promise<void>, () => Promise<void>, boolean] {
+/** Records 16 kHz mono PCM; `onRecorded` gets the padded audio when recording stops. */
+export function useMicrophoneRecording(onRecorded: (audio: ArrayBuffer) => void): [() => Promise<void>, () => Promise<void>, boolean] {
   const { startRecording: startAudioRecorder, stopRecording: stopAudioRecorder, prepareRecording, isRecording } = useAudioRecorder();
 
   async function requestPermission() {
@@ -59,7 +60,7 @@ export function useMicrophoneRecording(callback?: (audio: ArrayBuffer | undefine
         console.log(`[mic] recorded ${result.durationMs} ms, extracted ${extraction.durationMs} ms`);
       }
 
-      callback?.(padPcm16(extraction.pcmData, extraction.sampleRate || SAMPLE_RATE, PAD_MS));
+      onRecorded(padPcm16(extraction.pcmData, extraction.sampleRate || SAMPLE_RATE, PAD_MS));
     }
   }
 

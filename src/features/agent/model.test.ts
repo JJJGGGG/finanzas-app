@@ -2,7 +2,13 @@ import {
   buildMovementsAgentTools,
   buildMovementsSystemPrompt,
   createMovementsToolFunctions,
+  draftFailure,
+  editedDraftValues,
+  reviewedDraftValues,
+  toDraftForm,
   endingReply,
+  isDraftOpen,
+  nextDraft,
   type Language,
   parseToolArgs,
   STAGED_REPLY,
@@ -15,6 +21,7 @@ import {
   withCallIds,
 } from './model';
 import type { Language as SettingsLanguage } from '@/utils/settings/language-setting';
+import { ZodError } from 'zod';
 
 // Type-level: model.ts declares Language itself (it can't import utils/settings), so the build
 // fails here if the two ever differ, in either direction.
@@ -69,7 +76,7 @@ describe('system prompt', () => {
   });
 
   it.each(LANGUAGES)('stays within the prompt budget planned for N_CTX (%s)', (language) => {
-    // agent-context.tsx budgets ~600-1000 prompt tokens incl. tool schemas; ~4 chars/token.
+    // load-llama-model.ts (N_CTX) budgets ~600-1000 prompt tokens incl. tool schemas; ~4 chars/token.
     const chars = buildMovementsSystemPrompt(language).length + JSON.stringify(buildMovementsAgentTools(language)).length;
     expect(chars / 4).toBeLessThan(1000);
   });
@@ -238,5 +245,71 @@ describe('agent loop decisions', () => {
   it('endingReply keeps the run going when the ending tool failed or none was called', () => {
     expect(endingReply([echo, ending], [result('stage', true)])).toBeNull();
     expect(endingReply([echo, ending], [result('echo')])).toBeNull();
+  });
+});
+
+describe('drafts', () => {
+  const values = { name: 'Almuerzo', amount: -4500, category: '', date: '2026-11-25' };
+
+  it('nextDraft starts a new review with a new id, even with the same values', () => {
+    const first = nextDraft(null, values);
+    expect(first).toEqual({ id: 1, status: 'review', values });
+    expect(nextDraft({ ...first, status: 'discarded' }, values)).toEqual({ id: 2, status: 'review', values });
+  });
+
+  it.each([
+    ['review', true],
+    ['saving', true],
+    ['saved', false],
+    ['discarded', false],
+  ] as const)('isDraftOpen is %p → %p', (status, open) => {
+    expect(isDraftOpen({ id: 1, status, values })).toBe(open);
+  });
+
+  it('isDraftOpen is false with no draft', () => {
+    expect(isDraftOpen(null)).toBe(false);
+  });
+
+  it('draftFailure keeps the first message per field from a ZodError', () => {
+    const err = new ZodError([
+      { code: 'custom', path: ['name'], message: 'Nombre muy corto', input: 'Pan' },
+      { code: 'custom', path: ['name'], message: 'segundo', input: 'Pan' },
+      { code: 'custom', path: ['date'], message: 'Fecha inválida', input: 'x' },
+    ] as any);
+
+    expect(draftFailure(err)).toEqual({ ok: false, fieldErrors: { name: 'Nombre muy corto', date: 'Fecha inválida' } });
+  });
+
+  it('draftFailure ignores issues on paths that are not draft fields', () => {
+    const err = new ZodError([
+      { code: 'custom', path: ['id'], message: 'x', input: 1 },
+      { code: 'custom', path: [0], message: 'y', input: 1 },
+      { code: 'custom', path: ['amount'], message: 'Monto inválido', input: 'x' },
+    ] as any);
+
+    expect(draftFailure(err)).toEqual({ ok: false, fieldErrors: { amount: 'Monto inválido' } });
+  });
+
+  it('toDraftForm shows the amount as a positive number', () => {
+    expect(toDraftForm(values)).toEqual({ name: 'Almuerzo', amount: '4500', category: '', date: '2026-11-25' });
+  });
+
+  it.each([['8.000'], ['8000'], ['-8000']])('editedDraftValues saves the edited amount %p as an expense', (amount) => {
+    const form = { name: 'Farmacia', amount, category: 'Salud', date: '2026-11-20' };
+    expect(editedDraftValues(form)).toEqual({ name: 'Farmacia', amount: -8000, category: 'Salud', date: '2026-11-20' });
+  });
+
+  it('editedDraftValues keeps an empty amount invalid, for validation to reject', () => {
+    expect(editedDraftValues({ ...toDraftForm(values), amount: '' }).amount).toBeNaN();
+  });
+
+  it('reviewedDraftValues keeps the staged name and amount and takes the picked category and date', () => {
+    const form = { name: 'ignored', amount: '1', category: 'Comida', date: '2026-11-20' };
+    expect(reviewedDraftValues(values, form)).toEqual({ ...values, category: 'Comida', date: '2026-11-20' });
+  });
+
+  it('draftFailure returns the message of any other error', () => {
+    expect(draftFailure(new Error('disk full'))).toEqual({ ok: false, message: 'disk full' });
+    expect(draftFailure('boom')).toEqual({ ok: false, message: 'boom' });
   });
 });

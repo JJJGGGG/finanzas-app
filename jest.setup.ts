@@ -15,3 +15,5 @@ jest.mock('expo-sqlite/kv-store', () => {
 });
 
 jest.mock('llama.rn', () => ({ initLlama: jest.fn() }));
+// whisper.rn's package entry doesn't resolve under Jest, hence `virtual`.
+jest.mock('whisper.rn', () => ({ initWhisper: jest.fn() }), { virtual: true });

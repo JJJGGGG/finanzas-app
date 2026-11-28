@@ -1,4 +1,4 @@
-import type { AgentContextProps, Message } from '@/hooks/agent/common/agent-context';
+import type { AskLLM, Message } from '@/features/agent/model';
 
 type ScriptedCall = { name: string; arguments: unknown; id?: string };
 export type ScriptedTurn = { text?: string; toolCalls?: ScriptedCall[] };
@@ -25,7 +25,7 @@ export function scriptedLLM(turns: ScriptedTurn[]) {
         function: { name: c.name, arguments: c.arguments },
       })),
     } as any;
-  }) as jest.Mock & AgentContextProps['askLLM'];
+  }) as jest.Mock & AskLLM;
 
   return { askLLM, requests };
 }

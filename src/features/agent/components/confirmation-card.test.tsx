@@ -1,6 +1,6 @@
-import type { Draft, DraftResult } from '@/hooks/agent/useMovementsAgent';
 import { SettingsProviders } from '@/test-utils/providers';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { Draft, DraftResult } from '../model';
 import { ConfirmationCard } from './confirmation-card';
 
 // The native picker is replaced by a button that "picks" 2026-11-20.

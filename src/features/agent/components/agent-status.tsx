@@ -4,7 +4,7 @@ import { color, space } from '@/theme';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
-import { AgentPhase } from './voice-button';
+import type { AgentPhase } from '../model';
 
 type Label = { icon: 'microphone' | 'text-recognition' | 'brain'; text: string };
 

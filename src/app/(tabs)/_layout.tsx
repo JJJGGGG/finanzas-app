@@ -1,4 +1,4 @@
-import { AgentLauncher } from '@/components/agent/agent-launcher';
+import { AgentLauncher } from '@/features/agent';
 import { TAB_BAR_HEIGHT } from '@/components/ui/screen';
 import { useT } from '@/i18n';
 import { color } from '@/theme';

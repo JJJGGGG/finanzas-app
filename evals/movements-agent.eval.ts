@@ -4,14 +4,14 @@
  *
  *   npm run eval:agent -- [--runs 3] [--only id1,id2] [--thinking] [--strip-think] [--no-think-after-stage] [--no-penalties] [--url http://127.0.0.1:8080]
  */
-import { runAgent } from '@/hooks/agent/common/run-agent';
-import { visibleContent } from '@/hooks/agent/common/visible-content';
+import { runAgent } from '@/features/agent/service';
+import { visibleContent } from '@/features/agent/model';
 import {
   buildMovementsAgentTools,
   buildMovementsSystemPrompt,
   createMovementsToolFunctions,
   DraftValues,
-} from '@/hooks/agent/movements-agent-definition';
+} from '@/features/agent/model';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';

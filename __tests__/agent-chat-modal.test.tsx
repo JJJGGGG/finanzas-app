@@ -1,23 +1,22 @@
-// Characterizes the voice agent screen from audio to saved movement, before Phase 4 moves it.
+// The voice agent screen from audio to saved movement, through its route entry.
 // Lives outside src/app/ because expo-router would load a test file there as a route.
 // Native pieces are faked: the microphone hands over a buffer, Whisper returns a fixed text,
 // and the model is scripted. Saving goes through the real movement service and an in-memory db.
-// Only the native seams (Whisper, microphone) and the dev flag are module mocks: when Phase 4
-// moves those hooks, update these three paths and nothing else.
+// Whisper and the model are fake engines given to the agent provider; only the microphone
+// (a native recorder hook) and the dev flag are module mocks.
 import VoiceAgentApp from '@/app/agent-chat-modal';
 import { createServices, type Services } from '@/container';
 import { createTestDb } from '@/test/testDb';
 import { addNewExpenseTurn, scriptedLLM } from '@/test-utils/fake-llm';
-import { agentWrapper } from '@/test-utils/providers';
+import { agentWrapper } from '@/test-utils/agent-providers';
 import { QueryClient } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockTranscribe = jest.fn();
 const mockStart = jest.fn(async () => {});
 
-jest.mock('@/hooks/use-whisper', () => ({ useWhisper: () => ({ transcribe: mockTranscribe }) }));
 // Releasing the button hands a recorded buffer to the screen's callback, as the real hook does.
-jest.mock('@/hooks/use-microphone-recording', () => ({
+jest.mock('@/utils/audio/use-microphone-recording', () => ({
   useMicrophoneRecording: (callback: (audio: ArrayBuffer) => Promise<void>) => [
     mockStart,
     async () => callback(new ArrayBuffer(8)),
@@ -58,7 +57,9 @@ const expectLoggedError = () => jest.spyOn(console, 'error').mockImplementation(
 type AskLLM = ReturnType<typeof scriptedLLM>['askLLM'];
 
 async function renderScreen(askLLM: AskLLM) {
-  await render(<VoiceAgentApp />, { wrapper: agentWrapper(askLLM, queryClient, services) });
+  await render(<VoiceAgentApp />, {
+    wrapper: agentWrapper({ askLLM, speechToText: { transcribe: mockTranscribe }, queryClient, services }),
+  });
 }
 
 async function speak() {
@@ -74,7 +75,7 @@ describe('voice agent screen', () => {
 
     await speak();
 
-    expect(mockTranscribe).toHaveBeenCalledWith(expect.any(ArrayBuffer));
+    expect(mockTranscribe).toHaveBeenCalledWith(expect.any(ArrayBuffer), 'es');
     expect(await screen.findByLabelText(`Tú: ${TRANSCRIPT}`)).toBeTruthy();
     expect(screen.getByLabelText('Asistente: Revisa el gasto y confírmalo.')).toBeTruthy();
     expect(screen.getByText('Revisa antes de guardar')).toBeTruthy();

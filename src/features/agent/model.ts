@@ -1,5 +1,6 @@
 import { NewMovementSchema } from '@/features/movements/model';
 import { parseAmount } from '@/utils/money/format-money';
+import { ZodError } from 'zod';
 
 // The voice agent's pure parts: types, the movements prompt and tool, and the decisions
 // runAgent (service.ts) makes after each model turn. No React, I/O or native imports,
@@ -267,4 +268,64 @@ export function createMovementsToolFunctions({ stageDraft, getToday, language }:
       return STAGED_REPLY[language];
     },
   };
+}
+
+/** What the voice screen is doing; `listening` comes from the recorder, the rest from the agent. */
+export type AgentPhase = 'idle' | 'listening' | 'transcribing' | 'processing' | 'error';
+
+export const DRAFT_FIELDS = ['name', 'amount', 'category', 'date'] as const;
+export type DraftField = (typeof DRAFT_FIELDS)[number];
+
+const isDraftField = (field: unknown): field is DraftField => DRAFT_FIELDS.includes(field as DraftField);
+
+export type Draft = {
+  // New for each staged draft, so the card resets even when the values repeat.
+  id: number;
+  status: 'review' | 'saving' | 'saved' | 'discarded';
+  values: DraftValues;
+};
+
+export type DraftResult =
+  | { ok: true }
+  | { ok: false; fieldErrors?: Partial<Record<DraftField, string>>; message?: string };
+
+/** A new draft to review, replacing the previous one. */
+export function nextDraft(previous: Draft | null, values: DraftValues): Draft {
+  return { id: (previous?.id ?? 0) + 1, status: 'review', values };
+}
+
+/** While a draft is open, the agent input stays locked (see project-decisions.md). */
+export function isDraftOpen(draft: Draft | null): boolean {
+  return draft?.status === 'review' || draft?.status === 'saving';
+}
+
+/** Why saving failed, for the card: the first message per invalid field, or the error text. */
+export function draftFailure(err: unknown): DraftResult {
+  if (err instanceof ZodError) {
+    const fieldErrors: Partial<Record<DraftField, string>> = {};
+    for (const issue of err.issues) {
+      const field = issue.path[0];
+      if (isDraftField(field)) fieldErrors[field] ??= issue.message;
+    }
+    return { ok: false, fieldErrors };
+  }
+  return { ok: false, message: err instanceof Error ? err.message : String(err) };
+}
+
+/** The ConfirmationCard's editable values, as the inputs hold them. */
+export type DraftForm = { name: string; amount: string; category: string; date: string };
+
+// The amount field shows the positive value; the saved values store it back as an expense (negative).
+export function toDraftForm(values: DraftValues): DraftForm {
+  return { name: values.name, amount: String(Math.abs(values.amount)), category: values.category, date: values.date };
+}
+
+/** What the card saves after the user edited the fields: the amount back as an expense. */
+export function editedDraftValues(form: DraftForm) {
+  return { ...form, amount: -Math.abs(parseAmount(form.amount)) };
+}
+
+/** What the card saves without the edit form: the staged values plus the category and date picked on the card. */
+export function reviewedDraftValues(values: DraftValues, form: DraftForm): DraftValues {
+  return { ...values, category: form.category, date: form.date };
 }
