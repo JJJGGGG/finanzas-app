@@ -65,6 +65,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "check:release": "bash scripts/check-release-bundle.sh",
     "test": "jest",
     "eval:agent": "tsx evals/movements-agent.eval.ts",
     "eval:whisper": "tsx evals/whisper/whisper.eval.ts",
