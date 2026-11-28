@@ -3,7 +3,7 @@ import { InlineBanner } from '@/components/ui/inline-banner';
 import { isWhisperBenchmarkRecording } from '@/config/app-config';
 import { Messages, useT } from '@/i18n';
 import { color, space } from '@/theme';
-import { useRef } from 'react';
+import { type ComponentRef, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVoiceAgent } from '../hooks';
@@ -23,7 +23,7 @@ function describeError(err: unknown, t: Messages): string {
 
 function Transcript({ agent }: { agent: VoiceAgent }) {
   const t = useT();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const { messages, partialAnswer, draft, benchmarkTranscripts, confirmDraft, discardDraft } = agent;
   const visibleMessages = messages.filter(isDisplayable);
 
