@@ -20,3 +20,11 @@ export type BenchmarkClipMeta = {
 
 /** Folder under the app's document directory (`files/` on Android). */
 export const BENCHMARK_CLIPS_DIR = 'whisper-clips';
+
+/** A transcription as the app's speech-to-text returns it. */
+type Transcription = { text: string; language: Language; model: string; ms: number };
+
+/** The metadata saved next to a clip; `padMs` is the silence the recorder added. */
+export function toBenchmarkClipMeta({ text, language, model, ms }: Transcription, padMs: number): BenchmarkClipMeta {
+  return { language, transcript: text, model, transcribeMs: ms, padMs };
+}

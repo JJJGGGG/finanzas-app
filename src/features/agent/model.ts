@@ -1,0 +1,270 @@
+import { NewMovementSchema } from '@/features/movements/model';
+import { parseAmount } from '@/utils/money/format-money';
+
+// The voice agent's pure parts: types, the movements prompt and tool, and the decisions
+// runAgent (service.ts) makes after each model turn. No React, I/O or native imports,
+// so it also runs in the desktop evals.
+
+/** Matches `Language` in src/utils/settings, a platform adapter model.ts can't import; a new language breaks the build until added here. */
+export type Language = 'es' | 'en';
+
+export interface Message {
+  role: 'system' | 'user' | 'assistant' | 'tool';
+  content: string;
+  tool_calls?: {
+    id?: string;
+    type: 'function';
+    function: {
+      name: string;
+      arguments: string | Record<string, any>;
+    };
+  }[];
+  tool_call_id?: string;
+}
+
+export interface JSONSchemaProperty {
+  type: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array';
+  description?: string;
+  enum?: string[];
+  properties?: Record<string, JSONSchemaProperty>;
+  required?: string[];
+}
+
+export interface ToolDefinition {
+  type: 'function';
+  // When this tool succeeds, the run ends and its output is the reply shown in the chat
+  // (no further model step). Not sent to the model.
+  end_in_tool_use?: boolean;
+  function: {
+    name: string;
+    description: string;
+    parameters: {
+      type: 'object';
+      properties: Record<string, JSONSchemaProperty>;
+      required?: string[];
+    };
+  };
+}
+
+type ResolvePropType<P extends JSONSchemaProperty> = 
+  P['enum'] extends readonly string[] ? P['enum'][number] :
+  P['type'] extends 'string' ? string :
+  P['type'] extends 'number' | 'integer' ? number :
+  P['type'] extends 'boolean' ? boolean :
+  P['type'] extends 'array' ? any[] :
+  P['type'] extends 'object' ? (
+    P['properties'] extends Record<string, JSONSchemaProperty> 
+      ? Simplify<{ [K in keyof P['properties']]: ResolvePropType<P['properties'][K]> }>
+      : Record<string, any>
+  ) : any;
+
+type Simplify<T> = { [Key in keyof T]: T[Key] } & {};
+
+type InferParams<
+  Props extends Record<string, JSONSchemaProperty>, 
+  RequiredList extends readonly string[] | undefined
+> = Simplify<
+  {
+    [K in keyof Props as K extends (RequiredList extends readonly string[] ? RequiredList[number] : never) ? K : never]: ResolvePropType<Props[K]>;
+  } & 
+  {
+    [K in keyof Props as K extends (RequiredList extends readonly string[] ? RequiredList[number] : never) ? never : K]?: ResolvePropType<Props[K]>;
+  }
+>;
+
+export type ToolFunctions<T extends readonly ToolDefinition[]> = {
+  [Tool in T[number] as Tool['function']['name']]: (
+    params: InferParams<
+      Tool['function']['parameters']['properties'], 
+      Tool['function']['parameters']['required']
+    >
+  ) => Promise<string>;
+};
+
+/** The part of a streamed token the UI shows (llama.rn's TokenData has more). */
+export type StreamedToken = { content?: string };
+
+export type ToolCall = NonNullable<Message['tool_calls']>[number];
+
+/** What a model turn returns: its text and the tools it asked to call. */
+export type ModelReply = { text: string; tool_calls?: ToolCall[] };
+
+/** One chat completion: the history and tool schemas in, the model's turn out. */
+export type AskLLM = (
+  messages: Message[],
+  tools: readonly ToolDefinition[],
+  onToken?: (token: StreamedToken) => void,
+) => Promise<ModelReply>;
+
+export interface AgentDefinition<T extends readonly ToolDefinition[]> {
+  systemPrompt: string;
+  tools: T;
+  toolFunctions: ToolFunctions<T>;
+  maxTurns?: number;
+}
+
+export const DEFAULT_MAX_TURNS = 5;
+
+// Thrown by a tool function to report a failure the model should see as is
+// (e.g. a JSON list of invalid fields), without the generic wrapper.
+export class ToolError extends Error {}
+
+/** One answered tool call. `failed` results go back to the model so it can retry. */
+export type ToolResult = { callId: string; name: string; content: string; failed: boolean };
+
+/** Removes model reasoning and raw tool-call markup from what the user sees. */
+export function visibleContent(content: string): string {
+  return content
+    .replace(/<think>[\s\S]*?(<\/think>|$)/g, '')
+    .replace(/<tool_call>[\s\S]*?(<\/tool_call>|$)/g, '')
+    .trim();
+}
+
+// The schemas the model sees: app-only options like end_in_tool_use are left out.
+export function toolSchemasForModel(tools: readonly ToolDefinition[]): ToolDefinition[] {
+  return tools.map(({ end_in_tool_use: _, ...tool }) => tool);
+}
+
+/** The first messages of every run: nothing is carried between runs. */
+export function startMessages(systemPrompt: string, userPrompt: string): Message[] {
+  return [
+    { role: 'system', content: systemPrompt },
+    { role: 'user', content: userPrompt },
+  ];
+}
+
+/**
+ * Gives every call an id so its tool result can be matched to it. Turn and position keep
+ * ids unique within a run, which is all the history needs.
+ */
+export function withCallIds(calls: ToolCall[] | undefined, turn: number): ToolCall[] | undefined {
+  return calls?.map((call, index) => (call.id ? call : { ...call, id: `call_${call.function.name}_${turn}_${index}` }));
+}
+
+/** Tool arguments as an object; throws with a reason the model can act on. */
+export function parseToolArgs(rawArgs: unknown): Record<string, any> {
+  if (rawArgs == null || rawArgs === '') return {};
+  if (typeof rawArgs === 'object' && !Array.isArray(rawArgs)) {
+    return rawArgs as Record<string, any>;
+  }
+  if (typeof rawArgs !== 'string') {
+    throw new Error(`argumentos de tipo inesperado (${typeof rawArgs})`);
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawArgs);
+  } catch {
+    throw new Error(`los argumentos no son JSON válido: ${rawArgs}`);
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`los argumentos deben ser un objeto JSON: ${rawArgs}`);
+  }
+  return parsed as Record<string, any>;
+}
+
+/** The tool result sent back when a call fails for a reason other than a ToolError. */
+export function toolFailureContent(toolName: string, reason: string): string {
+  return `Error al ejecutar la herramienta "${toolName}": ${reason}. Revisa los argumentos e inténtalo de nuevo.`;
+}
+
+export function toolMessage({ callId, content }: ToolResult): Message {
+  return { role: 'tool', tool_call_id: callId, content };
+}
+
+/**
+ * The reply that ends the run after a turn's tool calls: the output of the first
+ * end_in_tool_use tool that succeeded, or null to keep looping.
+ */
+export function endingReply(tools: readonly ToolDefinition[], results: ToolResult[]): string | null {
+  const ending = new Set(tools.filter((t) => t.end_in_tool_use).map((t) => t.function.name));
+  return results.find((r) => !r.failed && ending.has(r.name))?.content ?? null;
+}
+
+export const MAX_TURNS_MESSAGE = 'Se alcanzó el límite de pasos del agente sin obtener una respuesta final.';
+
+// `category` is '' until the user picks one in the ConfirmationCard.
+export type DraftValues = { name: string; amount: number; category: string; date: string };
+
+const REPLY_LANGUAGE: Record<Language, string> = { es: 'Spanish', en: 'English' };
+
+// The chat reply when a draft is staged (addNewExpense ends the run, see end_in_tool_use).
+export const STAGED_REPLY: Record<Language, string> = {
+  es: 'Revisa el gasto y confírmalo.',
+  en: 'Review the expense and confirm it.',
+};
+
+// Localized example phrasings; the instructions and reasons stay in English.
+// Never copy eval case sentences here, so the eval keeps measuring generalization.
+const ADD_EXPENSE_EXAMPLES: Record<Language, string> = {
+  es: `'me compré un jarabe para la tos por 6.990' → {name:'Jarabe para la tos',amount:'6990'} (the dot separates thousands); 'la entrada al museo me salió cuatro mil doscientos' → {name:'Entrada museo',amount:'4200'} (spoken number as digits, every part kept); 'pedí un café en Starbucks por 3500' → {name:'Café Starbucks',amount:'3500'} (the store name is kept); 'anota la bencina' → {name:'Bencina'} → error amount missing (call anyway; the tool reports what's missing)`,
+  en: `'got cough syrup for 6,990' → {name:'Cough syrup',amount:'6990'} (the comma separates thousands); 'the museum ticket cost me four thousand two hundred' → {name:'Museum ticket',amount:'4200'} (spoken number as digits, every part kept); 'got a coffee at Starbucks for 3500' → {name:'Coffee Starbucks',amount:'3500'} (the store name is kept); 'log the gas' → {name:'Gas'} → error amount missing (call anyway; the tool reports what's missing)`,
+};
+
+export function buildMovementsSystemPrompt(language: Language): string {
+  return `You record the user's expenses. Always answer in ${REPLY_LANGUAGE[language]}. Call tools inside <tool_call> tags. When the user reports a spend, call addNewExpense with what they said, even if something is missing. If addNewExpense returns an error you can fix (a format), fix the arguments and call it again; if a value is missing, reply in one short sentence saying what is missing and asking the user to say the whole expense again. If the message is not an expense, reply in one short sentence without calling a tool.`;
+}
+
+export function buildMovementsAgentTools(language: Language) {
+  return [
+    {
+      type: 'function',
+      end_in_tool_use: true,
+      function: {
+        name: 'addNewExpense',
+        description: `Shows the user an expense draft to confirm; does not save. Call it when the user reports a spend. Not for income or questions. On success the user sees the draft; otherwise it returns status error with the missing or invalid fields. Examples: ${ADD_EXPENSE_EXAMPLES[language]}`,
+        parameters: {
+          type: 'object',
+          properties: {
+            name: { type: "string", description: "What was bought or where, as the user said it, 2+ chars. E.g. 'Pan'." },
+            amount: { type: "string", description: "Positive pesos as digits. E.g. '4500'." },
+          }
+        }
+      }
+    },
+  ] as const;
+}
+
+// What each addNewExpense field needs, sent back to the model when it's invalid.
+const FIELD_NEEDS: Record<string, string> = {
+  name: 'needs 2+ chars',
+  amount: 'needs digits',
+};
+
+const DraftInputSchema = NewMovementSchema.pick({ name: true, amount: true });
+
+export interface MovementsToolDeps {
+  // Shows the draft to the user for confirmation. Must never write to the DB.
+  stageDraft: (values: DraftValues) => void;
+  getToday: () => string;
+  language: Language;
+}
+
+export function createMovementsToolFunctions({ stageDraft, getToday, language }: MovementsToolDeps) {
+  return {
+    // Stages a draft for the user to review; nothing is written until confirmDraft().
+    // The date is today and the category is left for the user; both are set in the card.
+    "addNewExpense": async (params: any) => {
+      // Expenses are stored as negative amounts. Set the amount after the spread so the
+      // model's positive value can't overwrite the sign.
+      const { data, success, error } = DraftInputSchema.safeParse({
+        ...params,
+        amount: -Math.abs(parseAmount(params?.amount)),
+      });
+
+      // A short error per field, so the model can fix the arguments or tell the user.
+      if (!success) {
+        const errors: Record<string, string> = {};
+        for (const issue of error.issues) {
+          const field = String(issue.path[0]);
+          const given = params?.[field];
+          errors[field] = given === undefined ? `missing; ${FIELD_NEEDS[field]}` : `${FIELD_NEEDS[field]}, got ${JSON.stringify(given)}`;
+        }
+        throw new ToolError(JSON.stringify({ status: 'error', errors }));
+      }
+
+      stageDraft({ name: data.name, amount: data.amount, category: '', date: getToday() });
+      return STAGED_REPLY[language];
+    },
+  };
+}

@@ -1,14 +1,14 @@
 import { addNewExpenseTurn, scriptedLLM, type ScriptedTurn } from '@/test-utils/fake-llm';
 import suite from '../../../evals/cases/movements.json';
-import { runAgent } from './common/run-agent';
-import { visibleContent } from './common/visible-content';
 import {
   buildMovementsAgentTools,
   buildMovementsSystemPrompt,
   createMovementsToolFunctions,
   type DraftValues,
   STAGED_REPLY,
-} from './movements-agent-definition';
+  visibleContent,
+} from './model';
+import { runAgent } from './service';
 
 // The app side of a few eval cases: given what a well-behaved model sends, the run must end
 // the way the case's `expect` says. The evals measure the model; these pin everything else.

@@ -1,0 +1,10 @@
+import { WHISPER_MODEL_NAME, WHISPER_MODEL_URL } from '@/config/app-config';
+import { downloadFileIfNotExists, stripFilePrefix } from '@/utils/files/file-tools';
+// @ts-ignore - Module does not export public static typescript headers
+import { initWhisper } from 'whisper.rn';
+
+/** Downloads the Whisper model on first use, then loads it. The caller releases the context. */
+export async function loadWhisperModel(onProgress: (progress: number) => void) {
+  const modelFile = await downloadFileIfNotExists(WHISPER_MODEL_NAME, WHISPER_MODEL_URL, onProgress, false);
+  return initWhisper({ filePath: stripFilePrefix(modelFile.uri) });
+}

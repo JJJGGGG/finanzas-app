@@ -1,12 +1,29 @@
-import { scriptedLLM } from '@/test-utils/fake-llm';
-import type { Language } from '@/utils/settings/language-setting';
-import { runAgent, ToolError } from './common/run-agent';
 import {
   buildMovementsAgentTools,
   buildMovementsSystemPrompt,
   createMovementsToolFunctions,
+  endingReply,
+  type Language,
+  parseToolArgs,
   STAGED_REPLY,
-} from './movements-agent-definition';
+  startMessages,
+  toolFailureContent,
+  ToolError,
+  toolMessage,
+  toolSchemasForModel,
+  visibleContent,
+  withCallIds,
+} from './model';
+import type { Language as SettingsLanguage } from '@/utils/settings/language-setting';
+
+// Type-level: model.ts declares Language itself (it can't import utils/settings), so the build
+// fails here if the two ever differ, in either direction.
+type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+const languagesMatch: Equal<Language, SettingsLanguage> = true;
+
+it('declares the same languages as the settings', () => {
+  expect(languagesMatch).toBe(true);
+});
 
 const TODAY = '2026-11-25';
 const LANGUAGES: Language[] = ['es', 'en'];
@@ -138,47 +155,88 @@ describe('tool functions', () => {
   });
 });
 
-describe('agent writes need confirmation', () => {
-  it('a full agent run that calls addNewExpense only stages a draft and ends with the fixed reply', async () => {
-    const deps = makeDeps();
-    const { askLLM, requests } = scriptedLLM([
-      { toolCalls: [{ id: 'c', name: 'addNewExpense', arguments: JSON.stringify({ name: 'Almuerzo', amount: '4500' }) }] },
-    ]);
+// Staging is the only side effect available: the module has no way to write.
+// Its only movements import is the pure model: not the index (which exports useRecordMovement),
+// not the repository, service or hooks, and nothing from db/.
+it('the model never imports the DB layer', () => {
+  const src = require('fs').readFileSync(require.resolve('./model.ts'), 'utf8');
+  expect(src).not.toMatch(/features\/movements(['"]|\/(?!model['"]))|@\/db\//);
+});
 
-    const result = await runAgent(
-      { systemPrompt: buildMovementsSystemPrompt('es'), tools: TOOLS, toolFunctions: createMovementsToolFunctions(deps) },
-      'gasté 4500 en almuerzo',
-      { askLLM },
-    );
-
-    expect(deps.stageDraft).toHaveBeenCalledTimes(1);
-    expect(result.text).toBe(STAGED_REPLY.es);
-    expect(requests).toHaveLength(1);
+describe('visibleContent', () => {
+  it('strips closed think and tool_call blocks', () => {
+    expect(visibleContent('<think>razono</think>Listo.<tool_call>{"name":"x"}</tool_call>')).toBe('Listo.');
   });
 
-  it('a missing amount goes back to the model, which replies', async () => {
-    const deps = makeDeps();
-    const { askLLM, requests } = scriptedLLM([
-      { toolCalls: [{ id: 'c', name: 'addNewExpense', arguments: JSON.stringify({ name: 'Bencina' }) }] },
-      { text: 'Falta el monto. Dime el gasto completo.' },
-    ]);
-
-    const result = await runAgent(
-      { systemPrompt: buildMovementsSystemPrompt('es'), tools: TOOLS, toolFunctions: createMovementsToolFunctions(deps) },
-      'anota la bencina',
-      { askLLM },
-    );
-
-    expect(deps.stageDraft).not.toHaveBeenCalled();
-    expect(JSON.parse(requests[1].messages.at(-1)!.content).status).toBe('error');
-    expect(result.text).toBe('Falta el monto. Dime el gasto completo.');
+  it('strips an unterminated think block while streaming', () => {
+    expect(visibleContent('Hola <think>todavía pensando')).toBe('Hola');
   });
 
-  // Staging is the only side effect available: the module has no way to write.
-  // Its only movements import is the pure model: not the index (which exports useRecordMovement),
-  // not the repository, service or hooks, and nothing from db/.
-  it('the definition module never imports the DB layer', () => {
-    const src = require('fs').readFileSync(require.resolve('./movements-agent-definition.ts'), 'utf8');
-    expect(src).not.toMatch(/features\/movements(['"]|\/(?!model['"]))|@\/db\//);
+  it('strips multiple blocks and trims', () => {
+    expect(visibleContent('  <think>a</think> Uno <think>b</think> dos  ')).toBe('Uno  dos');
+  });
+
+  it('returns empty when only hidden content is present', () => {
+    expect(visibleContent('<tool_call>{}</tool_call>')).toBe('');
+  });
+});
+
+describe('agent loop decisions', () => {
+  const echo = { type: 'function', function: { name: 'echo', description: 'Echoes.', parameters: { type: 'object', properties: {} } } } as const;
+  const ending = { ...echo, end_in_tool_use: true, function: { ...echo.function, name: 'stage' } } as const;
+  const result = (name: string, failed = false) => ({ callId: 'c', name, content: `${name} out`, failed });
+
+  it('startMessages holds only the system prompt and the user message', () => {
+    expect(startMessages('SYSTEM', 'hola')).toEqual([
+      { role: 'system', content: 'SYSTEM' },
+      { role: 'user', content: 'hola' },
+    ]);
+  });
+
+  it('toolSchemasForModel leaves out end_in_tool_use', () => {
+    expect(toolSchemasForModel([ending])).toEqual([{ type: 'function', function: ending.function }]);
+  });
+
+  it('withCallIds keeps existing ids and numbers the rest by turn and position', () => {
+    const call = (name: string, id?: string) => ({ id, type: 'function' as const, function: { name, arguments: '{}' } });
+
+    expect(withCallIds([call('a', 'x'), call('b')], 2)!.map((c) => c.id)).toEqual(['x', 'call_b_2_1']);
+    expect(withCallIds(undefined, 0)).toBeUndefined();
+  });
+
+  it.each([
+    [undefined, {}],
+    ['', {}],
+    ['{"value":"a"}', { value: 'a' }],
+    [{ value: 'obj' }, { value: 'obj' }],
+  ])('parseToolArgs reads %p', (raw, parsed) => {
+    expect(parseToolArgs(raw)).toEqual(parsed);
+  });
+
+  it.each([
+    ['{value:', /no son JSON válido/],
+    ['[1,2]', /deben ser un objeto JSON/],
+    [42, /tipo inesperado/],
+  ])('parseToolArgs rejects %p with a reason for the model', (raw, reason) => {
+    expect(() => parseToolArgs(raw)).toThrow(reason);
+  });
+
+  it('toolFailureContent wraps the reason so the model retries', () => {
+    expect(toolFailureContent('echo', 'db caída')).toBe(
+      'Error al ejecutar la herramienta "echo": db caída. Revisa los argumentos e inténtalo de nuevo.',
+    );
+  });
+
+  it('toolMessage answers the call by id', () => {
+    expect(toolMessage(result('echo'))).toEqual({ role: 'tool', tool_call_id: 'c', content: 'echo out' });
+  });
+
+  it('endingReply is the first successful end_in_tool_use output', () => {
+    expect(endingReply([echo, ending], [result('echo'), result('stage')])).toBe('stage out');
+  });
+
+  it('endingReply keeps the run going when the ending tool failed or none was called', () => {
+    expect(endingReply([echo, ending], [result('stage', true)])).toBeNull();
+    expect(endingReply([echo, ending], [result('echo')])).toBeNull();
   });
 });

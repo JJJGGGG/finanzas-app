@@ -1,0 +1,372 @@
+import { addNewExpenseTurn, scriptedLLM, type ScriptedTurn } from '@/test-utils/fake-llm';
+import { createLlamaLanguageModel } from '@/utils/llama/llama-language-model';
+import { createWhisperSpeechToText } from '@/utils/whisper/whisper-speech-to-text';
+import {
+  type AgentDefinition,
+  buildMovementsAgentTools,
+  buildMovementsSystemPrompt,
+  createMovementsToolFunctions,
+  type Language,
+  STAGED_REPLY,
+  ToolError,
+  type ToolDefinition,
+} from './model';
+import { createAgentService, type LanguageModel, runAgent, type SpeechToText, type Transcription } from './service';
+
+const tools = [
+  {
+    type: 'function',
+    function: {
+      name: 'echo',
+      description: 'Echoes its input.',
+      parameters: { type: 'object', properties: { value: { type: 'string' } } },
+    },
+  },
+] as const satisfies readonly ToolDefinition[];
+
+function makeDef(overrides: Partial<AgentDefinition<typeof tools>> = {}) {
+  const echo = jest.fn(async (params: { value?: string }) => `eco:${params.value ?? ''}`);
+  const def: AgentDefinition<typeof tools> = {
+    systemPrompt: 'SYSTEM',
+    tools,
+    toolFunctions: { echo },
+    ...overrides,
+  };
+  return { def, echo };
+}
+
+beforeEach(() => {
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+describe('runAgent', () => {
+  it('returns the text when the model answers without tools', async () => {
+    const { def } = makeDef();
+    const { askLLM, requests } = scriptedLLM([{ text: 'Hola' }]);
+
+    const result = await runAgent(def, 'hola', { askLLM });
+
+    expect(result.text).toBe('Hola');
+    expect(requests).toHaveLength(1);
+    expect(requests[0].messages).toEqual([
+      { role: 'system', content: 'SYSTEM' },
+      { role: 'user', content: 'hola' },
+    ]);
+    expect(requests[0].toolNames).toEqual(['echo']);
+  });
+
+  describe('end_in_tool_use', () => {
+    const endingTools = [{ ...tools[0], end_in_tool_use: true }] as const satisfies readonly ToolDefinition[];
+
+    it('ends the run when the tool succeeds, with its output as the reply', async () => {
+      const echo = jest.fn(async () => 'Revisa el gasto y confírmalo.');
+      const def: AgentDefinition<typeof endingTools> = { systemPrompt: 'SYSTEM', tools: endingTools, toolFunctions: { echo } };
+      const { askLLM, requests } = scriptedLLM([{ toolCalls: [{ id: 'c', name: 'echo', arguments: '{}' }] }]);
+
+      const result = await runAgent(def, 'x', { askLLM });
+
+      expect(result.text).toBe('Revisa el gasto y confírmalo.');
+      expect(requests).toHaveLength(1);
+      expect(result.messages.at(-1)).toEqual({ role: 'tool', tool_call_id: 'c', content: 'Revisa el gasto y confírmalo.' });
+    });
+
+    it('keeps looping when the tool fails, so the model sees the error', async () => {
+      const echo = jest.fn(async () => {
+        throw new ToolError('{"status":"error","errors":{"value":"missing"}}');
+      });
+      const def: AgentDefinition<typeof endingTools> = { systemPrompt: 'SYSTEM', tools: endingTools, toolFunctions: { echo } };
+      const { askLLM, requests } = scriptedLLM([{ toolCalls: [{ id: 'c', name: 'echo', arguments: '{}' }] }, { text: 'Falta el valor.' }]);
+
+      const result = await runAgent(def, 'x', { askLLM });
+
+      expect(result.text).toBe('Falta el valor.');
+      expect(requests[1].messages.at(-1)!.content).toBe('{"status":"error","errors":{"value":"missing"}}');
+    });
+
+    it('never sends end_in_tool_use to the model', async () => {
+      const def: AgentDefinition<typeof endingTools> = {
+        systemPrompt: 'SYSTEM',
+        tools: endingTools,
+        toolFunctions: { echo: jest.fn(async () => 'ok') },
+      };
+      const askLLM = jest.fn(async (_messages: unknown, _tools: readonly ToolDefinition[]) => ({ text: 'hola' }) as any);
+
+      await runAgent(def, 'x', { askLLM });
+
+      expect(askLLM.mock.calls[0][1][0]).not.toHaveProperty('end_in_tool_use');
+    });
+  });
+
+  it('runs a tool call and sends the result back with the matching id', async () => {
+    const { def, echo } = makeDef();
+    const { askLLM, requests } = scriptedLLM([
+      { toolCalls: [{ id: 'c1', name: 'echo', arguments: '{"value":"a"}' }] },
+      { text: 'listo' },
+    ]);
+
+    const result = await runAgent(def, 'x', { askLLM });
+
+    expect(echo).toHaveBeenCalledWith({ value: 'a' });
+    expect(result.text).toBe('listo');
+    expect(requests[1].messages.at(-1)).toEqual({ role: 'tool', tool_call_id: 'c1', content: 'eco:a' });
+  });
+
+  it('accepts arguments already parsed as an object, and empty arguments', async () => {
+    const { def, echo } = makeDef();
+    const { askLLM } = scriptedLLM([
+      { toolCalls: [{ id: 'a', name: 'echo', arguments: { value: 'obj' } }, { id: 'b', name: 'echo', arguments: '' }] },
+      { text: 'ok' },
+    ]);
+
+    await runAgent(def, 'x', { askLLM });
+
+    expect(echo).toHaveBeenNthCalledWith(1, { value: 'obj' });
+    expect(echo).toHaveBeenNthCalledWith(2, {});
+  });
+
+  it('generates an id for calls without one', async () => {
+    const { def } = makeDef();
+    const { askLLM, requests } = scriptedLLM([{ toolCalls: [{ name: 'echo', arguments: '{}' }] }, { text: 'ok' }]);
+
+    await runAgent(def, 'x', { askLLM });
+
+    const [assistant, tool] = requests[1].messages.slice(-2);
+    const id = assistant.tool_calls![0].id;
+    expect(id).toMatch(/^call_echo_/);
+    expect(tool.tool_call_id).toBe(id);
+  });
+
+  it.each([
+    ['invalid JSON', 'echo', '{value:', /no son JSON válido/],
+    ['a JSON array', 'echo', '[1,2]', /deben ser un objeto JSON/],
+    ['an unexpected type', 'echo', 42, /tipo inesperado/],
+    ['an unknown tool', 'borrarTodo', '{}', /not registered/],
+  ])('reports %s back to the model instead of throwing', async (_label, name, args, pattern) => {
+    const { def, echo } = makeDef();
+    const { askLLM, requests } = scriptedLLM([{ toolCalls: [{ id: 'c', name, arguments: args }] }, { text: 'ok' }]);
+
+    const result = await runAgent(def, 'x', { askLLM });
+
+    expect(result.text).toBe('ok');
+    expect(echo).not.toHaveBeenCalled();
+    const toolMsg = requests[1].messages.at(-1)!;
+    expect(toolMsg.role).toBe('tool');
+    expect(toolMsg.content).toMatch(/^Error al ejecutar la herramienta/);
+    expect(toolMsg.content).toMatch(pattern);
+  });
+
+  it('reports a throwing tool function back to the model', async () => {
+    const echo = jest.fn(async () => {
+      throw new Error('db caída');
+    });
+    const { def } = makeDef({ toolFunctions: { echo } });
+    const { askLLM, requests } = scriptedLLM([{ toolCalls: [{ id: 'c', name: 'echo', arguments: '{}' }] }, { text: 'ok' }]);
+
+    await runAgent(def, 'x', { askLLM });
+
+    expect(requests[1].messages.at(-1)!.content).toMatch(/db caída/);
+  });
+
+  it('answers every call in a multi-call turn', async () => {
+    const { def } = makeDef();
+    const { askLLM, requests } = scriptedLLM([
+      { toolCalls: [{ id: '1', name: 'echo', arguments: '{"value":"a"}' }, { id: '2', name: 'nope', arguments: '{}' }] },
+      { text: 'ok' },
+    ]);
+
+    await runAgent(def, 'x', { askLLM });
+
+    const toolMsgs = requests[1].messages.filter((m) => m.role === 'tool');
+    expect(toolMsgs.map((m) => m.tool_call_id)).toEqual(['1', '2']);
+  });
+
+  it('throws after maxTurns without a final answer', async () => {
+    const { def } = makeDef({ maxTurns: 3 });
+    const { askLLM } = scriptedLLM([{ toolCalls: [{ id: 'c', name: 'echo', arguments: '{}' }] }]);
+
+    await expect(runAgent(def, 'x', { askLLM })).rejects.toThrow(/límite de pasos/);
+    expect(askLLM).toHaveBeenCalledTimes(3);
+  });
+
+  it('defaults to 5 turns', async () => {
+    const { def } = makeDef();
+    const { askLLM } = scriptedLLM([{ toolCalls: [{ id: 'c', name: 'echo', arguments: '{}' }] }]);
+
+    await expect(runAgent(def, 'x', { askLLM })).rejects.toThrow();
+    expect(askLLM).toHaveBeenCalledTimes(5);
+  });
+});
+
+describe('agent writes need confirmation', () => {
+  const TOOLS = buildMovementsAgentTools('es');
+  const makeDeps = () => ({ stageDraft: jest.fn(), getToday: jest.fn(() => '2026-11-25'), language: 'es' as const });
+
+  it('a full agent run that calls addNewExpense only stages a draft and ends with the fixed reply', async () => {
+    const deps = makeDeps();
+    const { askLLM, requests } = scriptedLLM([addNewExpenseTurn({ name: 'Almuerzo', amount: '4500' })]);
+
+    const result = await runAgent(
+      { systemPrompt: buildMovementsSystemPrompt('es'), tools: TOOLS, toolFunctions: createMovementsToolFunctions(deps) },
+      'gasté 4500 en almuerzo',
+      { askLLM },
+    );
+
+    expect(deps.stageDraft).toHaveBeenCalledTimes(1);
+    expect(result.text).toBe(STAGED_REPLY.es);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('a missing amount goes back to the model, which replies', async () => {
+    const deps = makeDeps();
+    const { askLLM, requests } = scriptedLLM([
+      addNewExpenseTurn({ name: 'Bencina' }),
+      { text: 'Falta el monto. Dime el gasto completo.' },
+    ]);
+
+    const result = await runAgent(
+      { systemPrompt: buildMovementsSystemPrompt('es'), tools: TOOLS, toolFunctions: createMovementsToolFunctions(deps) },
+      'anota la bencina',
+      { askLLM },
+    );
+
+    expect(deps.stageDraft).not.toHaveBeenCalled();
+    expect(JSON.parse(requests[1].messages.at(-1)!.content).status).toBe('error');
+    expect(result.text).toBe('Falta el monto. Dime el gasto completo.');
+  });
+});
+
+describe('createAgentService', () => {
+  const audio = new ArrayBuffer(8);
+
+  function setup(turns: ScriptedTurn[], transcript = 'gasté 4.500 en almuerzo') {
+    const llm = scriptedLLM(turns);
+    const transcribe = jest.fn(async (_audio: ArrayBuffer, language: Language): Promise<Transcription> => ({
+      text: transcript,
+      language,
+      model: 'ggml-small.bin',
+      ms: 10,
+    }));
+    const settings = { language: 'es' as Language, today: '2026-11-25' };
+    const saveBenchmarkClip = jest.fn();
+    const agent = createAgentService({
+      speechToText: { transcribe },
+      languageModel: { ask: llm.askLLM },
+      saveBenchmarkClip,
+      today: () => settings.today,
+      language: () => settings.language,
+    });
+    return { agent, transcribe, saveBenchmarkClip, settings, ...llm };
+  }
+
+  it('interpret turns a clear expense into a draft dated today, with no category', async () => {
+    const { agent, transcribe } = setup([addNewExpenseTurn({ name: 'Almuerzo', amount: '4.500' })]);
+
+    await expect(agent.interpret(audio)).resolves.toEqual({
+      transcript: 'gasté 4.500 en almuerzo',
+      reply: STAGED_REPLY.es,
+      draft: { name: 'Almuerzo', amount: -4500, category: '', date: '2026-11-25' },
+    });
+    expect(transcribe).toHaveBeenCalledWith(audio, 'es');
+  });
+
+  it('interpret returns the model reply and no draft when a value is missing', async () => {
+    const { agent } = setup([addNewExpenseTurn({ name: 'Bencina' }), { text: 'Falta el monto.' }], 'anota la bencina');
+
+    await expect(agent.interpret(audio)).resolves.toEqual({ transcript: 'anota la bencina', reply: 'Falta el monto.', draft: undefined });
+  });
+
+  it('interpret sends the model only the system prompt and the transcript', async () => {
+    const { agent, requests } = setup([{ text: 'Hola' }], 'hola');
+
+    await agent.interpret(audio);
+
+    expect(requests[0].messages).toEqual([
+      { role: 'system', content: buildMovementsSystemPrompt('es') },
+      { role: 'user', content: 'hola' },
+    ]);
+    expect(requests[0].toolNames).toEqual(['addNewExpense']);
+  });
+
+  it('interpret reads the language and the date on every call', async () => {
+    const { agent, transcribe, requests, settings } = setup([
+      addNewExpenseTurn({ name: 'Almuerzo', amount: '4500' }),
+      addNewExpenseTurn({ name: 'Lunch', amount: '4500' }),
+    ]);
+
+    await agent.interpret(audio);
+    settings.language = 'en';
+    settings.today = '2026-11-26';
+    const second = await agent.interpret(audio);
+
+    expect(transcribe).toHaveBeenLastCalledWith(audio, 'en');
+    expect(requests[1].messages[0].content).toBe(buildMovementsSystemPrompt('en'));
+    expect(second.reply).toBe(STAGED_REPLY.en);
+    expect(second.draft?.date).toBe('2026-11-26');
+  });
+
+  it('interpret reports the transcript before the model runs, and streams tokens', async () => {
+    const events: string[] = [];
+    const ask: LanguageModel['ask'] = async (_m, _t, onToken) => {
+      events.push('model');
+      onToken?.({ content: 'Ho' });
+      return { text: 'Hola' };
+    };
+    const speechToText: SpeechToText = { transcribe: async (_a, language) => ({ text: 'hola', language, model: 'm', ms: 1 }) };
+    const agent = createAgentService({
+      speechToText,
+      languageModel: { ask },
+      saveBenchmarkClip: jest.fn(),
+      today: () => '2026-11-25',
+      language: () => 'es',
+    });
+
+    await agent.interpret(audio, {
+      onTranscript: (text) => events.push(`transcript:${text}`),
+      onToken: (token) => events.push(`token:${token.content}`),
+    });
+
+    expect(events).toEqual(['transcript:hola', 'model', 'token:Ho']);
+  });
+
+  it('interpret propagates a transcription error without calling the model', async () => {
+    const { agent, transcribe, askLLM } = setup([{ text: 'x' }]);
+    transcribe.mockRejectedValueOnce(new Error('boom'));
+
+    await expect(agent.interpret(audio)).rejects.toThrow('boom');
+    expect(askLLM).not.toHaveBeenCalled();
+  });
+
+  it('interpret propagates a model error', async () => {
+    const { agent, askLLM } = setup([{ text: 'x' }]);
+    askLLM.mockRejectedValueOnce(new Error('Agent is being used.'));
+
+    await expect(agent.interpret(audio)).rejects.toThrow('Agent is being used.');
+  });
+
+  it('recordBenchmarkClip saves the clip with its transcription and never runs the agent', async () => {
+    const { agent, saveBenchmarkClip, askLLM } = setup([{ text: 'x' }], 'Gasté mil pesos');
+
+    const transcription = await agent.recordBenchmarkClip(audio);
+
+    expect(transcription).toEqual({ text: 'Gasté mil pesos', language: 'es', model: 'ggml-small.bin', ms: 10 });
+    expect(saveBenchmarkClip).toHaveBeenCalledWith(audio, transcription);
+    expect(askLLM).not.toHaveBeenCalled();
+  });
+
+  it('recordBenchmarkClip propagates a save error', async () => {
+    const { agent, saveBenchmarkClip } = setup([{ text: 'x' }]);
+    saveBenchmarkClip.mockImplementation(() => {
+      throw new Error('disk full');
+    });
+
+    await expect(agent.recordBenchmarkClip(audio)).rejects.toThrow('disk full');
+  });
+
+  it('the llama and whisper adapters fit the service interfaces', () => {
+    // Compile-time check: utils/ can't import the interfaces, so the fit is checked here.
+    const languageModel: LanguageModel = createLlamaLanguageModel({} as any);
+    const speechToText: SpeechToText = createWhisperSpeechToText({} as any);
+    expect(typeof languageModel.ask).toBe('function');
+    expect(typeof speechToText.transcribe).toBe('function');
+  });
+});
