@@ -22,6 +22,7 @@ Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ o
 - hooks.ts: TanStack Query. A query hook calls one service method; a mutation hook calls one and invalidates every key it affects. Keys come from src/hooks/queryKeys.ts, services from useServices(). No business logic.
 - components/: render and handle events. Data from the feature's hooks only.
 - index.ts: the public API: types, hooks, components, and the factories container.ts needs. Outside the feature, import only from index.ts. The factories are for container.ts only.
+- Never import the feature's own index.ts from inside the feature (creates cycles); import the file directly.
 
 ## Between features
 - Each table has exactly one owner feature. Only that feature's repository reads or writes it.

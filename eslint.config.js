@@ -132,7 +132,6 @@ module.exports = defineConfig([
   // Between folders
   {
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['jest.setup.ts'],
     plugins: { boundaries },
     settings: {
       'import/resolver': { typescript: { alwaysTryTypes: true } },
