@@ -137,7 +137,7 @@ describe('useVoiceAgent', () => {
       result = await hook.result.current.confirmDraft({ ...values, name: 'P' });
     });
 
-    expect(result).toEqual({ ok: false, fieldErrors: { name: 'tooShort' } });
+    expect(result).toEqual({ ok: false, reason: 'invalid', fieldErrors: { name: 'tooShort' } });
     expect(hook.result.current.draft?.status).toBe('review');
   });
 
@@ -153,12 +153,14 @@ describe('useVoiceAgent', () => {
       result = await hook.result.current.confirmDraft({ ...values, amount } as unknown as DraftValues);
     });
 
-    expect(result).toEqual({ ok: false, fieldErrors: { amount: 'invalid' } });
+    expect(result).toEqual({ ok: false, reason: 'invalid', fieldErrors: { amount: 'invalid' } });
     expect(hook.result.current.draft?.status).toBe('review');
   });
 
-  it('confirmDraft returns a message for other errors', async () => {
-    register.mockRejectedValue(new Error('disk full'));
+  it('confirmDraft reports other errors as a save failure and logs them', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const err = new Error('disk full');
+    register.mockRejectedValue(err);
     const { hook } = await setup([addNewExpenseTurn(values)]);
     await record();
 
@@ -167,7 +169,10 @@ describe('useVoiceAgent', () => {
       result = await hook.result.current.confirmDraft(values);
     });
 
-    expect(result).toEqual({ ok: false, message: 'disk full' });
+    expect(result).toEqual({ ok: false, reason: 'saveFailed' });
+    expect(log).toHaveBeenCalledWith('Failed to save the draft:', err);
+    expect(hook.result.current.draft?.status).toBe('review');
+    log.mockRestore();
   });
 
   it('gives each staged draft a new id, even with the same values', async () => {

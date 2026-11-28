@@ -296,9 +296,9 @@ export type Draft = {
   values: DraftValues;
 };
 
-export type DraftResult =
-  | { ok: true }
-  | { ok: false; fieldErrors?: MovementFieldErrors; message?: string };
+/** A failed save is either invalid fields, which the card marks, or anything else, which only gets a generic message. */
+export type DraftFailure = { ok: false; reason: 'invalid'; fieldErrors: MovementFieldErrors } | { ok: false; reason: 'saveFailed' };
+export type DraftResult = { ok: true } | DraftFailure;
 
 /** A new draft to review, replacing the previous one. */
 export function nextDraft(previous: Draft | null, values: DraftValues): Draft {
@@ -310,10 +310,10 @@ export function isDraftOpen(draft: Draft | null): boolean {
   return draft?.status === 'review' || draft?.status === 'saving';
 }
 
-/** Why saving failed, for the card: an error code per invalid field, or the error text. */
-export function draftFailure(err: unknown): DraftResult {
-  if (err instanceof ZodError) return { ok: false, fieldErrors: movementFieldErrors(err) };
-  return { ok: false, message: err instanceof Error ? err.message : String(err) };
+/** Why saving failed, for the card: an error code per invalid field, or a failure whose text the user never sees. */
+export function draftFailure(err: unknown): DraftFailure {
+  if (err instanceof ZodError) return { ok: false, reason: 'invalid', fieldErrors: movementFieldErrors(err) };
+  return { ok: false, reason: 'saveFailed' };
 }
 
 /** The ConfirmationCard's editable values, as the inputs hold them. */

@@ -48,6 +48,7 @@ export const en: Messages = {
     editHint: 'Tap to edit',
     editAmountHint: 'Tap to edit the amount',
     checkFields: 'Check the highlighted fields.',
+    saveFailed: "Couldn't save. Try again.",
     amountErrors: {
       empty: 'Enter an amount.',
       zero: 'The amount must be more than 0.',

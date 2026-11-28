@@ -270,7 +270,7 @@ describe('drafts', () => {
       { code: 'custom', path: [0], message: 'w', input: 1 },
     ] as any);
 
-    expect(draftFailure(err)).toEqual({ ok: false, fieldErrors: { name: 'tooShort', date: 'invalid' } });
+    expect(draftFailure(err)).toEqual({ ok: false, reason: 'invalid', fieldErrors: { name: 'tooShort', date: 'invalid' } });
   });
 
   it('toDraftForm shows the amount as digits', () => {
@@ -316,9 +316,8 @@ describe('drafts', () => {
     expect(reviewedDraftValues(values, form)).toEqual({ ...values, category: 'Comida', date: '2026-11-20' });
   });
 
-  it('draftFailure returns the message of any other error', () => {
-    expect(draftFailure(new Error('disk full'))).toEqual({ ok: false, message: 'disk full' });
-    expect(draftFailure('boom')).toEqual({ ok: false, message: 'boom' });
+  it.each([new Error('disk full'), 'boom'])('draftFailure reports %p as a save failure without its text', (err) => {
+    expect(draftFailure(err)).toEqual({ ok: false, reason: 'saveFailed' });
   });
 });
 

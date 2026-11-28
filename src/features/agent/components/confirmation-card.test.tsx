@@ -152,6 +152,7 @@ describe('ConfirmationCard', () => {
   // Every field the schema can reject, as the card shows it after a failed save, in each language.
   const invalidDraft: DraftResult = {
     ok: false,
+    reason: 'invalid',
     fieldErrors: { name: 'tooShort', amount: 'invalid', category: 'invalid', date: 'invalid' },
   };
 
@@ -181,6 +182,29 @@ describe('ConfirmationCard', () => {
 
     for (const message of fieldMessages) expect(screen.getByText(message)).toBeTruthy();
     expect(screen.getByText(banner)).toBeTruthy();
+  });
+
+  it.each([
+    ['es', 'Guardar', 'No se pudo guardar. Intenta de nuevo.'],
+    ['en', 'Save', "Couldn't save. Try again."],
+  ])('in %s, a failed save shows a generic message and stays in review', async (language, save, message) => {
+    await Storage.setItem('language', language);
+    await renderCard(review, jest.fn(async (): Promise<DraftResult> => ({ ok: false, reason: 'saveFailed' })));
+
+    await fireEvent.press(screen.getByLabelText(save));
+
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.queryByDisplayValue('4500')).toBeNull();
+  });
+
+  it('stays in the edit form when a save fails there', async () => {
+    await renderCard(review, jest.fn(async (): Promise<DraftResult> => ({ ok: false, reason: 'saveFailed' })));
+
+    await fireEvent.press(screen.getByLabelText('Nombre: Almuerzo'));
+    await fireEvent.press(screen.getByLabelText('Guardar'));
+
+    expect(screen.getByText('No se pudo guardar. Intenta de nuevo.')).toBeTruthy();
+    expect(screen.getByDisplayValue('4500')).toBeTruthy();
   });
 
   it('clears the date error once a new date is picked', async () => {

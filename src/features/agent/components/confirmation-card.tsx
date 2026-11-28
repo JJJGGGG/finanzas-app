@@ -36,11 +36,14 @@ function useDraftForm(draft: Draft, onConfirm: ConfirmationCardProps['onConfirm'
 
   async function submit(values: DraftValues) {
     const result = await onConfirm(values);
-    if (!result.ok) {
-      setErrors(result.fieldErrors ?? {});
-      setMessage(result.message ?? t.confirmation.checkFields);
-      setEditing(true);
+    if (result.ok) return;
+    if (result.reason === 'saveFailed') {
+      setMessage(t.confirmation.saveFailed);
+      return;
     }
+    setErrors(result.fieldErrors);
+    setMessage(t.confirmation.checkFields);
+    setEditing(true);
   }
 
   async function save() {
