@@ -20,10 +20,23 @@ Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ c
 - **Decision:** A service that needs native engines loaded asynchronously is built by its feature's provider once the engines exist, not by `container.ts`.
   - **Why:** `container.ts` builds services synchronously at startup, before the models have downloaded and loaded.
   - **Implications:**
-    - Today this applies only to the agent: `features/agent/provider.tsx` builds the agent service after Whisper and the LLM load, and the root layout's setup gate keeps the app on the setup screen until then.
+    - Today this applies only to the agent: `features/agent/provider.tsx` builds the agent service after Whisper and the LLM load, and the `(app)` layout's setup gate keeps the app on the setup screen until then.
     - Its other dependencies (the clock, the language setting, the benchmark clip saver) are passed in as parameters, like any service. Saving a draft goes through the movements feature's `useRecordMovement` in `hooks.ts`, not through the agent service.
-- **Decision:** The root layout (`src/app/_layout.tsx`) is app bootstrap, so its `SetupGate` may do more than compose: hide the splash screen, run the database migrations and wait for the models to load.
-  - **Why:** It combines the migrations hook with the agent's model status, and no other folder may import both; it builds the setup steps and holds no business logic.
+- **Decision:** The root layout (`src/app/_layout.tsx`) holds only the app-wide providers and renders `<Slot />`; the `(app)` group layout (`src/app/(app)/_layout.tsx`) is app bootstrap, so it may do more than compose: hide the splash screen, run the database migrations and pass the model status to `SetupGate`.
+  - **Why:** `useAgentModels()` reads the context `AgentProvider` creates, so it must be called by a layout below the providers; that layout combines the migrations hook with the agent's model status, and no other folder may import both.
+  - **Implications:**
+    - `SetupGate` (`src/components/ui/setup-gate.tsx`) is a pure component that gets the migrations result and both model statuses as props and builds the setup steps.
+    - The `(app)` group adds no URL segment, so moving the routes under it changed no URL.
+- **Decision:** Route files in `src/app` declare one component, the default-exported screen or layout.
+  - **Why:** Routes stay composition only, and their pieces can be tested without the router, as `DrawerFooter` is.
+  - **Implications:**
+    - Other components live in their own files and are imported.
+    - Route files export nothing else except Expo Router's special exports (`ErrorBoundary`, `unstable_settings`, etc.).
+    - `react/no-multi-comp` enforces the one-component part for `src/app/**` in `eslint.config.js`; the exports part is checked only in review.
+- **Decision:** The components a route file moves out (the app shell: `RootStack`, `SetupGate`, `DrawerContent`, `DrawerFooter`) live in `src/components/ui/` and get settings and status as props.
+  - **Why:** `ui`'s lint boundaries already keep them free of features and providers, so no new folder or lint element is needed.
+  - **Implications:**
+    - Unlike the rest of `ui`, they may name routes (`RootStack`'s screen names) and app copy (`SetupGate`'s setup steps), so renaming a route means editing them too.
 
 ## Inside a feature
 - model.ts: domain types and pure functions. No React, no Drizzle, no expo-*, no I/O.
@@ -47,9 +60,9 @@ Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ c
 
 ## Shared code
 - src/domain/: shared kernel (money, dates, language). Pure and small. Logic used by one feature belongs in that feature. Every folder may import it.
-- src/components/ui/: design system, domain-free.
+- src/components/ui/: design system, domain-free, plus the app-shell components moved out of route files (see the app-shell decision above).
 - src/hooks/: app-wide providers, the database migrations hook and queryKeys.ts. services.ts holds the context and useServices(). ServicesProvider.tsx and use-database-migrations.ts are the two files that may import db/client; ServicesProvider.tsx is the only one that imports container.ts.
 - src/container.ts: composition root. createServices(db) builds every repository and service. Never imports db/client.
 - src/utils/: platform adapters and their pure helpers (audio, clock, files, llama, settings storage, whisper).
 - src/db/, src/theme/, src/i18n/, src/config/: unchanged.
-- Screen-level flow tests live in __tests__/ at the repo root, because expo-router treats test files in src/app/ as routes. They go through the screen's route entry so they survive refactors underneath.
+- Screen-level flow tests live in __tests__/ at the repo root, because expo-router treats test files in src/app/ as routes. They go through the screen's route entry so they survive refactors underneath. Component tests live next to the component (see `code-style.md`, "Testable by design").

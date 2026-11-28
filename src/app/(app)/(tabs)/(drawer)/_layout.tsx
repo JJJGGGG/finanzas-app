@@ -6,14 +6,10 @@ import { useT } from '@/i18n';
 import { color, type } from '@/theme';
 import { Drawer } from 'expo-router/drawer';
 
-function HeaderActions() {
-  const { masked, setMasked } = useMaskSetting();
-  return <PrivacyHeaderActions masked={masked} onChange={setMasked} />;
-}
-
 export default function DrawerLayout() {
   const t = useT();
   const { language, setLanguage } = useLanguageSetting();
+  const { masked, setMasked } = useMaskSetting();
 
   return (
     <Drawer
@@ -23,7 +19,7 @@ export default function DrawerLayout() {
         headerStyle: { backgroundColor: color.surface.default },
         headerTintColor: color.text.primary,
         headerTitleStyle: type.heading,
-        headerRight: () => <HeaderActions />,
+        headerRight: () => <PrivacyHeaderActions masked={masked} onChange={setMasked} />,
         drawerActiveTintColor: color.text.accent,
         drawerActiveBackgroundColor: color.status.success.surface,
         drawerInactiveTintColor: color.text.secondary,

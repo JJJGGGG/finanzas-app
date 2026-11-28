@@ -194,7 +194,11 @@ These are domain-free: they read no settings or data. A value that comes from a 
 | MaskToggle | `privacy-controls.tsx` | `masked`, `onChange(masked)` | Value/onChange pattern; the drawer layout passes `useMaskSetting()` |
 | PrivacyHeaderActions | `privacy-controls.tsx` | MaskToggle's props | PrivacyBadge + MaskToggle, for `headerRight` |
 | LanguageToggle | `language-toggle.tsx` | `language`, `onChange(language)` (async) | Paper SegmentedButtons in the drawer footer; announces the change in the new language. The drawer layout passes `useLanguageSetting()` |
-| SetupProgress | `setup-progress.tsx` | `steps: SetupStep[]`, each `{ label, isReady, progress?, error? }` | Shows each step as pending, active (with a progress bar when `progress` is set), done or error. `isSetupDone(steps)` tells the root layout's setup gate when to show the app |
+| SetupProgress | `setup-progress.tsx` | `steps: SetupStep[]`, each `{ label, isReady, progress?, error? }` | Shows each step as pending, active (with a progress bar when `progress` is set), done or error. `isSetupDone(steps)` tells `SetupGate` (`setup-gate.tsx`) when to show the app |
+| SetupGate | `setup-gate.tsx` | `migrations` `{ success, error? }`, `speech` and `language` `{ isReady, error?, downloadProgress }`, `children` | Builds the three setup steps and shows `SetupProgress` until they're done, then `children`. The `(app)` layout passes the migrations hook and `useAgentModels()` |
+| RootStack | `root-stack.tsx` | none | The root `Stack`: the tabs and the record-expense modal, with the modal title from `useT()` |
+| DrawerContent | `drawer-content.tsx` | the drawer's content props, `language`, `onLanguageChange(language)` (async) | Drawer links plus `DrawerFooter`. The drawer layout passes `useLanguageSetting()` |
+| DrawerFooter | `drawer-footer.tsx` | `language`, `onLanguageChange(language)` (async) | Holds `LanguageToggle`; its bottom padding is `useRecordBarInset()` + `space.4`, so the floating record bar doesn't cover it |
 
 The progress bar fill is green on an ink-tinted track (`surface.inverse` at 15%) so the bar still reads against white.
 

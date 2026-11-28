@@ -1,6 +1,6 @@
 // The expenses screen's loading, error and empty states, through its route entry.
 // Lives outside src/app/ because expo-router would load a test file there as a route.
-import Gastos from '@/app/(tabs)/(drawer)/gastos';
+import Gastos from '@/app/(app)/(tabs)/(drawer)/gastos';
 import { createServices, type Services } from '@/container';
 import { createQueryClient } from '@/hooks/QueryProvider';
 import { queryKeys } from '@/hooks/queryKeys';

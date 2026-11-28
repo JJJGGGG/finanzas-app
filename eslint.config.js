@@ -5,6 +5,7 @@ const boundaries = require('eslint-plugin-boundaries');
 
 // Import patterns for no-restricted-imports, each in relative and `@/` alias form.
 const dbAccess = ['drizzle-orm', 'drizzle-orm/*', '**/db/*', '@/db/*'];
+const componentFiles = ['@/components/**', '@/features/*/components/**', '**/src/components/**', '**/src/features/*/components/**'];
 const reactAndNative = [
   'react',
   'react-native',
@@ -32,6 +33,8 @@ const restrict = (...patterns) => ({ 'no-restricted-imports': ['error', { patter
 
 const DB_ONLY_IN_REPOSITORY = 'Only repository.ts imports db/ or drizzle-orm.';
 const TEST_HELPERS_ONLY_IN_TESTS = 'Test helpers are only for tests and repository.fake.ts.';
+const COMPONENT_TESTS_NEXT_TO_COMPONENT =
+  'Component tests live next to the component; __tests__/ is for screen-level flows that render routes.';
 const noDb = ban(dbAccess, DB_ONLY_IN_REPOSITORY);
 const noTestHelpers = ban(testHelpers, TEST_HELPERS_ONLY_IN_TESTS);
 const tests = ['**/*.test.ts', '**/*.test.tsx'];
@@ -117,6 +120,12 @@ module.exports = defineConfig([
       complexity: ['error', 12],
       'max-lines-per-function': ['error', { max: 100, skipBlankLines: true, skipComments: true }],
     },
+  },
+
+  // Route files declare one component: the default-exported screen or layout (.claude/rules/architecture.md)
+  {
+    files: ['src/app/**/*.tsx'],
+    rules: { 'react/no-multi-comp': 'error' },
   },
 
   // Between folders
@@ -224,6 +233,27 @@ module.exports = defineConfig([
       'src/features/*/components/**',
     ],
     rules: restrict(noDb, noTestHelpers),
+  },
+
+  // Screen-level flow tests render routes; component tests live next to the component.
+  // jest.mock() and jest.requireActual() are calls, not imports, so they stay allowed (so does a plain
+  // require(), since no-require-imports is off for tests).
+  {
+    files: ['__tests__/**'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: componentFiles,
+              allowTypeImports: true,
+              message: COMPONENT_TESTS_NEXT_TO_COMPONENT,
+            },
+          ],
+        },
+      ],
+    },
   },
 
   // Tests
