@@ -1,4 +1,4 @@
-# Finance project
+# Zeogloo
 
 A privacy-focused personal finance app. It records the user's movements (income and expenses, including by voice), tracks savings, recurring expenses and planned purchases, and shows the user's finances through balances, dashboards and projections. Everything runs locally: no account, no cloud, and the data never leaves the phone.
 
@@ -7,9 +7,12 @@ Stack: Expo SDK v58, expo-router, react-native-paper, Drizzle (SQLite), `whisper
 ## Commands
 
 - `npm start`: start the Expo dev server (`npm run android` / `npm run ios` to build and run natively).
+- `npm run start:bench` / `npm run start:agent-log`: dev server with a build variant (see `docs/` build-variants design).
 - `npm test`: run the Jest tests.
-- `npm run eval:agent`: run the agent evals (see `evals/README.md`).
+- `npx tsc --noEmit`: type-check.
 - `npm run lint`: run the Expo lint.
+- `npm run check:release`: prove no variant code is in the normal bundle.
+- `npm run eval:agent`: run the agent evals (see `evals/README.md`).
 
 ## Repository map
 
@@ -21,7 +24,7 @@ Stack: Expo SDK v58, expo-router, react-native-paper, Drizzle (SQLite), `whisper
 - `src/i18n/`: UI copy (`es.ts` is the source, `en.ts` mirrors it).
 - `src/db/`: Drizzle client and schema; migrations are in `drizzle/`.
 - `src/hooks/`: app-wide providers (settings, query client, services), the database migrations hook and query keys.
-- `src/utils/`: platform adapters and their pure helpers (audio, clock, files, llama, settings storage, whisper).
+- `src/utils/`: platform adapters and their pure helpers (audio, clock, files, llama, settings storage, whisper). Build variants swap some of these files at bundle time.
 - `src/config/`: app configuration (model names, database name).
 - `src/container.ts`: builds every repository and service (composition root), except the agent's (see `.claude/rules/architecture.md`).
 - `src/test/`: test fixtures and helpers.
@@ -42,11 +45,17 @@ Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.
 
 ## Before finishing any change
 
-- `npm run lint` and `npm test` pass, with no new warnings in files you touched.
-- Run the `clean-code-reviewer` agent on the diff and fix what it reports.
+- `npm run lint`, `npx tsc --noEmit` and `npm test` pass, with no new warnings in files you touched.
+- Run the `clean-code-reviewer` agent on every code commit and fix what it reports. Not skippable.
+
+## Testing and evals
+
+- "Tested" means tested on the phone, plus evals for agent changes.
+- `evals/`: only paths and comments may change unless explicitly allowed.
 
 ## Docs and decisions
 
 - `docs/` holds longer documentation (design rationale, plans, technical debt).
 - Branch flow, branch naming and checks: `docs/contributing.md`.
 - Project decisions live in `.claude/rules/` and follow the format in `.claude/rules/recording-decisions.md`. Rules load automatically, always or by path.
+- In summaries, commits and docs, don't present your own choices as the user's decisions; mark them as yours.
