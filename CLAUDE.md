@@ -55,7 +55,7 @@ Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.
 
 ## Docs and decisions
 
-- `docs/` holds longer documentation (design rationale, plans, technical debt).
+- `docs/` holds longer documentation (design rationale, plans).
 - Branch flow, branch naming and checks: `docs/contributing.md`.
 - Project decisions live in `.claude/rules/` and follow the format in `.claude/rules/recording-decisions.md`. Rules load automatically, always or by path.
 - In summaries, commits and docs, don't present your own choices as the user's decisions; mark them as yours.
