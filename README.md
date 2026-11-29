@@ -150,7 +150,6 @@ This project is developed with [Claude Code](https://claude.com/claude-code). Th
 - **Recorded decisions:** project decisions are written down in `.claude/rules/` with the reason and side effects, in the format in [recording-decisions.md](.claude/rules/recording-decisions.md), so later sessions don't undo them.
 - **[clean-code-reviewer](.claude/agents/clean-code-reviewer.md)**: a read-only review agent that checks the diff against the architecture and code-style rules before a change is finished.
 - **Lint after every edit:** a hook in [.claude/settings.json](.claude/settings.json) runs ESLint on each file Claude edits ([lint-file.mjs](.claude/hooks/lint-file.mjs)) and sends the errors back to be fixed right away.
-- **Technical debt:** known issues left for later go to [docs/tech-debt.md](docs/tech-debt.md), through a [skill](.claude/skills/tech-debt/SKILL.md).
 
 ## Contributing
 

@@ -32,4 +32,4 @@ The public app sends no analytics or telemetry. Any future data sharing will be 
 - **Tester-only local event log:** written to a file on the device and exported only by the tester. Never in the public build.
 - **Opt-in anonymous usage counts:** off by default, counts only, with a screen showing exactly what is sent.
 
-Technical debt is tracked separately in [docs/tech-debt.md](docs/tech-debt.md).
+Technical debt is tracked in the project's issue tracker.

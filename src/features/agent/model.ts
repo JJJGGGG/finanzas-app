@@ -140,26 +140,28 @@ export function withCallIds(calls: ToolCall[] | undefined, turn: number): ToolCa
   return calls?.map((call, index) => (call.id ? call : { ...call, id: `call_${call.function.name}_${turn}_${index}` }));
 }
 
-/** Tool arguments as an object; throws with a reason the model can act on. */
-export function parseToolArgs(rawArgs: unknown): Record<string, any> {
-  if (rawArgs == null || rawArgs === '') return {};
-  if (typeof rawArgs === 'object' && !Array.isArray(rawArgs)) {
-    return rawArgs as Record<string, any>;
-  }
-  if (typeof rawArgs !== 'string') {
-    throw new Error(`argumentos de tipo inesperado (${typeof rawArgs})`);
-  }
+function isObjectRecord(value: unknown): value is Record<string, any> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
 
+/** Arguments the model sent as a JSON string; they must hold an object. */
+function parseJsonArgs(rawArgs: string): Record<string, any> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawArgs);
   } catch {
     throw new Error(`los argumentos no son JSON válido: ${rawArgs}`);
   }
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error(`los argumentos deben ser un objeto JSON: ${rawArgs}`);
-  }
-  return parsed as Record<string, any>;
+  if (!isObjectRecord(parsed)) throw new Error(`los argumentos deben ser un objeto JSON: ${rawArgs}`);
+  return parsed;
+}
+
+/** Tool arguments as an object; throws with a reason the model can act on. */
+export function parseToolArgs(rawArgs: unknown): Record<string, any> {
+  if (rawArgs == null || rawArgs === '') return {};
+  if (isObjectRecord(rawArgs)) return rawArgs;
+  if (typeof rawArgs !== 'string') throw new Error(`argumentos de tipo inesperado (${typeof rawArgs})`);
+  return parseJsonArgs(rawArgs);
 }
 
 /** The tool result sent back when a call fails for a reason other than a ToolError. */
@@ -308,6 +310,26 @@ export function nextDraft(previous: Draft | null, values: DraftValues): Draft {
 /** While a draft is open, the agent input stays locked (see project-decisions.md). */
 export function isDraftOpen(draft: Draft | null): boolean {
   return draft?.status === 'review' || draft?.status === 'saving';
+}
+
+/** The confirmed draft while its save runs; the agent input stays locked. */
+export function savingDraft(draft: Draft | null): Draft | null {
+  return draft && { ...draft, status: 'saving' };
+}
+
+/** The draft once saved, holding the values as stored. */
+export function savedDraft(draft: Draft | null, values: DraftValues): Draft | null {
+  return draft && { ...draft, status: 'saved', values };
+}
+
+/** The draft after a failed save, open again so the user can fix it. */
+export function reopenedDraft(draft: Draft | null): Draft | null {
+  return draft && { ...draft, status: 'review' };
+}
+
+/** The draft the user dismissed without saving. */
+export function discardedDraft(draft: Draft | null): Draft | null {
+  return draft && { ...draft, status: 'discarded' };
 }
 
 /** Why saving failed, for the card: an error code per invalid field, or a failure whose text the user never sees. */
