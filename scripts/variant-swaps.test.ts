@@ -14,6 +14,10 @@ describe.each(Object.entries(SWAPS))('SWAPS.%s', (variant, table) => {
     expect(missing).toEqual([]);
   });
 
+  it('swaps the build label, so the drawer names the variant', () => {
+    expect(table).toHaveProperty(['src/utils/build-label.ts'], `variants/${variant}/build-label.ts`);
+  });
+
   it('passes the resolver checks Metro runs at startup', () => {
     expect(() => createVariantSwap({ variant, swaps: SWAPS, projectRoot, fileExists })).not.toThrow();
   });

@@ -40,6 +40,7 @@ bench: { 'src/utils/whisper/transcription-tap.ts': 'variants/bench/transcription
 - An adapter replacement has the same exports as the real `src/utils/` adapter it replaces, each typed as `typeof Real.x` (`import type * as Real from '@/utils/…'`), so the type check fails if the real adapter's API changes.
 - A replacement never value-imports the module it replaces: the resolver would swap that import to the replacement itself, so the build fails instead. `import type` is fine, since it is erased before bundling.
 - Each contains a marker string (`export const BUILD_VARIANT_MARKER = '__BUILD_VARIANT_<NAME>__'`) for the release check.
+- Every variant swaps `src/utils/build-label.ts`, so the drawer's version line names it (`scripts/variant-swaps.test.ts` checks it). A variant that replaces the app entry, such as the planned `storybook`, swaps it too, even though it never shows the drawer.
 
 ## Seams
 
@@ -47,6 +48,7 @@ When the normal app has no adapter to swap, a small seam goes in `src/utils/` fi
 
 - `src/utils/whisper/transcription-tap.ts`: `tapTranscription(audio, transcription)`, called by the Whisper adapter after each transcription. Normal: does nothing.
 - `src/utils/llama/request-log.ts`: `logAgentRequest(context, messages, tools)`, awaited by the llama adapter before each completion. Normal: logs nothing.
+- `src/utils/build-label.ts`: `getBuildLabel()`. Normal: `null`. Each variant returns its name in capitals (`BENCH`, `AGENT-LOG`). `getVersionInfo()` in `src/utils/app-version.ts` adds it to the version and build number (`expo-constants`: `version` and `android.versionCode` in `app.json`); the drawer layout passes that to `DrawerFooter`, which shows "Versión 1.0.0 (1)" and appends " · BENCH" in a variant build. The label is a dev-only name, so it isn't translated.
 
 ## Guardrails
 

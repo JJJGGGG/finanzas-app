@@ -17,6 +17,8 @@ export const en: Messages = {
   settings: {
     language: 'Language',
     languageChanged: 'Language changed to English',
+    /** Before the app version in the drawer footer: "Version 1.0.0 (7)". */
+    version: 'Version',
   },
   agent: {
     launcherLabel: 'Record an expense by voice',

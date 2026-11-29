@@ -15,6 +15,8 @@ export const es = {
   settings: {
     language: 'Idioma',
     languageChanged: 'Idioma cambiado a español',
+    /** Before the app version in the drawer footer: "Versión 1.0.0 (7)". */
+    version: 'Versión',
   },
   agent: {
     launcherLabel: 'Registrar un gasto por voz',
