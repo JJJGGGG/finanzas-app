@@ -92,6 +92,25 @@ function useBusyPhase() {
   };
 }
 
+/** The mic button: starting clears a shown error; recorder failures go to the busy phase's error. */
+function useListening(
+  onRecorded: (audio: ArrayBuffer) => Promise<void>,
+  busy: ReturnType<typeof useBusyPhase>,
+) {
+  const [startRecording, stopRecording, isRecording] = useMicrophoneRecording(onRecorded);
+
+  return {
+    isRecording,
+    startListening: () => {
+      busy.dismissError();
+      startRecording().catch(busy.fail);
+    },
+    stopListening: () => {
+      stopRecording().catch(busy.fail);
+    },
+  };
+}
+
 /**
  * The voice agent screen's state: record, transcribe, let the agent stage a draft, and save it
  * only when the user confirms.
@@ -126,7 +145,7 @@ export function useVoiceAgent() {
     }
   }
 
-  const [startRecording, stopRecording, isRecording] = useMicrophoneRecording(onRecorded);
+  const { isRecording, startListening, stopListening } = useListening(onRecorded, busy);
   const phase: AgentPhase = isRecording ? 'listening' : busy.busyPhase;
 
   return {
@@ -135,13 +154,7 @@ export function useVoiceAgent() {
     phase,
     error: busy.error,
     dismissError: busy.dismissError,
-    /** Pressing the button clears a shown error and starts recording. */
-    startListening: () => {
-      busy.dismissError();
-      startRecording().catch(busy.fail);
-    },
-    stopListening: () => {
-      stopRecording().catch(busy.fail);
-    },
+    startListening,
+    stopListening,
   };
 }
