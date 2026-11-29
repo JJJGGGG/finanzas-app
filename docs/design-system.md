@@ -197,8 +197,8 @@ These are domain-free: they read no settings or data. A value that comes from a 
 | SetupProgress | `setup-progress.tsx` | `steps: SetupStep[]`, each `{ label, isReady, progress?, error? }` | Shows each step as pending, active (with a progress bar when `progress` is set), done or error. `isSetupDone(steps)` tells `SetupGate` (`setup-gate.tsx`) when to show the app |
 | SetupGate | `setup-gate.tsx` | `migrations` `{ success, error? }`, `speech` and `language` `{ isReady, error?, downloadProgress }`, `children` | Builds the three setup steps and shows `SetupProgress` until they're done, then `children`. The `(app)` layout passes the migrations hook and `useAgentModels()` |
 | RootStack | `root-stack.tsx` | none | The root `Stack`: the tabs and the record-expense modal, with the modal title from `useT()` |
-| DrawerContent | `drawer-content.tsx` | the drawer's content props, `language`, `onLanguageChange(language)` (async) | Drawer links plus `DrawerFooter`. The drawer layout passes `useLanguageSetting()` |
-| DrawerFooter | `drawer-footer.tsx` | `language`, `onLanguageChange(language)` (async) | Holds `LanguageToggle`; its bottom padding is `useRecordBarInset()` + `space.4`, so the floating record bar doesn't cover it |
+| DrawerContent | `drawer-content.tsx` | the drawer's content props, `language`, `onLanguageChange(language)` (async), `versionInfo` | Drawer links plus `DrawerFooter`. The drawer layout passes `useLanguageSetting()`, and `versionInfo` from `getVersionInfo()` |
+| DrawerFooter | `drawer-footer.tsx` | `language`, `onLanguageChange(language)` (async), `versionInfo` (`version`, `buildNumber`, `buildLabel`, each nullable) | Holds `LanguageToggle` and a caption version line ("Versión 1.0.0 (1)", plus " · BENCH" in a variant build; hidden without a version); its bottom padding is `useRecordBarInset()` + `space.4`, so the floating record bar doesn't cover it |
 
 The progress bar fill is green on an ink-tinted track (`surface.inverse` at 15%) so the bar still reads against white.
 

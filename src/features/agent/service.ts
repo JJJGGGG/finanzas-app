@@ -122,15 +122,13 @@ export type InterpretProgress = {
 type Deps = {
   speechToText: SpeechToText;
   languageModel: LanguageModel;
-  /** Stores a clip for the Whisper benchmark (`npm run eval:whisper:add`). */
-  saveBenchmarkClip: (audio: ArrayBuffer, transcription: Transcription) => void;
   /** YYYY-MM-DD, like movement dates. Read on every call. */
   today: () => string;
   /** The language setting, read on every call since the user can change it any time. */
   language: () => Language;
 };
 
-export function createAgentService({ speechToText, languageModel, saveBenchmarkClip, today, language }: Deps) {
+export function createAgentService({ speechToText, languageModel, today, language }: Deps) {
   return {
     /**
      * Transcribes the recording and lets the movements agent stage an expense draft from it.
@@ -152,13 +150,6 @@ export function createAgentService({ speechToText, languageModel, saveBenchmarkC
       };
       const { text } = await runAgent(def, transcript, { askLLM: languageModel.ask, onToken: progress.onToken });
       return { transcript, reply: text, draft };
-    },
-
-    /** Dev-only benchmark recording: transcribes and stores the clip, without running the agent. */
-    recordBenchmarkClip: async (audio: ArrayBuffer): Promise<Transcription> => {
-      const transcription = await speechToText.transcribe(audio, language());
-      saveBenchmarkClip(audio, transcription);
-      return transcription;
     },
   };
 }

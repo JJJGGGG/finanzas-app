@@ -1,5 +1,8 @@
 import { buildTranscribeOptions } from './transcribe-options';
+import { tapTranscription } from './transcription-tap';
 import { createWhisperSpeechToText } from './whisper-speech-to-text';
+
+jest.mock('./transcription-tap', () => ({ tapTranscription: jest.fn() }));
 
 const audio = new ArrayBuffer(8);
 
@@ -22,6 +25,24 @@ describe('createWhisperSpeechToText', () => {
 
     expect(whisper.transcribeData).toHaveBeenCalledWith(audio, buildTranscribeOptions('en'));
     expect(transcription).toEqual({ text: 'Gasté mil pesos', language: 'en', model: 'ggml-small.bin', ms: 1200 });
+  });
+
+  it('passes each recording and its transcription to the transcription tap', async () => {
+    const whisper = fakeWhisper(Promise.resolve({ result: 'hola' }));
+
+    const transcription = await createWhisperSpeechToText(whisper).transcribe(audio, 'es');
+
+    expect(tapTranscription).toHaveBeenCalledWith(audio, transcription);
+  });
+
+  it('rejects when the transcription tap throws', async () => {
+    jest.mocked(tapTranscription).mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+
+    await expect(createWhisperSpeechToText(fakeWhisper(Promise.resolve({ result: 'hola' }))).transcribe(audio, 'es')).rejects.toThrow(
+      'disk full',
+    );
   });
 
   it('propagates a transcription error', async () => {

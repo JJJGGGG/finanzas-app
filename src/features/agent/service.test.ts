@@ -243,15 +243,13 @@ describe('createAgentService', () => {
       ms: 10,
     }));
     const settings = { language: 'es' as Language, today: '2026-11-25' };
-    const saveBenchmarkClip = jest.fn();
     const agent = createAgentService({
       speechToText: { transcribe },
       languageModel: { ask: llm.askLLM },
-      saveBenchmarkClip,
       today: () => settings.today,
       language: () => settings.language,
     });
-    return { agent, transcribe, saveBenchmarkClip, settings, ...llm };
+    return { agent, transcribe, settings, ...llm };
   }
 
   it('interpret turns a clear expense into a draft dated today, with no category', async () => {
@@ -311,7 +309,6 @@ describe('createAgentService', () => {
     const agent = createAgentService({
       speechToText,
       languageModel: { ask },
-      saveBenchmarkClip: jest.fn(),
       today: () => '2026-11-25',
       language: () => 'es',
     });
@@ -337,25 +334,6 @@ describe('createAgentService', () => {
     askLLM.mockRejectedValueOnce(new Error('Agent is being used.'));
 
     await expect(agent.interpret(audio)).rejects.toThrow('Agent is being used.');
-  });
-
-  it('recordBenchmarkClip saves the clip with its transcription and never runs the agent', async () => {
-    const { agent, saveBenchmarkClip, askLLM } = setup([{ text: 'x' }], 'Gasté mil pesos');
-
-    const transcription = await agent.recordBenchmarkClip(audio);
-
-    expect(transcription).toEqual({ text: 'Gasté mil pesos', language: 'es', model: 'ggml-small.bin', ms: 10 });
-    expect(saveBenchmarkClip).toHaveBeenCalledWith(audio, transcription);
-    expect(askLLM).not.toHaveBeenCalled();
-  });
-
-  it('recordBenchmarkClip propagates a save error', async () => {
-    const { agent, saveBenchmarkClip } = setup([{ text: 'x' }]);
-    saveBenchmarkClip.mockImplementation(() => {
-      throw new Error('disk full');
-    });
-
-    await expect(agent.recordBenchmarkClip(audio)).rejects.toThrow('disk full');
   });
 
   it('the llama and whisper adapters fit the service interfaces', () => {

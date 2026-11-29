@@ -4,38 +4,6 @@
 /** SQLite database file name. Set with `EXPO_PUBLIC_DB_NAME`. */
 export const DB_NAME = process.env.EXPO_PUBLIC_DB_NAME || 'voice_ai.db';
 
-/**
- * Dev builds only. Records clips for the Whisper benchmark (`docs/benchmarks/whisper-benchmark.md`):
- * the agent is skipped after transcription, and each recording + transcript is saved to disk.
- * Set with `EXPO_PUBLIC_WHISPER_BENCHMARK_RECORDING=true`. Read it through
- * `isWhisperBenchmarkRecording()`, never directly.
- */
-export const WHISPER_BENCHMARK_RECORDING = process.env.EXPO_PUBLIC_WHISPER_BENCHMARK_RECORDING === 'true';
-
-export function isWhisperBenchmarkRecording(): boolean {
-  return __DEV__ && WHISPER_BENCHMARK_RECORDING;
-}
-
-/**
- * Dev builds only. Logs the tool definitions sent on each agent call.
- * Set with `EXPO_PUBLIC_LOG_AGENT_TOOLS=true`. Read it through `isLoggingAgentTools()`.
- */
-export const LOG_AGENT_TOOLS = process.env.EXPO_PUBLIC_LOG_AGENT_TOOLS === 'true';
-
-export function isLoggingAgentTools(): boolean {
-  return __DEV__ && LOG_AGENT_TOOLS;
-}
-
-/**
- * Dev builds only. Logs the full formatted prompt (chat template + tools) of each agent call.
- * Set with `EXPO_PUBLIC_LOG_AGENT_PROMPT=true`. Read it through `isLoggingAgentPrompt()`.
- */
-export const LOG_AGENT_PROMPT = process.env.EXPO_PUBLIC_LOG_AGENT_PROMPT === 'true';
-
-export function isLoggingAgentPrompt(): boolean {
-  return __DEV__ && LOG_AGENT_PROMPT;
-}
-
 /** Downloads a ggml Whisper model from the official whisper.cpp Hugging Face repo. */
 export function whisperModelUrl(fileName: string): string {
   return `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${fileName}?download=true`;

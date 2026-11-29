@@ -21,7 +21,7 @@ Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ c
   - **Why:** `container.ts` builds services synchronously at startup, before the models have downloaded and loaded.
   - **Implications:**
     - Today this applies only to the agent: `features/agent/provider.tsx` builds the agent service after Whisper and the LLM load, and the `(app)` layout's setup gate keeps the app on the setup screen until then.
-    - Its other dependencies (the clock, the language setting, the benchmark clip saver) are passed in as parameters, like any service. Saving a draft goes through the movements feature's `useRecordMovement` in `hooks.ts`, not through the agent service.
+    - Its other dependencies (the clock, the language setting) are passed in as parameters, like any service. Saving a draft goes through the movements feature's `useRecordMovement` in `hooks.ts`, not through the agent service.
 - **Decision:** The root layout (`src/app/_layout.tsx`) holds only the app-wide providers and renders `<Slot />`; the `(app)` group layout (`src/app/(app)/_layout.tsx`) is app bootstrap, so it may do more than compose: hide the splash screen, run the database migrations and pass the model status to `SetupGate`.
   - **Why:** `useAgentModels()` reads the context `AgentProvider` creates, so it must be called by a layout below the providers; that layout combines the migrations hook with the agent's model status, and no other folder may import both.
   - **Implications:**
@@ -37,9 +37,8 @@ Feature-first: each domain lives in src/features/<domain>/. Routes in src/app/ c
   - **Why:** `ui`'s lint boundaries already keep them free of features and providers, so no new folder or lint element is needed.
   - **Implications:**
     - Unlike the rest of `ui`, they may name routes (`RootStack`'s screen names) and app copy (`SetupGate`'s setup steps), so renaming a route means editing them too.
-- **Decision:** No new dev flags in `src/`: dev- or test-only behavior is a build variant; see `docs/build-variants.md`.
+- **Decision:** No dev flags in `src/`: dev- or test-only behavior is a build variant; see `docs/build-variants.md`.
   - **Why:** Dev code never ships, `src/` never knows fakes exist and has no dev branches, and a variant can be a release-like build, which `__DEV__`-gated flags can't.
-  - **Implications:** Existing `EXPO_PUBLIC_` dev flags are known debt (`docs/tech-debt.md`).
 
 ## Inside a feature
 - model.ts: domain types and pure functions. No React, no Drizzle, no expo-*, no I/O.

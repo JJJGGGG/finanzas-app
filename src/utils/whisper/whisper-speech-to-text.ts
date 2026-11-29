@@ -1,6 +1,7 @@
 import { WHISPER_MODEL_NAME } from '@/config/app-config';
 import type { Language } from '@/domain/language';
 import { buildTranscribeOptions } from './transcribe-options';
+import { tapTranscription } from './transcription-tap';
 
 export type Transcription = {
   text: string;
@@ -29,7 +30,9 @@ export function createWhisperSpeechToText(context: Transcriber, now: () => numbe
       const { result } = await context.transcribeData(audio, buildTranscribeOptions(language)).promise;
       const ms = now() - startedAt;
       if (__DEV__) console.log(`[whisper] ${WHISPER_MODEL_NAME} ${language} ${ms} ms: ${result}`);
-      return { text: result, language, model: WHISPER_MODEL_NAME, ms };
+      const transcription = { text: result, language, model: WHISPER_MODEL_NAME, ms };
+      tapTranscription(audio, transcription);
+      return transcription;
     },
   };
 }

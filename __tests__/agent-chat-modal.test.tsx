@@ -23,7 +23,6 @@ jest.mock('@/utils/audio/use-microphone-recording', () => ({
     false,
   ],
 }));
-jest.mock('@/config/app-config', () => ({ ...jest.requireActual('@/config/app-config'), isWhisperBenchmarkRecording: () => false }));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
 const TRANSCRIPT = 'Gasté 4.500 en un almuerzo';

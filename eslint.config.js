@@ -38,6 +38,8 @@ const COMPONENT_TESTS_NEXT_TO_COMPONENT =
 const noDb = ban(dbAccess, DB_ONLY_IN_REPOSITORY);
 const noTestHelpers = ban(testHelpers, TEST_HELPERS_ONLY_IN_TESTS);
 const tests = ['**/*.test.ts', '**/*.test.tsx'];
+// The src/ modules a build variant may import values from: pure, no React or native modules.
+const VARIANT_VALUE_IMPORTS = ['utils/whisper/benchmark-clip-format', 'utils/audio/pad-pcm'];
 
 // Folders by type. First match wins, so specific paths come first.
 const elements = [
@@ -102,7 +104,7 @@ module.exports = defineConfig([
   },
 
   // Size and complexity: strict for logic. Targets are complexity 8 and 40 lines; parseToolArgs (10)
-  // and useVoiceAgent (48 lines) set today's limits until they're split (docs/tech-debt.md).
+  // and useVoiceAgent (44 lines, 48 before) set today's limits until they're split (docs/tech-debt.md).
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {
@@ -249,6 +251,42 @@ module.exports = defineConfig([
               group: componentFiles,
               allowTypeImports: true,
               message: COMPONENT_TESTS_NEXT_TO_COMPONENT,
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // Build variants (docs/build-variants.md): src/ never knows variants exist
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'import/no-restricted-paths': [
+        'error',
+        { zones: [{ target: './src', from: './variants', message: 'src/ never imports a build variant.' }] },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "Identifier[name='BUILD_VARIANT'], Literal[value='BUILD_VARIANT']",
+          message: 'src/ never reads BUILD_VARIANT; dev behavior lives in variants/.',
+        },
+      ],
+    },
+  },
+  // Variant files import types from anywhere in src/, but values only from pure, non-native modules
+  {
+    files: ['variants/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: `^(@/|(\\.\\./)+src/)(?!(${VARIANT_VALUE_IMPORTS.join('|')})$)`,
+              allowTypeImports: true,
+              message: 'Variants import values from src/ only through VARIANT_VALUE_IMPORTS (eslint.config.js).',
             },
           ],
         },

@@ -17,6 +17,8 @@ export const en: Messages = {
   settings: {
     language: 'Language',
     languageChanged: 'Language changed to English',
+    /** Before the app version in the drawer footer: "Version 1.0.0 (7)". */
+    version: 'Version',
   },
   agent: {
     launcherLabel: 'Record an expense by voice',
@@ -37,8 +39,6 @@ export const en: Messages = {
     buttonIdle: 'Press and hold to dictate an expense',
     you: 'You',
     assistant: 'Assistant',
-    /** Dev-only, shown while `isWhisperBenchmarkRecording()` is on. */
-    benchmarkMode: 'Benchmark mode: the assistant is off and every recording is saved for the Whisper benchmark.',
   },
   confirmation: {
     title: 'Review before saving',
