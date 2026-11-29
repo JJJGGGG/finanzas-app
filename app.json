@@ -1,15 +1,15 @@
 {
   "expo": {
-    "name": "finance-project",
-    "slug": "finance-project",
+    "name": "Zeogloo",
+    "slug": "zeogloo",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "financeproject",
+    "scheme": "zeogloo",
     "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.anonymous.financeproject",
+      "bundleIdentifier": "com.jjjgggg.zeogloo",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "This app needs microphone access to transcribe speech locally."
       }
@@ -20,7 +20,7 @@
         "backgroundColor": "#F4F6F8"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.financeproject",
+      "package": "com.jjjgggg.zeogloo",
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.WRITE_EXTERNAL_STORAGE",

@@ -172,7 +172,7 @@ For each shortlisted model:
    Target: transcript visible at most **5 s** after releasing the button. No model reached it on
    the test phone; the app accepts ~15 s with a visible "Transcribing…" state (see Results).
 3. RAM with Whisper and Qwen loaded (record once, let the agent answer once):
-   `adb shell dumpsys meminfo com.anonymous.financeproject`, read TOTAL PSS. Test device:
+   `adb shell dumpsys meminfo com.jjjgggg.zeogloo`, read TOTAL PSS. Test device:
    8 GB RAM.
 
 ## Phrase set
