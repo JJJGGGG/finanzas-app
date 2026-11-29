@@ -103,15 +103,14 @@ module.exports = defineConfig([
     ignores: ['dist/*', 'drizzle/*', '.baseline/*'],
   },
 
-  // Size and complexity: strict for logic. Targets are complexity 8 and 40 lines; parseToolArgs (10)
-  // and useVoiceAgent (44 lines, 48 before) set today's limits until they're split (docs/tech-debt.md).
+  // Size and complexity: strict for logic (complexity 8, 40 lines per function)
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {
-      complexity: ['error', 10],
+      complexity: ['error', 8],
       'max-depth': ['error', 3],
       'max-params': ['error', 4],
-      'max-lines-per-function': ['error', { max: 48, skipBlankLines: true, skipComments: true }],
+      'max-lines-per-function': ['error', { max: 40, skipBlankLines: true, skipComments: true }],
     },
   },
 
