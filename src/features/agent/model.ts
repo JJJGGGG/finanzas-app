@@ -310,6 +310,26 @@ export function isDraftOpen(draft: Draft | null): boolean {
   return draft?.status === 'review' || draft?.status === 'saving';
 }
 
+/** The confirmed draft while its save runs; the agent input stays locked. */
+export function savingDraft(draft: Draft | null): Draft | null {
+  return draft && { ...draft, status: 'saving' };
+}
+
+/** The draft once saved, holding the values as stored. */
+export function savedDraft(draft: Draft | null, values: DraftValues): Draft | null {
+  return draft && { ...draft, status: 'saved', values };
+}
+
+/** The draft after a failed save, open again so the user can fix it. */
+export function reopenedDraft(draft: Draft | null): Draft | null {
+  return draft && { ...draft, status: 'review' };
+}
+
+/** The draft the user dismissed without saving. */
+export function discardedDraft(draft: Draft | null): Draft | null {
+  return draft && { ...draft, status: 'discarded' };
+}
+
 /** Why saving failed, for the card: an error code per invalid field, or a failure whose text the user never sees. */
 export function draftFailure(err: unknown): DraftFailure {
   if (err instanceof ZodError) return { ok: false, reason: 'invalid', fieldErrors: movementFieldErrors(err) };

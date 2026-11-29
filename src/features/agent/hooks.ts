@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { type AgentModelsStatus, useAgentState } from './agent-context';
 import {
   type AgentPhase,
+  discardedDraft,
   type Draft,
   draftFailure,
   type DraftResult,
@@ -11,6 +12,9 @@ import {
   isDraftOpen,
   type Message,
   nextDraft,
+  reopenedDraft,
+  savedDraft,
+  savingDraft,
 } from './model';
 import type { AgentService } from './service';
 
@@ -30,14 +34,14 @@ function useDraft() {
   const [draft, setDraft] = useState<Draft | null>(null);
 
   async function confirmDraft(values: DraftValues): Promise<DraftResult> {
-    setDraft((d) => d && { ...d, status: 'saving' });
+    setDraft(savingDraft);
     try {
       // Resolves after the movement list is refetched
       const movement = await recordMovement.mutateAsync(values);
-      setDraft((d) => d && { ...d, status: 'saved', values: movement });
+      setDraft((d) => savedDraft(d, movement));
       return { ok: true };
     } catch (err) {
-      setDraft((d) => d && { ...d, status: 'review' });
+      setDraft(reopenedDraft);
       const failure = draftFailure(err);
       if (failure.reason === 'saveFailed') console.error('Failed to save the draft:', err);
       return failure;
@@ -49,7 +53,7 @@ function useDraft() {
     draftOpen: isDraftOpen(draft),
     stageDraft: (values: DraftValues) => setDraft((d) => nextDraft(d, values)),
     confirmDraft,
-    discardDraft: () => setDraft((d) => d && { ...d, status: 'discarded' }),
+    discardDraft: () => setDraft(discardedDraft),
   };
 }
 

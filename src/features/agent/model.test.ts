@@ -3,6 +3,7 @@ import {
   buildMovementsAgentTools,
   buildMovementsSystemPrompt,
   createMovementsToolFunctions,
+  discardedDraft,
   draftFailure,
   editedDraftValues,
   reviewedDraftValues,
@@ -12,6 +13,9 @@ import {
   nextDraft,
   normalizeModelAmount,
   parseToolArgs,
+  reopenedDraft,
+  savedDraft,
+  savingDraft,
   STAGED_REPLY,
   startMessages,
   toolFailureContent,
@@ -260,6 +264,29 @@ describe('drafts', () => {
 
   it('isDraftOpen is false with no draft', () => {
     expect(isDraftOpen(null)).toBe(false);
+  });
+
+  it('a draft goes to saving, then saved with the stored values', () => {
+    const draft = nextDraft(null, values);
+    const stored = { ...values, name: 'Almuerzo guardado' };
+    expect(savingDraft(draft)).toEqual({ ...draft, status: 'saving' });
+    expect(savedDraft(savingDraft(draft), stored)).toEqual({ id: 1, status: 'saved', values: stored });
+  });
+
+  it('a failed save puts the draft back to review with its values', () => {
+    const draft = nextDraft(null, values);
+    expect(reopenedDraft(savingDraft(draft))).toEqual(draft);
+  });
+
+  it('discardedDraft closes the draft and keeps its values', () => {
+    expect(discardedDraft(nextDraft(null, values))).toEqual({ id: 1, status: 'discarded', values });
+  });
+
+  it('status changes leave no draft as no draft', () => {
+    expect(savingDraft(null)).toBeNull();
+    expect(savedDraft(null, values)).toBeNull();
+    expect(reopenedDraft(null)).toBeNull();
+    expect(discardedDraft(null)).toBeNull();
   });
 
   it('draftFailure returns an error code per invalid field of a ZodError', () => {
