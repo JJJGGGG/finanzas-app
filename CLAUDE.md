@@ -6,7 +6,10 @@ Stack: Expo SDK v58, expo-router, react-native-paper, Drizzle (SQLite), `whisper
 
 ## Commands
 
-- `npm start`: start the Expo dev server (`npm run android` / `npm run ios` to build and run natively).
+- `npm start`: start the Expo dev server.
+- `npm run android:arm64`: build and run on an arm64 phone (the fast dev build; see `docs/contributing.md`).
+- `npm run android`: build and run for every Android architecture (fallback; see `docs/contributing.md`).
+- `npm run ios`: build and run on iOS.
 - `npm run start:bench` / `npm run start:agent-log`: dev server with a build variant (see `docs/` build-variants design).
 - `npm test`: run the Jest tests.
 - `npx tsc --noEmit`: type-check.

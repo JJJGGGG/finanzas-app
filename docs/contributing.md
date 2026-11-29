@@ -22,6 +22,12 @@
 - **Pre-push hook:** husky (`.husky/pre-push`) runs lint, the type check and the tests before every `git push`. `npm install` sets it up.
 - **Bypassing the hook:** in an emergency, `git push --no-verify` skips it. CI still runs the same checks on the pull request, so a broken push still can't merge.
 
+## Native builds
+
+- `npm run android:arm64`: build and run on an arm64 phone (64-bit only, much faster since llama.rn's C++ compiles for one architecture). Use it for day-to-day work on a modern phone.
+- `npm run android`: build and run for every architecture. Use it for 32-bit phones and the x86/x86_64 emulators.
+- Without the script's override, Gradle builds every architecture listed in `reactNativeArchitectures` (generated `android/gradle.properties`), so other builds, such as release builds, are unaffected.
+
 ## Build variants
 
 - Dev- or test-only behavior is a build variant, not a flag in `src/`: see `docs/build-variants.md` (planned, not implemented yet).
