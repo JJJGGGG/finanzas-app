@@ -10,7 +10,7 @@ The rules themselves are in `.claude/rules/security.md`. This page explains how 
 
 ## Layers that keep secrets out of the repo
 
-1. **`.gitignore`:** env files except `.env.example`, signing keys and certificates (`*.pem`, `*.key`, `*.p8`, `*.p12`, `*.jks`, `*.keystore`, `*.mobileprovision`) and credentials files.
+1. **`.gitignore`:** `.env` and `.env.*` except `.env.example` (not `.envrc`), signing keys and certificates (`*.pem`, `*.key`, `*.p8`, `*.p12`, `*.jks`, `*.keystore`, `*.mobileprovision`) and credentials files.
 2. **gitleaks pre-commit hook (`.husky/pre-commit`):** scans the staged changes before every commit and rejects the commit if it finds a secret. If gitleaks isn't installed, or resolves to a copy inside `node_modules`, the hook blocks the commit.
 3. **gitleaks config (`.gitleaks.toml`):** the default gitleaks rules, with no extra rules or allowlists.
 4. **Claude Code guardrails:** the env-file hook and the deny rules in `.claude/settings.json` (see `.claude/rules/security.md`).
@@ -26,7 +26,7 @@ Check it with `gitleaks version`. `go install` puts the binary in `$(go env GOPA
 
 ## Limits
 
-- `git commit --no-verify` and `HUSKY=0` skip the hook. Don't use them to get past a finding.
+- `git commit --no-verify` and `HUSKY=0` skip the hook, and a `gitleaks:allow` comment makes gitleaks ignore its line. Don't use them to get past a finding; a `gitleaks:allow` comment needs a security review.
 - A gitleaks job in CI is planned to close that gap; until it exists, nothing else scans a commit that skipped the hook.
 - GitHub secret scanning with push protection is a proposed repository setting; the repo owner turns it on.
 - gitleaks finds known token formats, and high-entropy values assigned to secret-looking names (key, token, secret, password…). A random string without that context, or a short or low-entropy password, can get through, so the first protection is still not putting secrets in the repo.
