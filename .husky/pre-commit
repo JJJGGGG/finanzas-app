@@ -1,0 +1,16 @@
+# Scan staged changes for secrets before every commit (config: .gitleaks.toml).
+# Install the gitleaks binary first: docs/security.md.
+gitleaks_bin=$(command -v gitleaks || true)
+if [ -z "$gitleaks_bin" ]; then
+  echo "pre-commit: gitleaks is not installed, so the commit is blocked." >&2
+  echo "Install it as described in docs/security.md, then commit again." >&2
+  exit 1
+fi
+# husky puts node_modules/.bin first on PATH; use only the system binary.
+case "$gitleaks_bin" in
+  *node_modules*)
+    echo "pre-commit: gitleaks resolves to $gitleaks_bin; use the system binary (docs/security.md)." >&2
+    exit 1
+    ;;
+esac
+"$gitleaks_bin" git --staged --redact --no-banner --config .gitleaks.toml

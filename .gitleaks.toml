@@ -1,0 +1,6 @@
+# gitleaks config: the default rules only. See docs/security.md.
+
+title = "Zeogloo gitleaks config"
+
+[extend]
+useDefault = true
