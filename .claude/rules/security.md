@@ -32,7 +32,6 @@ The `security-reviewer` agent checks these rules. How to work with secrets is in
 
 - `src/features/agent/hooks.ts:46` logs save errors in all builds, and those errors may include the query parameters (name, amount). Drizzle's `DrizzleQueryError` carries them, but in the installed version the `expo-sqlite` driver appears not to throw it (from reading the code, not run), and what the native error contains has not been checked. It is fixed in a separate `fix/` branch.
 - `src/features/agent/hooks.ts:84` also logs agent and recording errors in all builds; what native Whisper and llama errors contain has not been checked.
-- The env hook allows a Grep `glob` that holds several patterns, such as `*.ts *.local`, because it reads it as one; whether the Grep tool splits such a value has not been verified. Not fixed and not accepted yet.
 
 ## Open items
 
@@ -46,11 +45,14 @@ The `security-reviewer` agent checks these rules. How to work with secrets is in
   - **Implications:**
     - Bash can still read env and key files despite the deny rules and the hook.
     - Against that, the protection is that local `.env` files hold only non-secret settings, `.gitignore` keeps env files out of commits, and the gitleaks pre-commit hook catches known token formats and some high-entropy values.
-    - The Bash deny patterns also block some harmless commands, such as a search whose text ends in `.env`.
     - The env hook sees only a tool's arguments, so a Grep or Glob over a whole directory depends on the tool skipping hidden and gitignored files; only the hook's unit tests cover the argument checks.
     - The env hook fails closed only when it runs: if `node` is missing or the script doesn't load, the tool call proceeds and only the deny rules remain.
+    - The env hook allows a Grep `glob` that holds several patterns, such as `*.ts *.local`, because it reads it as one; whether the Grep tool splits such a value has not been verified; accepted by the user until it is fixed in Lontrama and copied over, so both hooks stay identical.
     - Glob patterns are blocked only when a path segment literally starts with `.env`, so a pattern like `.e*` can list env file names, but not their contents.
     - The signing-key and credentials-file deny rules (`**/*.pem` and the rest) cover only the repo, because Claude Code asks before reading outside the project and `~/.aws` and `~/.ssh` are denied.
     - The reviewer agents' read-only command list is an instruction only, because the agent `tools:` frontmatter can't restrict Bash commands.
     - The lint hook (`.claude/hooks/lint-file.mjs`) lints an edited `eslint.config.js`, which runs it at once, so review changes to it and to the hooks before continuing.
     - The lint hook doesn't check that a file is inside the project, lets an edit through if its input is malformed, and has no tests; hardening it is a later step.
+
+- **Decision:** The Bash deny patterns stay broad, although they also block some harmless commands, such as a search whose text ends in `.env`. (user)
+  - **Why:** The user accepts that friction.

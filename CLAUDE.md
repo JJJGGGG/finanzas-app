@@ -75,7 +75,7 @@ Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.
 - Work in small steps, one concern per commit, on a branch created from main and named as in `docs/contributing.md` (`feature/`, `fix/`, `docs/`, `chore/`); a hotfix branches from release. Never push to main or release, never change GitHub repository settings (propose them instead), never run `git push --force`.
 - Never read, print or edit `.env` files or anything with real secrets. Use `.env.example` with placeholder values.
 - Ask me before adding any dependency that the task or approved plan doesn't name, and before changing a public interface.
-- If the same check fails 3 times in a row with the same error, stop and report what you tried. Don't loop.
+- If the same check fails 2 times in a row with the same error, stop and report what you tried. Don't loop.
 - Never run evals (`eval:*` scripts or anything that runs a model); I run them and paste the results. The unit tests inside `npm test` are fine.
 - Before finishing: follow "Before finishing any change" above.
 - End with a summary: what you did, deviations from the plan and why, decisions you took (mark them as yours, not mine), and anything left for me to do by hand.
