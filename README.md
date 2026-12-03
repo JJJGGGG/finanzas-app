@@ -44,6 +44,7 @@ The speech and language models are downloaded once, on first launch. After that 
 
 - [Node.js](https://nodejs.org/) (LTS) and npm.
 - A JDK and the Android SDK, set up as described in Expo's [Android development environment guide](https://docs.expo.dev/get-started/set-up-your-environment/?platform=android&device=physical&mode=development-build&buildEnv=local).
+- To commit changes: the [gitleaks](https://github.com/gitleaks/gitleaks) binary, which the pre-commit hook needs; see [docs/security.md](docs/security.md).
 - A physical Android device with USB or wireless debugging turned on. [docs/testing_on_phone.md](docs/testing_on_phone.md) shows how to connect one with `adb`.
 
 The app uses native modules (`whisper.rn`, `llama.rn`) that Expo Go doesn't include, so it runs as a [development build](https://docs.expo.dev/develop/development-builds/introduction/), not in Expo Go.
@@ -59,7 +60,7 @@ npm run android    # builds the development build, installs it on the connected 
 
 After the first build, `npm start` is enough to start the dev server; rebuild with `npm run android` when native dependencies change.
 
-Optional settings (database name, dev-only flags) go in a `.env` file: copy `.env.example` to `.env` and read the comments there.
+Optional settings (the database name) go in a `.env` file: copy `.env.example` to `.env` and read the comments there.
 
 ### First launch
 
@@ -77,7 +78,7 @@ Android only for now.
 |---|---|
 | `npm start` | Start the Expo dev server. |
 | `npm run android` | Build and install the development build on a connected Android device. |
-| `npm test` | Run the Jest tests. |
+| `npm test` | Run the Claude Code hook tests, then the Jest tests. |
 | `npm run lint` | Run the linter, including the architecture rules. |
 | `npm run eval:agent` | Run the agent evals against a local model server (see below). |
 | `npm run eval:whisper` | Run the Whisper speech-recognition benchmark (see below). |
@@ -98,9 +99,9 @@ Setup, options and how to read the output: [evals/README.md](evals/README.md). R
 
 The Whisper benchmark measures transcription accuracy on recorded phrases. The phrases are in the repo, but the recordings are not, so you need to record your own first: see [Record your own clips](docs/benchmarks/whisper-benchmark.md#record-your-own-clips) in [docs/benchmarks/whisper-benchmark.md](docs/benchmarks/whisper-benchmark.md).
 
-### Dev flags
+### Build variants
 
-Dev-only behavior (benchmark recording mode, agent logs) is turned on with `EXPO_PUBLIC_*` flags in `.env`, documented in `.env.example`. They have no effect in production builds.
+Dev-only behavior (benchmark recording mode, agent logs) is a build variant: start the dev server with `npm run start:bench` or `npm run start:agent-log`. See [docs/build-variants.md](docs/build-variants.md).
 
 ## Architecture
 
@@ -149,6 +150,8 @@ This project is developed with [Claude Code](https://claude.com/claude-code). Th
 - **[.claude/rules/](.claude/rules/)**: architecture, code style and UI rules. Some always load, others only when working on matching paths.
 - **Recorded decisions:** project decisions are written down in `.claude/rules/` with the reason and side effects, in the format in [recording-decisions.md](.claude/rules/recording-decisions.md), so later sessions don't undo them.
 - **[clean-code-reviewer](.claude/agents/clean-code-reviewer.md)**: a read-only review agent that checks the diff against the architecture and code-style rules before a change is finished.
+- **[security-reviewer](.claude/agents/security-reviewer.md)**: a read-only review agent for changes that touch privacy, secrets or the guardrails.
+- **Secret guards:** a hook keeps Claude's file tools away from env files, and gitleaks scans staged changes before a commit ([docs/security.md](docs/security.md)).
 - **Lint after every edit:** a hook in [.claude/settings.json](.claude/settings.json) runs ESLint on each file Claude edits ([lint-file.mjs](.claude/hooks/lint-file.mjs)) and sends the errors back to be fixed right away.
 
 ## Contributing

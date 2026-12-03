@@ -42,10 +42,6 @@ summary → savings, recurring-expenses, planned-purchases → movements; agent 
 Routes in `src/app/` compose features: they may call a feature's public hooks and pass the results to its components, with no logic and no data access.
 Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.md`.
 
-## Git and GitHub
-
-- Never push to main or release directly; never change GitHub repository settings, propose them instead.
-
 ## Before finishing any change
 
 - `npm run lint`, `npx tsc --noEmit` and `npm test` pass, with no new warnings in files you touched.
@@ -53,9 +49,9 @@ Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.
 - Run the `security-reviewer` agent on every commit that touches any of the following, and fix what it reports. Not skippable.
   - `src/features/agent/**`, `src/features/*/repository.ts` and `hooks.ts`, `src/hooks/**`, `src/features/movements/model.ts` and `service.ts`
   - `src/utils/llama/**`, `src/utils/{audio,whisper,files}/**`, `src/db/**`, `src/config/**`
-  - `variants/**`, `metro.config.js`, `scripts/variant-swaps.js`, `scripts/variant-resolver.js`, `scripts/check-release-bundle.sh`
+  - `variants/**`, `metro.config.js`, `scripts/variant-swaps.js`, `scripts/variant-resolver.js`, `scripts/check-release-bundle.sh`, `babel.config.js`
   - `eslint.config.js`, `app.json`, `package.json`, `package-lock.json`, `.env.example`
-  - `.github/**`, `.claude/**`, `.gitignore`, `.husky/` and the gitleaks config (`.gitleaks.toml`, `.gitleaksignore`)
+  - `CLAUDE.md`, `.github/**`, `.claude/**`, `.gitignore`, `.husky/` and the gitleaks config (`.gitleaks.toml`, `.gitleaksignore`)
 
 ## Testing and evals
 

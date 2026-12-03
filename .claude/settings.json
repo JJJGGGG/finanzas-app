@@ -9,6 +9,8 @@
       "Read(**/.env.*.local)",
       "Read(**/.env.development)",
       "Read(**/.env.production)",
+      "Read(**/.env.prod)",
+      "Read(**/.envrc)",
       "Read(**/.env.staging)",
       "Read(**/.env.test)",
       "Read(**/*.pem)",
@@ -30,6 +32,8 @@
       "Edit(**/.env.*.local)",
       "Edit(**/.env.development)",
       "Edit(**/.env.production)",
+      "Edit(**/.env.prod)",
+      "Edit(**/.envrc)",
       "Edit(**/.env.staging)",
       "Edit(**/.env.test)",
       "Edit(**/*.pem)",
@@ -52,6 +56,9 @@
       "Bash(*.env.*.local*)",
       "Bash(*.env.development*)",
       "Bash(*.env.production*)",
+      "Bash(*.env.prod)",
+      "Bash(*.env.prod *)",
+      "Bash(*.envrc*)",
       "Bash(*.env.staging*)",
       "Bash(*.env.test*)"
     ]

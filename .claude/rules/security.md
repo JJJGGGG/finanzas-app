@@ -7,8 +7,8 @@ The `security-reviewer` agent checks these rules. How to work with secrets is in
 - **Decision:** Secrets are never in the repo.
   - **Why:** A secret that reaches a commit counts as leaked.
   - **Implications:**
-    - Four layers guard this: the `PreToolUse` hook `.claude/hooks/block-env-files.mjs` (blocks file tools on any `.env*` file except `.env.example`), the deny rules in `.claude/settings.json` (env files, signing keys, credentials files, `~/.aws`, `~/.ssh`), `.gitignore` (`.env` and `.env.*` except `.env.example`, signing keys, credentials files; not `.envrc`) and the gitleaks pre-commit hook `.husky/pre-commit` with `.gitleaks.toml`.
-    - The pre-commit hook can be skipped with `--no-verify`, so a gitleaks job in CI and GitHub push protection (a proposed repository setting) are planned.
+    - Four layers guard this: the `PreToolUse` hook `.claude/hooks/block-env-files.mjs` (blocks file tools on any `.env*` file except `.env.example`), the deny rules in `.claude/settings.json` (env files, signing keys, credentials files, `~/.aws`, `~/.ssh`), `.gitignore` (`.env`, `.env.*` except `.env.example`, `.envrc`, signing keys, credentials files) and the gitleaks pre-commit hook `.husky/pre-commit` with `.gitleaks.toml`.
+    - The pre-commit hook can be skipped with `--no-verify` and doesn't run for every way of creating a commit, so a gitleaks job in CI and GitHub push protection (a proposed repository setting) are planned.
     - The deny rules list env file names explicitly; for file tools they are a second layer behind the hook, and for Bash they are the only one, so a new env file name must be added to the Bash, Read and Edit patterns and to `SAMPLE_ENV_NAMES` in the hook, which its Grep `glob` check relies on.
     - Never read env files through the shell, even where the deny patterns don't catch the command.
     - Restart Claude Code after changing `.claude/settings.json` or `.claude/agents/`, so the change is sure to be loaded.
@@ -16,7 +16,7 @@ The `security-reviewer` agent checks these rules. How to work with secrets is in
 
 - **From decision:** Everything runs on the device, and the only network use is the one-time model download (`project-decisions.md`).
   - **Implications:**
-    - In release builds, voice audio, transcripts, names and amounts are never logged and never leave the device; the exceptions are logs behind `__DEV__` and the `agent-log` and `bench` build variants.
+    - In release builds, voice audio, transcripts, names and amounts are never logged and never leave the device; the exceptions are logs behind `__DEV__`, the `agent-log` variant's logs, and the clips the `bench` variant saves for the developer to pull with adb.
     - `src/` and `variants/` use the network only for the model download, over HTTPS, and include no analytics.
 
 - **From decision:** The agent never saves data (`project-decisions.md`).
@@ -32,6 +32,7 @@ The `security-reviewer` agent checks these rules. How to work with secrets is in
 
 - `src/features/agent/hooks.ts:46` logs save errors in all builds, and those errors may include the query parameters (name, amount). Drizzle's `DrizzleQueryError` carries them, but in the installed version the `expo-sqlite` driver appears not to throw it (from reading the code, not run), and what the native error contains has not been checked. It is fixed in a separate `fix/` branch.
 - `src/features/agent/hooks.ts:84` also logs agent and recording errors in all builds; what native Whisper and llama errors contain has not been checked.
+- The security review trigger paths leave out code the logging and network rules also cover, such as `src/app/`, components of features other than the agent, `src/container.ts` and `src/utils/settings/`, and also `drizzle/`. Not fixed and not accepted yet.
 
 ## Open items
 
