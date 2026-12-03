@@ -16,6 +16,7 @@ expo-env.d.ts
 *.p8
 *.p12
 *.key
+*.keystore
 *.mobileprovision
 
 # Metro
@@ -63,4 +64,13 @@ ggml-*.bin
 
 # Any env variant except the example (covers .env.local, .env.production…)
 .env.*
+.envrc
 !.env.example
+
+# credentials files: Expo/EAS local credentials, a repo-local AWS config, service-account keys.
+# Scoped names, so a source folder named `credentials` stays tracked.
+credentials.json
+*-credentials.json
+/credentials
+.aws/
+*service-account*.json

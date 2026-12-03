@@ -16,11 +16,22 @@
 2. **Ship:** open a pull request from `main` to `release`. After it merges, tag the release on `release` (for example `git tag v1.2.0 && git push origin v1.2.0`).
 3. **Hotfix:** branch `fix/…` from `release`, open a pull request to `release`, then open a second pull request merging the fix into `main`, so the two branches don't drift apart.
 
+## Branch rules
+
+A GitHub ruleset on `main` and `release`, set by the repo owner, enforces:
+
+- A pull request is required, with 0 required approvals.
+- The `checks` job must pass. A CodeQL check is added in a later step.
+- No force push.
+- No branch deletion.
+- Nobody can bypass these rules.
+
 ## Checks
 
-- **CI:** `.github/workflows/ci.yml` runs on every pull request to `main` and `release`: `npm ci`, `npm run lint`, `npx tsc --noEmit` and `npm test -- --silent`. A pull request merges only when CI passes (enforced by branch protection on `main` and `release` requiring the `checks` job).
+- **CI:** `.github/workflows/ci.yml` runs on every pull request to `main` and `release`, as one job named `checks`: `npm ci`, `npm run lint`, `npx tsc --noEmit` and `npm test -- --silent`.
+- **Pre-commit hook:** husky (`.husky/pre-commit`) runs gitleaks on the staged changes and rejects commits in which gitleaks detects a secret. It needs the gitleaks binary; see `docs/security.md`.
 - **Pre-push hook:** husky (`.husky/pre-push`) runs lint, the type check and the tests before every `git push`. `npm install` sets it up.
-- **Bypassing the hook:** in an emergency, `git push --no-verify` skips it. CI still runs the same checks on the pull request, so a broken push still can't merge.
+- **Bypassing the pre-push hook:** in an emergency, `git push --no-verify` skips it. CI still runs the same checks on the pull request, so a broken push still can't merge. Never bypass the pre-commit hook to get past a gitleaks finding.
 
 ## Native builds
 
@@ -30,4 +41,4 @@
 
 ## Build variants
 
-- Dev- or test-only behavior is a build variant, not a flag in `src/`: see `docs/build-variants.md` (planned, not implemented yet).
+- Dev- or test-only behavior is a build variant, not a flag in `src/`: see `docs/build-variants.md`.

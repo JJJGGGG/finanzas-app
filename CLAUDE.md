@@ -11,7 +11,7 @@ Stack: Expo SDK v58, expo-router, react-native-paper, Drizzle (SQLite), `whisper
 - `npm run android`: build and run for every Android architecture (fallback; see `docs/contributing.md`).
 - `npm run ios`: build and run on iOS.
 - `npm run start:bench` / `npm run start:agent-log`: dev server with a build variant (see `docs/` build-variants design).
-- `npm test`: run the Jest tests.
+- `npm test`: run the Claude Code hook tests, then the Jest tests.
 - `npx tsc --noEmit`: type-check.
 - `npm run lint`: run the Expo lint.
 - `npm run check:release`: prove no variant code is in the normal bundle.
@@ -42,14 +42,15 @@ summary → savings, recurring-expenses, planned-purchases → movements; agent 
 Routes in `src/app/` compose features: they may call a feature's public hooks and pass the results to its components, with no logic and no data access.
 Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.md`.
 
-## Git and GitHub
-
-- Never push to main or release directly; never change GitHub repository settings, propose them instead.
-
 ## Before finishing any change
 
 - `npm run lint`, `npx tsc --noEmit` and `npm test` pass, with no new warnings in files you touched.
 - Run the `clean-code-reviewer` agent on every code commit and fix what it reports. Not skippable.
+- Run the `security-reviewer` agent on every commit that touches any of the following, and fix what it reports. Not skippable.
+  - `src/**` and `drizzle/**`, except `*.test.ts` and `*.test.tsx` files
+  - `variants/**`, `metro.config.js`, `scripts/variant-swaps.js`, `scripts/variant-resolver.js`, `scripts/check-release-bundle.sh`, `babel.config.js`
+  - `eslint.config.js`, `app.json`, `package.json`, `package-lock.json`, `.env.example`
+  - `CLAUDE.md`, `.github/**`, `.claude/**`, `.gitignore`, `.husky/` and the gitleaks config (`.gitleaks.toml`, `.gitleaksignore`)
 
 ## Testing and evals
 
@@ -62,3 +63,14 @@ Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.
 - Branch flow, branch naming and checks: `docs/contributing.md`.
 - Project decisions live in `.claude/rules/` and follow the format in `.claude/rules/recording-decisions.md`. Rules load automatically, always or by path.
 - In summaries, commits and docs, don't present your own choices as the user's decisions; mark them as yours.
+
+## Working rules
+
+- Plan first: read what you need, then show me a short plan (files to create or change, commands to run) and wait for my OK before writing anything.
+- Work in small steps, one concern per commit, on a branch created from main and named as in `docs/contributing.md` (`feature/`, `fix/`, `docs/`, `chore/`); a hotfix branches from release. Never push to main or release, never change GitHub repository settings (propose them instead), never run `git push --force`.
+- Never read, print or edit `.env` files or anything with real secrets. Use `.env.example` with placeholder values.
+- Ask me before adding any dependency that the task or approved plan doesn't name, and before changing a public interface.
+- If the same check fails 2 times in a row with the same error, stop and report what you tried. Don't loop.
+- Never run evals (`eval:*` scripts or anything that runs a model); I run them and paste the results. The unit tests inside `npm test` are fine.
+- Before finishing: follow "Before finishing any change" above.
+- End with a summary: what you did, deviations from the plan and why, decisions you took (mark them as yours, not mine), and anything left for me to do by hand.
