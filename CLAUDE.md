@@ -51,9 +51,10 @@ Details: `.claude/rules/architecture.md`. Code rules: `.claude/rules/code-style.
 - `npm run lint`, `npx tsc --noEmit` and `npm test` pass, with no new warnings in files you touched.
 - Run the `clean-code-reviewer` agent on every code commit and fix what it reports. Not skippable.
 - Run the `security-reviewer` agent on every commit that touches any of the following, and fix what it reports. Not skippable.
-  - `src/features/agent/**`, `src/features/*/repository.ts`, `src/features/movements/model.ts` and `service.ts`
+  - `src/features/agent/**`, `src/features/*/repository.ts` and `hooks.ts`, `src/hooks/**`, `src/features/movements/model.ts` and `service.ts`
   - `src/utils/llama/**`, `src/utils/{audio,whisper,files}/**`, `src/db/**`, `src/config/**`
-  - `variants/**`, `app.json`, `package.json`
+  - `variants/**`, `metro.config.js`, `scripts/variant-swaps.js`, `scripts/variant-resolver.js`, `scripts/check-release-bundle.sh`
+  - `eslint.config.js`, `app.json`, `package.json`, `package-lock.json`, `.env.example`
   - `.github/**`, `.claude/**`, `.gitignore`, `.husky/` and the gitleaks config (`.gitleaks.toml`, `.gitleaksignore`)
 
 ## Testing and evals
